@@ -1,0 +1,65 @@
+# Developing for WoW: Forever — notes
+
+Collected from warcraft.wiki.gg (TOC format, SavedVariables, C_Map / facing / waypoint
+API pages, Secure Execution and Tainting, restricted-function category) and from reading
+the addons already installed on this machine (Questie, Auctionator, ElvUI, Leatrix).
+
+## Client facts
+* Folder: `C:\Program Files (x86)\World of Warcraft\_forever_` — product `wowf`, build 1.60.1.
+* `## Interface: 16001`. Game type is `camelot` (alias `forever`), mainline family.
+  Multi-flavour addons use `[AllowLoadGameType camelot][ExcludeLoadGameType standard, classic]`
+  on file lines, or a `AddOnName_Forever.toc`.
+* Modern engine API (`C_Map`, `C_QuestLog`, `C_Container`, `C_Timer`...) with Classic content.
+
+## TOC
+* File name must match the folder. Files load top to bottom. `## SavedVariables` (account) and
+  `## SavedVariablesPerCharacter`. `## OptionalDeps` makes those load first if present.
+* `/reload` picks up edited Lua and new TOC lines; renaming/deleting a TOC needs a client restart.
+
+## SavedVariables
+* Loaded right before `ADDON_LOADED` fires with your addon name — initialise defaults there.
+* Written to disk **only** on `/reload`, logout, disconnect, quit. `PLAYER_LOGOUT` is the last
+  chance to change them. Paths:
+  `WTF\Account\<ACCOUNT>\SavedVariables\ClaudeGuide.lua` and
+  `WTF\Account\<ACCOUNT>\<Realm>\<Character>\SavedVariables\ClaudeGuide.lua`.
+
+## Position & direction
+* `C_Map.GetBestMapForUnit("player")` → uiMapID. `C_Map.GetPlayerMapPosition(mapID,"player")`
+  → vector (0–1). Returns nil inside instances.
+* `C_Map.GetWorldPosFromMapPos(mapID, CreateVector2D(x,y))` → continentID, world vector.
+  World **X = north**, **Y = west** (yards).
+* `GetPlayerFacing()` radians, 0 = north, counter-clockwise; nil in instances.
+* Bearing to target CCW from north = `atan2(dWest, dNorth)`; arrow rotation = bearing − facing.
+  `Texture:SetRotation()` is CCW-positive, so an up-pointing texture rotates directly.
+* `C_Map.SetUserWaypoint(UiMapPoint.CreateFromCoordinates(map,x,y))` +
+  `C_SuperTrack.SetSuperTrackedUserWaypoint(true)` = Blizzard's own pin.
+
+## Restrictions (why some features are advice-only)
+* **hwevent**: needs a real click/key in the same call stack — e.g. `C_AuctionHouse.PostItem`,
+  `PostAuction`, buying, bidding, cancelling, AH searches. Timers can't do it.
+* **protected**: insecure (addon) code can't call at all — casting, targeting, movement.
+* No network or file I/O from Lua. SavedVariables are the only bridge out.
+* Blizzard ToS: automation of gameplay = botting. This addon only displays information.
+
+## Questie internals used (read-only, pcall-guarded)
+`QuestieLoader:ImportModule(name)` gives modules:
+* `DistanceUtils.GetNearestSpawnForQuest(quest)` → `{x%,y%}, areaId, name, dist`
+* `DistanceUtils.GetNearestFinisherOrStarter(quest.Finisher|quest.Starts)`
+* `TrackerMapEligibility.RefreshAndGetCapabilities(questId)` → quest object with objectives
+* `QuestieDB.GetQuest(id)` (fields `name`, `level`, `requiredLevel`, `Starts`, `Finisher`)
+* `ZoneDB:GetUiMapIdByAreaId(areaId)`
+* `AvailableQuests.__availableQuests` — set of questIds Questie shows as available
+* Public: `Questie.API.isReady`, `RegisterOnReady`, `RegisterForQuestUpdates`.
+Questie calls `TomTom:AddWaypoint(uiMapId, x, y, {title=...})` when a global `TomTom` exists —
+we provide a stand-in when the real TomTom isn't installed.
+
+## Auctionator API used
+`Auctionator.API.v1.GetAuctionPriceByItemLink(callerID, link)`,
+`GetAuctionAgeByItemLink(callerID, link)`.
+
+## Tooling on this machine
+* `C:\Dev\tools\luacheck\luacheck.exe` (v1.2.0) — lint, config in `.luacheckrc`.
+* `lupa` (pip) — real Lua 5.1 inside Python; used by `tests/run_tests.py` and `tools/read_state.py`.
+* Recommended extras: VS Code + "WoW API" extension (Ketho) for autocomplete;
+  BugGrabber + BugSack in game to catch Lua errors; `/console scriptErrors 1` to see errors.
+* `/dump ClaudeGuide.Guide.current`, `/cg debug`, `/fstack`, `/etrace` for in-game debugging.

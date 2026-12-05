@@ -1,0 +1,80 @@
+"""Read ClaudeGuide's SavedVariables and print them as JSON.
+
+WoW writes SavedVariables only on /reload, logout or quit, so type /cg sync
+(or /reload) in game first. Claude Code runs this to "see" your character.
+
+Usage:
+  python -I tools/read_state.py                 # newest character snapshot
+  python -I tools/read_state.py --all           # every character + account data
+  python -I tools/read_state.py --wow "C:\\Program Files (x86)\\World of Warcraft\\_forever_"
+Requires:  pip install lupa
+"""
+import argparse
+import glob
+import json
+import os
+import sys
+
+DEFAULT_WOW = r"C:\Program Files (x86)\World of Warcraft\_forever_"
+
+
+def lua_to_py(obj):
+    from lupa import lua51  # noqa: F401  (type check only)
+    if hasattr(obj, "items"):  # Lua table
+        items = list(obj.items())
+        keys = [k for k, _ in items]
+        if keys and all(isinstance(k, int) for k in keys) and sorted(keys) == list(range(1, len(keys) + 1)):
+            return [lua_to_py(obj[i]) for i in range(1, len(keys) + 1)]
+        return {str(k): lua_to_py(v) for k, v in items}
+    return obj
+
+
+def load_sv(path):
+    """Execute a SavedVariables file in an empty sandboxed Lua and return its globals."""
+    from lupa import lua51
+    rt = lua51.LuaRuntime(unpack_returned_tuples=True, register_eval=False)
+    with open(path, "r", encoding="utf-8", errors="replace") as f:
+        src = f.read()
+    env = rt.eval("{}")
+    loader = rt.eval("function(src, env) local fn = assert(loadstring(src)); setfenv(fn, env); fn(); return env end")
+    return lua_to_py(loader(src, env))
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--wow", default=DEFAULT_WOW)
+    ap.add_argument("--all", action="store_true")
+    args = ap.parse_args()
+
+    char_files = glob.glob(os.path.join(args.wow, "WTF", "Account", "*", "*", "*", "SavedVariables", "ClaudeGuide.lua"))
+    acct_files = glob.glob(os.path.join(args.wow, "WTF", "Account", "*", "SavedVariables", "ClaudeGuide.lua"))
+    if not char_files:
+        print("No ClaudeGuide character data yet. Log in, then type /cg sync in game.", file=sys.stderr)
+        sys.exit(1)
+
+    chars = []
+    for p in char_files:
+        data = load_sv(p).get("ClaudeGuideCharDB", {})
+        snap = data.get("snapshot") or {}
+        parts = p.split(os.sep)
+        chars.append({
+            "file": p, "realm": parts[-4], "character": parts[-3],
+            "mtime": os.path.getmtime(p), "snapshot": snap,
+            "log": (data.get("log") or [])[-40:], "mode": data.get("mode"),
+        })
+    chars.sort(key=lambda c: c["mtime"], reverse=True)
+
+    if args.all:
+        acct = {p: load_sv(p).get("ClaudeGuideDB", {}) for p in acct_files}
+        # node lists can be long - summarise
+        for a in acct.values():
+            nodes = a.get("nodes") or {}
+            a["nodes"] = {k: {m: len(v) for m, v in (nodes.get(k) or {}).items()} for k in nodes}
+        out = {"characters": chars, "account": acct}
+    else:
+        out = chars[0]
+    print(json.dumps(out, indent=2, default=str))
+
+
+if __name__ == "__main__":
+    main()

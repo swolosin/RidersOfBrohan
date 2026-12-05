@@ -1,0 +1,31 @@
+std = "lua51"
+max_line_length = false
+codes = true
+exclude_files = { "tests/**", ".tools/**" }
+ignore = {
+	"212/self", -- unused self
+	"212/_.*",  -- unused args starting with _
+	"211/_.*",
+	"213",      -- unused loop vars
+	"542",      -- empty if branch
+}
+
+-- Our globals
+globals = {
+	"ClaudeGuide", "ClaudeGuideDB", "ClaudeGuideCharDB",
+	"SLASH_CLAUDEGUIDE1", "SLASH_CLAUDEGUIDE2", "SlashCmdList", "TomTom",
+}
+
+-- WoW API used by the addon (read-only)
+read_globals = {
+	"C_AddOns", "C_Map", "C_SuperTrack", "C_QuestLog", "C_Container", "C_Item", "C_Spell", "C_Timer",
+	"CreateFrame", "CreateVector2D", "UiMapPoint", "Enum", "UIParent", "GameTooltip", "UIErrorsFrame",
+	"DEFAULT_CHAT_FRAME", "RaidNotice_AddMessage", "RaidWarningFrame", "ChatTypeInfo",
+	"GetAddOnMetadata", "GetTime", "time", "date", "strtrim", "ReloadUI", "IsShiftKeyDown",
+	"GetZoneText", "GetSubZoneText", "GetRealmName", "GetMoney", "GetXPExhaustion", "GetPlayerFacing",
+	"UnitName", "UnitLevel", "UnitRace", "UnitClass", "UnitFactionGroup", "UnitXP", "UnitXPMax",
+	"GetNumQuestLogEntries", "GetQuestLogTitle", "GetNumQuestLeaderBoards", "GetQuestLogLeaderBoard",
+	"GetNumSkillLines", "GetSkillLineInfo", "GetProfessions", "GetProfessionInfo",
+	"GetContainerNumSlots", "GetContainerNumFreeSlots", "GetContainerItemInfo",
+	"GetItemInfo", "GetSpellInfo", "QuestieLoader", "Questie", "Auctionator",
+}

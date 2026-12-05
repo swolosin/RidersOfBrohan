@@ -1,0 +1,148 @@
+-- ClaudeGuide: reads player state (quests, professions, xp, bags) and keeps a
+-- snapshot in ClaudeGuideCharDB.snapshot so Claude Code can read it from
+-- WTF\...\SavedVariables\ClaudeGuide.lua after a /reload or logout.
+local _, ns = ...
+
+local State = {}
+ns.State = State
+
+-- Quest log ------------------------------------------------------------------
+-- Works with the modern C_QuestLog API and falls back to the classic globals.
+function State.Quests()
+	local out = {}
+	if C_QuestLog and C_QuestLog.GetInfo and C_QuestLog.GetNumQuestLogEntries then
+		local n = C_QuestLog.GetNumQuestLogEntries()
+		for i = 1, n do
+			local info = C_QuestLog.GetInfo(i)
+			if info and not info.isHeader and not info.isHidden and info.questID and info.questID > 0 then
+				local q = { id = info.questID, title = info.title, level = info.level, objectives = {} }
+				q.complete = C_QuestLog.IsComplete and C_QuestLog.IsComplete(info.questID) or false
+				local objs = C_QuestLog.GetQuestObjectives and C_QuestLog.GetQuestObjectives(info.questID)
+				for _, o in ipairs(objs or {}) do
+					q.objectives[#q.objectives + 1] = { text = o.text, done = o.finished, have = o.numFulfilled, need = o.numRequired }
+				end
+				out[#out + 1] = q
+			end
+		end
+	elseif GetNumQuestLogEntries and GetQuestLogTitle then
+		local n = GetNumQuestLogEntries()
+		for i = 1, n do
+			local title, level, _, isHeader, _, isComplete, _, questID = GetQuestLogTitle(i)
+			if title and not isHeader and questID then
+				local q = { id = questID, title = title, level = level, complete = isComplete == 1, objectives = {} }
+				for j = 1, (GetNumQuestLeaderBoards(i) or 0) do
+					local text, _, finished = GetQuestLogLeaderBoard(j, i)
+					q.objectives[#q.objectives + 1] = { text = text, done = finished }
+				end
+				out[#out + 1] = q
+			end
+		end
+	end
+	return out
+end
+
+-- Professions ------------------------------------------------------------------
+function State.Professions()
+	local out = {}
+	if GetNumSkillLines and GetSkillLineInfo then
+		for i = 1, GetNumSkillLines() do
+			local name, isHeader, _, rank, _, _, maxRank = GetSkillLineInfo(i)
+			if name and not isHeader and maxRank and maxRank > 1 then
+				out[name] = { rank = rank, max = maxRank }
+			end
+		end
+	end
+	if next(out) == nil and GetProfessions and GetProfessionInfo then
+		for _, idx in pairs({ GetProfessions() }) do
+			if idx then
+				local name, _, rank, maxRank = GetProfessionInfo(idx)
+				if name then out[name] = { rank = rank, max = maxRank } end
+			end
+		end
+	end
+	return out
+end
+
+function State.Skill(name)
+	local p = State.Professions()[name]
+	return p and p.rank, p and p.max
+end
+
+-- Bags -------------------------------------------------------------------------
+local GetNumSlots = (C_Container and C_Container.GetContainerNumSlots) or _G.GetContainerNumSlots
+local GetNumFree  = (C_Container and C_Container.GetContainerNumFreeSlots) or _G.GetContainerNumFreeSlots
+
+function State.BagSpace()
+	local free, total = 0, 0
+	for bag = 0, 4 do
+		local slots = GetNumSlots and GetNumSlots(bag) or 0
+		total = total + slots
+		local f = GetNumFree and GetNumFree(bag)
+		free = free + (f or 0)
+	end
+	return free, total
+end
+
+-- Item in bag slot -> itemID, count, link (works with both container APIs)
+function State.BagItem(bag, slot)
+	if C_Container and C_Container.GetContainerItemInfo then
+		local info = C_Container.GetContainerItemInfo(bag, slot)
+		if info then return info.itemID, info.stackCount, info.hyperlink, info.isBound end
+	elseif _G.GetContainerItemInfo then
+		local _, count, _, _, _, _, link, _, _, itemID = _G.GetContainerItemInfo(bag, slot)
+		return itemID, count, link
+	end
+end
+
+function State.EachBagItem(fn)
+	for bag = 0, 4 do
+		for slot = 1, (GetNumSlots and GetNumSlots(bag) or 0) do
+			local itemID, count, link, bound = State.BagItem(bag, slot)
+			if itemID then fn(bag, slot, itemID, count or 1, link, bound) end
+		end
+	end
+end
+
+-- Snapshot for Claude Code ---------------------------------------------------------
+function State.Snapshot()
+	if not ns.char then return end
+	local mapID, x, y = ns.Map.PlayerPos()
+	local free, total = State.BagSpace()
+	local _, race = UnitRace("player")
+	local _, class = UnitClass("player")
+	local s = {
+		time = time(), date = date("%Y-%m-%d %H:%M:%S"),
+		name = UnitName("player"), realm = GetRealmName(), race = race, class = class,
+		faction = UnitFactionGroup("player"), level = UnitLevel("player"),
+		xp = UnitXP("player"), xpMax = UnitXPMax("player"), rested = GetXPExhaustion() or 0,
+		money = GetMoney(), zone = GetZoneText(), subzone = GetSubZoneText(),
+		mapID = mapID, x = x and math.floor(x * 1000) / 10, y = y and math.floor(y * 1000) / 10,
+		bagsFree = free, bagsTotal = total,
+		quests = State.Quests(), professions = State.Professions(),
+		mode = ns.char.mode, gather = ns.char.gather,
+		goal = ns.Guide and ns.Guide.current and {
+			kind = ns.Guide.current.kind, title = ns.Guide.current.title, zone = ns.Map.Name(ns.Guide.current.mapID),
+			x = ns.Guide.current.x and math.floor(ns.Guide.current.x * 1000) / 10,
+			y = ns.Guide.current.y and math.floor(ns.Guide.current.y * 1000) / 10,
+		} or nil,
+		questie = ns.Questie and ns.Questie.Ready() or false,
+		addon = ns.version,
+	}
+	ns.char.snapshot = s
+	return s
+end
+
+-- Event log Claude Code reads --------------------------------------------------------
+ns:On("PLAYER_LEVEL_UP", function(_, level) ns.Log("level", "Reached level " .. tostring(level)) end)
+ns:On("QUEST_ACCEPTED", function(_, a, b)
+	local id = b or a
+	local title = C_QuestLog and C_QuestLog.GetTitleForQuestID and C_QuestLog.GetTitleForQuestID(id)
+	ns.Log("quest_accept", (title or "quest") .. " (" .. tostring(id) .. ")")
+end)
+ns:On("QUEST_TURNED_IN", function(_, id, xp, money)
+	ns.Log("quest_done", ("quest %s turned in: %s xp, %s"):format(tostring(id), tostring(xp or 0), ns.Money(money or 0)))
+end)
+ns:On("ZONE_CHANGED_NEW_AREA", function() ns.Log("zone", "Entered " .. (GetZoneText() or "?")) end)
+ns:On("PLAYER_DEAD", function() ns.Log("death", "Died in " .. (GetZoneText() or "?")) end)
+ns:On("PLAYER_LOGOUT", function() State.Snapshot() end)
+ns:On("CG_READY", function() C_Timer.After(5, State.Snapshot) end)

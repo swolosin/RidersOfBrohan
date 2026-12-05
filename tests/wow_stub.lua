@@ -1,0 +1,93 @@
+-- Minimal fake WoW API so the addon can be loaded and exercised outside the game.
+-- Only what ClaudeGuide touches; anything else is a permissive stub.
+
+local function Stub()
+	local o = {}
+	return setmetatable(o, { __index = function(_, k)
+		if k == "GetPoint" then return function() return "CENTER", nil, "CENTER", 0, 170 end end
+		if k == "IsShown" then return function(self) return rawget(self, "_shown") ~= false end end
+		if k == "SetShown" then return function(self, v) rawset(self, "_shown", not not v) end end
+		if k == "Hide" then return function(self) rawset(self, "_shown", false) end end
+		if k == "Show" then return function(self) rawset(self, "_shown", true) end end
+		if k == "SetText" then return function(self, t) rawset(self, "_text", t) end end
+		if k == "SetScript" then return function(self, n, fn) rawset(self, "_script_" .. n, fn) end end
+		if k == "RegisterEvent" then return function(self, e) WOW.registered[e] = true end end
+		return function() return Stub() end
+	end })
+end
+
+WOW = { registered = {}, timers = {}, printed = {}, time = 1000, level = 14, zoneMap = 1436, px = 0.50, py = 0.50, facing = 0,
+	quests = {}, faction = "Alliance", race = "Human", zoneText = "Westfall", skills = {} }
+
+function CreateFrame() return Stub() end
+UIParent = Stub()
+GameTooltip = Stub()
+UIErrorsFrame = { AddMessage = function() end }
+DEFAULT_CHAT_FRAME = { AddMessage = function(_, m) table.insert(WOW.printed, m) end }
+SlashCmdList = {}
+function strtrim(s) return (s:gsub("^%s+", ""):gsub("%s+$", "")) end
+function GetTime() return WOW.time end
+function time() return WOW.time end
+function date() return "2026-12-04 12:00:00" end
+function GetZoneText() return WOW.zoneText end
+function GetSubZoneText() return "" end
+function GetRealmName() return "TestRealm" end
+function UnitName() return "Tester" end
+function UnitLevel() return WOW.level end
+function UnitRace() return "Human", WOW.race end
+function UnitClass() return "Priest", "PRIEST" end
+function UnitFactionGroup() return WOW.faction end
+function UnitXP() return 100 end
+function UnitXPMax() return 1000 end
+function GetXPExhaustion() return 500 end
+function GetMoney() return 12345 end
+function GetPlayerFacing() return WOW.facing end
+function IsShiftKeyDown() return false end
+function ReloadUI() WOW.reloaded = true end
+function GetNumSkillLines() return #WOW.skills end
+function GetSkillLineInfo(i) local s = WOW.skills[i] return s[1], false, false, s[2], 0, 0, s[3] end
+function GetSpellInfo(id) return WOW.spells and WOW.spells[id] end
+
+C_Timer = {
+	After = function(_, fn) table.insert(WOW.timers, fn) end,
+	NewTicker = function(_, fn) return { fn = fn } end,
+}
+function WOW.RunTimers()
+	local t = WOW.timers
+	WOW.timers = {}
+	for _, fn in ipairs(t) do fn() end
+end
+
+-- Two fake zones on one continent, each 1000x1000 yards, side by side (Westfall south of Elwynn)
+local maps = {
+	[1429] = { mapID = 1429, name = "Elwynn Forest", mapType = 3, parentMapID = 1415, origin = { 0, 0 } },
+	[1436] = { mapID = 1436, name = "Westfall", mapType = 3, parentMapID = 1415, origin = { -1000, 1000 } },
+	[1433] = { mapID = 1433, name = "Redridge Mountains", mapType = 3, parentMapID = 1415, origin = { 0, -1000 } },
+	[1415] = { mapID = 1415, name = "Eastern Kingdoms", mapType = 2, parentMapID = 946 },
+}
+local function Vec(x, y) return { x = x, y = y, GetXY = function(v) return v.x, v.y end } end
+CreateVector2D = Vec
+Enum = { UIMapType = { Zone = 3 } }
+C_Map = {
+	GetBestMapForUnit = function() return WOW.zoneMap end,
+	GetPlayerMapPosition = function() return Vec(WOW.px, WOW.py) end,
+	GetMapInfo = function(id) return maps[id] end,
+	-- top-left of a map = origin; map x grows east (world -Y), map y grows south (world -X)
+	GetWorldPosFromMapPos = function(id, v)
+		local m = maps[id]
+		if not (m and m.origin) then return nil end
+		return 0, Vec(m.origin[1] - v.y * 1000, m.origin[2] - v.x * 1000)
+	end,
+}
+C_QuestLog = {
+	GetNumQuestLogEntries = function() return #WOW.quests end,
+	GetInfo = function(i) return WOW.quests[i] end,
+	IsComplete = function(id) for _, q in ipairs(WOW.quests) do if q.questID == id then return q.done end end end,
+	GetQuestObjectives = function() return { { text = "Defias Thug slain: 3/8", finished = false, numFulfilled = 3, numRequired = 8 } } end,
+}
+C_Container = {
+	GetContainerNumSlots = function() return 16 end,
+	GetContainerNumFreeSlots = function() return 5 end,
+	GetContainerItemInfo = function() return nil end,
+}
+C_AddOns = { GetAddOnMetadata = function() return "test" end }

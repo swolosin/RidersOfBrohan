@@ -1,0 +1,152 @@
+"""Load ClaudeGuide in Lua 5.1 (the WoW Lua version) against a fake WoW API and test it.
+
+Run:  python -I tests/run_tests.py
+"""
+import math
+import os
+import re
+import sys
+
+from lupa import lua51
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ADDON = os.path.join(ROOT, "ClaudeGuide")
+
+failures = []
+
+
+def check(name, cond, detail=""):
+    print(("PASS " if cond else "FAIL ") + name + (f"  ({detail})" if detail and not cond else ""))
+    if not cond:
+        failures.append(name)
+
+
+def toc_files():
+    with open(os.path.join(ADDON, "ClaudeGuide.toc"), encoding="utf-8") as f:
+        for line in f:
+            line = line.strip()
+            if line and not line.startswith("#"):
+                yield line.replace("\\", os.sep)
+
+
+def main():
+    lua = lua51.LuaRuntime(unpack_returned_tuples=True)
+    lua.execute("math.atan2 = math.atan2 or math.atan")
+    with open(os.path.join(ROOT, "tests", "wow_stub.lua"), encoding="utf-8") as f:
+        lua.execute(f.read())
+
+    ns = lua.eval("{}")
+    load = lua.eval("function(src, name, ns) local fn, err = loadstring(src, '@' .. name) if not fn then error(err) end return fn('ClaudeGuide', ns) end")
+    for rel in toc_files():
+        with open(os.path.join(ADDON, rel), encoding="utf-8") as f:
+            src = f.read()
+        try:
+            load(src, rel, ns)
+            check(f"load {rel}", True)
+        except Exception as e:  # noqa: BLE001
+            check(f"load {rel}", False, str(e))
+    if failures:
+        sys.exit(1)
+
+    fire = lua.eval("function(ns, ev, ...) ns:Fire(ev, ...) end")
+    fire(ns, "ADDON_LOADED", "ClaudeGuide")
+    ns.db.debug = True  # make the event bus print any error it catches
+    fire(ns, "PLAYER_LOGIN")
+    lua.execute("WOW.RunTimers() WOW.RunTimers()")
+    check("db initialised", ns.db is not None and ns.char is not None)
+    check("slash command registered", lua.eval("SlashCmdList.CLAUDEGUIDE ~= nil"))
+
+    # --- map math ---
+    Map = ns.Map
+    d, b = Map.Vector(0, 0, 0, 100)  # 100 yd west
+    check("west is +pi/2", abs(b - math.pi / 2) < 1e-6 and abs(d - 100) < 1e-6, f"b={b}")
+    d, b = Map.Vector(0, 0, 100, 0)  # north
+    check("north is 0", abs(b) < 1e-6)
+    check("compass E", Map.Compass(-math.pi / 2) == "E", Map.Compass(-math.pi / 2))
+    check("compass NW", Map.Compass(math.pi / 4) == "NW")
+    check("relative wraps", abs(Map.Relative(3.0, -3.0) - (6.0 - 2 * math.pi)) < 1e-6)
+    # player in centre of Westfall; point straight north on the same map (map y smaller)
+    lua.execute("WOW.zoneMap = 1436; WOW.px, WOW.py = 0.5, 0.5")
+    d, b = Map.FromPlayer(1436, 0.5, 0.4)
+    check("FromPlayer north 100yd", abs(d - 100) < 1e-6 and abs(b) < 1e-6, f"d={d} b={b}")
+    d, b = Map.FromPlayer(1436, 0.6, 0.5)  # east
+    check("FromPlayer east", abs(b + math.pi / 2) < 1e-6, f"b={b}")
+    check("IdByName", Map.IdByName("westfall") == 1436)
+
+    # --- route / data ---
+    step = ns.GetRouteStep("Alliance", 19)
+    check("route 19 alliance -> Redridge", step.zones[1] == "Redridge Mountains", step.zones[1])
+    step = ns.GetRouteStep("Horde", 50)
+    check("route 50 horde shared", step.min == 50)
+    check("gather bracket herb 120", ns.GatherBracket("herb", 120)[1] == 115)
+    check("dungeons at 18 alliance", any(d.name == "The Deadmines" for d in ns.DungeonsForLevel(18, "Alliance").values()))
+
+    # --- guide: no quests, no Questie -> travel goal on the route ---
+    lua.execute("WOW.level = 19; WOW.quests = {}")
+    ns.Guide.Recompute(ns.Guide)
+    cur = ns.Guide.current
+    check("guide picks travel to Redridge", cur is not None and cur.kind == "travel" and cur.zoneName == "Redridge Mountains",
+          cur and (cur.kind, cur.title))
+    check("arrow has target", ns.Arrow.GetTarget() is not None)
+
+    # quest in log, no Questie -> text-only quest goal
+    lua.execute("WOW.quests = { { title = 'The Defias Brotherhood', questID = 155, level = 18, isHeader = false } }")
+    ns.Guide.Recompute(ns.Guide)
+    cur = ns.Guide.current
+    check("guide picks active quest", cur.kind == "quest" and cur.title == "The Defias Brotherhood", cur.title)
+    lua.execute("WOW.quests[1].done = true")
+    ns.Guide.Recompute(ns.Guide)
+    check("complete quest -> turn in", ns.Guide.current.kind == "turnin")
+
+    # manual waypoint via slash command overrides everything
+    lua.execute("SlashCmdList.CLAUDEGUIDE('way Westfall 56 47 Sentinel Hill')")
+    cur = ns.Guide.current
+    check("manual waypoint", cur.kind == "manual" and abs(cur.x - 0.56) < 1e-9 and cur.title == "Sentinel Hill", cur.title)
+    # arrive at it -> cleared
+    lua.execute("WOW.px, WOW.py = 0.56, 0.47")
+    ns.Arrow.Update()
+    lua.execute("WOW.RunTimers()")
+    check("arrival clears manual", ns.Guide.manual is None)
+
+    # TomTom shim drives the arrow
+    lua.execute("TomTom:AddWaypoint(1429, 0.42, 0.66, { title = 'Goldshire', from = 'Questie' })")
+    check("TomTom shim", ns.Guide.current.title == "Goldshire")
+    lua.execute("SlashCmdList.CLAUDEGUIDE('clear')")
+
+    # gathering: no skill -> learn; with skill -> zone advice
+    lua.execute("SlashCmdList.CLAUDEGUIDE('herb')")
+    check("herb mode without skill", ns.Guide.current.title == "Learn Herbalism", ns.Guide.current.title)
+    lua.execute("WOW.skills = { { 'Herbalism', 90, 150 } }")
+    ns.Guide.Recompute(ns.Guide)
+    check("herb 90 in Westfall -> sweep", ns.Guide.current.title.startswith("Sweep Westfall"), ns.Guide.current.title)
+
+    # node recording via spell events
+    lua.execute("""
+        WOW.spells = { [2366] = 'Herb Gathering' }
+        WOW.px, WOW.py = 0.30, 0.30
+        ClaudeGuide:Fire('UNIT_SPELLCAST_SENT', 'player', 'Briarthorn', 'guid1', 2366)
+        ClaudeGuide:Fire('UNIT_SPELLCAST_SUCCEEDED', 'player', 'guid1', 2366)
+        WOW.px, WOW.py = 0.50, 0.50
+        WOW.time = WOW.time + 700
+    """)
+    check("node recorded", lua.eval("#ClaudeGuideDB.nodes.herb[1436]") == 1)
+    ns.Guide.Recompute(ns.Guide)
+    check("leads to recorded node", ns.Guide.current.title.startswith("Briarthorn"), ns.Guide.current.title)
+
+    # snapshot for Claude Code
+    snap = ns.State.Snapshot()
+    check("snapshot", snap.level == 19 and snap.zone == "Westfall" and snap.goal is not None)
+
+    out = "\n".join(lua.eval("table.concat(WOW.printed, '\\n')").split("\n"))
+    check("printed coaching", "Herb" in out or "herb" in out)
+    # no Lua errors were swallowed by the event bus
+    errs = [l for l in out.split("\n") if re.search(r"CG debug: .*(error|attempt|nil|fail)", l, re.I)]
+    check("no swallowed errors", not errs, "; ".join(errs))
+
+    print()
+    print(f"{len(failures)} failure(s)" if failures else "All tests passed.")
+    sys.exit(1 if failures else 0)
+
+
+if __name__ == "__main__":
+    main()

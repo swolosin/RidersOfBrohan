@@ -1,0 +1,30 @@
+## Interface: 16001
+## Title: |cffd97757Claude|r Guide
+## Notes: Leveling & gathering guide for WoW: Forever. Arrow, chat coaching, route, AH advice. Never controls your character.
+## Author: Steve + Claude
+## Version: 0.1.0
+## IconTexture: Interface\AddOns\ClaudeGuide\Media\arrow
+## OptionalDeps: Questie, QuestieDB, Auctionator
+## SavedVariables: ClaudeGuideDB
+## SavedVariablesPerCharacter: ClaudeGuideCharDB
+## X-Category: Quests
+
+# Core first: namespace, events, settings, chat output
+Core.lua
+
+# Static data (sourced from WoW Forever leveling guides - see docs/DATA_SOURCES.md)
+Data\Zones.lua
+Data\Routes.lua
+Data\Dungeons.lua
+Data\Gathering.lua
+# Written by Claude Code between sessions; re-read on /reload
+Data\ClaudeNotes.lua
+
+Modules\Map.lua
+Modules\State.lua
+Modules\QuestieBridge.lua
+Modules\Arrow.lua
+Modules\Gathering.lua
+Modules\Auction.lua
+Modules\Guide.lua
+Modules\Commands.lua
