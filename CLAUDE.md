@@ -13,6 +13,13 @@ managed elsewhere).
    Only use coordinates you're confident about (Questie data, user-confirmed spots).
 4. Tell the user to `/reload`.
 
+## QA loop (user plays, Claude tests)
+* `/cg sync` also runs `/cg selftest`; `read_state.py` output includes `selftest` (every client API
+  check) and `errors` (captured addon errors with stack traces). Fix those first.
+* Screenshots: the user presses Print Screen in game; files land in
+  `C:\Program Files (x86)\World of Warcraft\_forever_\Screenshots` — read the newest ones to see the arrow/UI.
+* Never drive the character (no input automation) — account safety.
+
 ## Rules
 * The addon must only display information. Never add automation: no auto-posting auctions,
   no movement/targeting/casting, nothing that needs hardware events.
