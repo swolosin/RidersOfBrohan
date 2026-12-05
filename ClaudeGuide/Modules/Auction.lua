@@ -14,11 +14,23 @@ for _, e in ipairs(ns.Herbs) do herbSet[e[1]] = true end
 
 local function API() return _G.Auctionator and _G.Auctionator.API and _G.Auctionator.API.v1 end
 
+-- TSM (desktop-app hourly data) first: lowest current buyout, else realm market value.
+local function TSMPrice(link)
+	local tsm = _G.TSM_API
+	if not (tsm and tsm.GetCustomPriceValue and tsm.ToItemString) then return nil end
+	local ok, itemString = pcall(tsm.ToItemString, link)
+	if not ok or not itemString then return nil end
+	local ok2, v = pcall(tsm.GetCustomPriceValue, "first(dbminbuyout, dbmarket)", itemString)
+	return ok2 and v or nil
+end
+
 local function Price(link)
+	local p = TSMPrice(link)
+	if p then return p end
 	local api = API()
 	if not (api and api.GetAuctionPriceByItemLink) then return nil end
-	local ok, p = pcall(api.GetAuctionPriceByItemLink, CALLER, link)
-	return ok and p or nil
+	local ok, ap = pcall(api.GetAuctionPriceByItemLink, CALLER, link)
+	return ok and ap or nil
 end
 
 local function Age(link)
@@ -62,8 +74,38 @@ function AH.Suggestions()
 	return list, oldest
 end
 
+-- Claude's sell plan (ns.SellPlan in Data\ClaudeNotes.lua): itemID -> { post = copper each, note }
+local function PlanReport()
+	local plan = ns.SellPlan
+	if not plan then return false end
+	local lines, total = {}, 0
+	ns.State.EachBagItem(function(_, _, itemID, count, link)
+		local p = plan[itemID]
+		if p and not p.seen then
+			p.seen = true
+			local n = 0
+			ns.State.EachBagItem(function(_, _, id2, c2) if id2 == itemID then n = n + c2 end end)
+			if p.post then
+				total = total + p.post * n
+				lines[#lines + 1] = ("  POST %s x%d at |cffffd100%s|r each%s"):format(link, n, ns.Money(p.post), p.note and (" - " .. p.note) or "")
+			elseif p.vendor then
+				lines[#lines + 1] = ("  VENDOR %s x%d%s"):format(link, n, p.note and (" - " .. p.note) or "")
+			elseif p.keep then
+				lines[#lines + 1] = ("  KEEP %s%s"):format(link, p.note and (" - " .. p.note) or "")
+			end
+		end
+	end)
+	for _, p in pairs(plan) do p.seen = nil end
+	if #lines == 0 then return false end
+	ns.Print("|cffd97757Claude's sell plan|r (TSM prices):")
+	for _, l in ipairs(lines) do ns.Print(l) end
+	ns.Print(("About %s if it all sells. Post with TSM / Auctionator's Selling tab - one click each."):format(ns.Money(total)))
+	return true
+end
+
 function AH.Report(atAH)
-	if not API() then
+	if PlanReport() then return end
+	if not API() and not _G.TSM_API then
 		ns.Print("Auction advice needs |cffffd100Auctionator|r enabled (it holds the price data).")
 		return
 	end
