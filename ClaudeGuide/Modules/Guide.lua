@@ -38,46 +38,76 @@ local function FirstObjective(q)
 end
 
 -- Claude Code waypoints -----------------------------------------------------------
+-- Step conditions (all optional):
+--   done = questID  -> step finished when that quest is complete or gone from the log
+--   turnin = questID -> step finished when that quest is gone from the log (turned in)
+--   minLevel = n    -> step finished once you reach level n
+-- Steps without a condition finish when you arrive.
+local function StepDone(w, inLog)
+	if w.done then
+		local q = inLog[w.done]
+		return (not q) or q.complete
+	end
+	if w.turnin then return not inLog[w.turnin] end
+	if w.minLevel then return UnitLevel("player") >= w.minLevel end
+	return false
+end
+
 local function NotesWaypoint()
 	local notes = ns.ClaudeNotes
 	if not (notes and notes.waypoints and #notes.waypoints > 0) then return nil end
 	if ns.char.notesVersion ~= notes.updated then ns.char.notesVersion, ns.char.noteIndex = notes.updated, 1 end
+	local inLog = {}
+	for _, q in ipairs(ns.State.Quests()) do inLog[q.id] = q end
 	local i = ns.char.noteIndex or 1
+	while notes.waypoints[i] and StepDone(notes.waypoints[i], inLog) do i = i + 1 end
+	ns.char.noteIndex = i
 	local w = notes.waypoints[i]
 	if not w then return nil end
 	local mapID = w.mapID or ns.Map.IdByName(w.zone)
 	return {
 		kind = "claude", key = "claude:" .. i, mapID = mapID, x = w.x and w.x / 100, y = w.y and w.y / 100,
 		title = w.title or ("Claude step " .. i), note = w.note, radius = w.radius,
+		conditional = (w.done or w.turnin or w.minLevel) and true or nil,
 	}, ("Claude's plan, step %d/%d: %s%s%s"):format(i, #notes.waypoints, w.title or "", w.note and (" - " .. w.note) or "", w.zone and (" in " .. w.zone) or "")
 end
 
 -- Leveling --------------------------------------------------------------------------
+-- Turn-ins and objectives compete on distance. A turn-in gets a bonus (it's pure XP),
+-- but one on another continent / far zone no longer drags you across the world: it
+-- waits until you pass by (2026-12-05: was sending a lvl 20 in Redridge to Ironforge).
+local TURNIN_BONUS = 0.5
+local FAR = 2500 -- yards; beyond this a turn-in is "later"
+
 local function QuestGoal(quests, level)
 	local best, bestScore, bestLine
-	-- finished quests first: turning in is almost always the right move
+	local unlocated -- finished quest we can't place (no Questie data): text-only fallback
 	for _, q in ipairs(quests) do
-		if q.complete and not Skipped("q" .. q.id) then
+		if q.complete and not Skipped("q" .. q.id) and not (ns.SkipQuests and ns.SkipQuests[q.id]) then
 			local t = ns.Questie.FinisherForQuest(q.id) or ns.Questie.NearestForQuest(q.id)
-			local d = DistOf(t) or 50000
-			if not bestScore or d < bestScore then
-				best = t or {}
-				best.kind, best.key, best.title = "turnin", "q" .. q.id, "Turn in: " .. q.title
-				best.note = t and t.npc and ("Talk to " .. t.npc) or "Return to the quest giver"
-				bestScore = d
-				bestLine = ("|cff00ff00Quest complete:|r %s - turn in to %s%s"):format(q.title, t and t.npc or "the quest giver", Where(t))
+			local d = DistOf(t)
+			if not t then unlocated = unlocated or q end
+			if d and d <= FAR then
+				local score = d * TURNIN_BONUS
+				if not bestScore or score < bestScore then
+					best = t
+					best.kind, best.key, best.title = "turnin", "q" .. q.id, "Turn in: " .. q.title
+					best.note = t.npc and ("Talk to " .. t.npc) or "Return to the quest giver"
+					bestScore = score
+					bestLine = ("|cff00ff00Quest complete:|r %s - turn in to %s%s"):format(q.title, t.npc or "the quest giver", Where(t))
+				end
 			end
 		end
 	end
-	if best then return best, bestLine end
 
 	for _, q in ipairs(quests) do
-		if not q.complete and not Skipped("q" .. q.id) then
+		if not q.complete and not Skipped("q" .. q.id) and not (ns.SkipQuests and ns.SkipQuests[q.id]) then
 			local t = ns.Questie.NearestForQuest(q.id)
 			local d = DistOf(t)
 			-- quests well above your level are deprioritised, not ignored
 			local penalty = (q.level and q.level > level + 2) and 3 or 1
 			local score = (d or 40000) * penalty
+			if not d or d > FAR then score = score + 100000 end -- other zone: only if nothing local
 			if not bestScore or score < bestScore then
 				local obj = FirstObjective(q)
 				best = t or {}
@@ -88,6 +118,10 @@ local function QuestGoal(quests, level)
 					t and t.npc and (" - near " .. t.npc) or "", Where(t))
 			end
 		end
+	end
+	if not best and unlocated then
+		return { kind = "turnin", key = "q" .. unlocated.id, title = "Turn in: " .. unlocated.title, note = "Return to the quest giver" },
+			("|cff00ff00Quest complete:|r %s - return to the quest giver"):format(unlocated.title)
 	end
 	return best, bestLine
 end
@@ -200,6 +234,11 @@ function Guide:Arrived(t)
 		ns.Print("Arrived: " .. (t.title or "waypoint"))
 		self.manual = nil
 	elseif t.kind == "claude" then
+		if t.conditional then
+			-- you're in the area; the step ends when its quest condition is met
+			ns.Say("You're there. " .. (t.note or t.title or ""), "here:" .. t.key)
+			return
+		end
 		ns.char.noteIndex = (ns.char.noteIndex or 1) + 1
 	elseif t.kind == "gather" then
 		ns.Gathering.MarkVisited(t)

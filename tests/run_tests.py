@@ -90,6 +90,12 @@ def main():
     fire = lua.eval("function(ns, ev, ...) ns:Fire(ev, ...) end")
     fire(ns, "ADDON_LOADED", "ClaudeGuide")
     ns.db.debug = True  # make the event bus print any error it catches
+    # test the engine itself, not whatever personal plan is in Data/ClaudeNotes.lua right now
+    notes_ok = ns.ClaudeNotes is not None and ns.ClaudeNotes.waypoints is not None
+    check("ClaudeNotes plan parses", notes_ok)
+    ns.ClaudeNotes.waypoints = lua.eval("{}")
+    ns.ClaudeNotes.tips = lua.eval("{}")
+    ns.SkipQuests = lua.eval("{}")
     fire(ns, "PLAYER_LOGIN")
     lua.execute("WOW.RunTimers() WOW.RunTimers()")
     check("db initialised", ns.db is not None and ns.char is not None)
@@ -136,6 +142,28 @@ def main():
     lua.execute("WOW.quests[1].done = true")
     ns.Guide.Recompute(ns.Guide)
     check("complete quest -> turn in", ns.Guide.current.kind == "turnin")
+
+    # Claude plan steps: 'done' step is skipped once its quest is complete; arrival doesn't end it
+    lua.execute("""
+        WOW.quests = { { title = 'Gnolls', questID = 124, level = 20, isHeader = false, done = false } }
+        ClaudeGuide.ClaudeNotes.updated = 'test-plan'
+        ClaudeGuide.ClaudeNotes.waypoints = {
+            { title = 'Kill gnolls', zone = 'Westfall', x = 50, y = 50, done = 124 },
+            { title = 'Turn in gnolls', zone = 'Westfall', x = 60, y = 60, turnin = 124 },
+        }
+    """)
+    ns.Guide.Recompute(ns.Guide)
+    check("plan step 1 active", ns.Guide.current.title == "Kill gnolls", ns.Guide.current.title)
+    ns.Arrow.Update()  # player stands on the step: must NOT advance
+    ns.Guide.Recompute(ns.Guide)
+    check("arrival doesn't end a quest step", ns.Guide.current.title == "Kill gnolls", ns.Guide.current.title)
+    lua.execute("WOW.quests[1].done = true")
+    ns.Guide.Recompute(ns.Guide)
+    check("complete quest advances to turn-in step", ns.Guide.current.title == "Turn in gnolls", ns.Guide.current.title)
+    lua.execute("WOW.quests = {}")
+    ns.Guide.Recompute(ns.Guide)
+    check("turned in -> plan finished", ns.Guide.current.kind != "claude", ns.Guide.current.title)
+    lua.execute("ClaudeGuide.ClaudeNotes.waypoints = {} WOW.quests = { { title = 'The Defias Brotherhood', questID = 155, level = 18, isHeader = false, done = true } }")
 
     # manual waypoint via slash command overrides everything
     lua.execute("SlashCmdList.CLAUDEGUIDE('way Westfall 56 47 Sentinel Hill')")

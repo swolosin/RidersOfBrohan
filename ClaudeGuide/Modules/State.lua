@@ -103,6 +103,34 @@ function State.EachBagItem(fn)
 	end
 end
 
+-- Talents & spellbook (for Claude's class coaching) ------------------------------
+function State.Talents()
+	local out = {}
+	if not (GetNumTalentTabs and GetNumTalents and GetTalentInfo) then return out end
+	for tab = 1, GetNumTalentTabs() do
+		for i = 1, (GetNumTalents(tab) or 0) do
+			local ok, name, _, tier, _, rank, maxRank = pcall(GetTalentInfo, tab, i)
+			if ok and name and rank and rank > 0 then
+				out[#out + 1] = ("%s %d/%d (tab %d, row %s)"):format(name, rank, maxRank or 0, tab, tostring(tier))
+			end
+		end
+	end
+	return out
+end
+
+function State.Spells()
+	local out = {}
+	if not (GetNumSpellTabs and GetSpellTabInfo and GetSpellBookItemName) then return out end
+	for tab = 1, GetNumSpellTabs() do
+		local _, _, offset, num = GetSpellTabInfo(tab)
+		for slot = (offset or 0) + 1, (offset or 0) + (num or 0) do
+			local ok, name, sub = pcall(GetSpellBookItemName, slot, "spell")
+			if ok and name then out[#out + 1] = (sub and sub ~= "") and (name .. " (" .. sub .. ")") or name end
+		end
+	end
+	return out
+end
+
 -- Snapshot for Claude Code ---------------------------------------------------------
 function State.Snapshot()
 	if not ns.char then return end
@@ -119,6 +147,7 @@ function State.Snapshot()
 		mapID = mapID, x = x and math.floor(x * 1000) / 10, y = y and math.floor(y * 1000) / 10,
 		bagsFree = free, bagsTotal = total,
 		quests = State.Quests(), professions = State.Professions(),
+		talents = State.Talents(), spells = State.Spells(),
 		mode = ns.char.mode, gather = ns.char.gather,
 		goal = ns.Guide and ns.Guide.current and {
 			kind = ns.Guide.current.kind, title = ns.Guide.current.title, zone = ns.Map.Name(ns.Guide.current.mapID),

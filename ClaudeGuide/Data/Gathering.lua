@@ -43,7 +43,8 @@ ns.GatherZones = {
 
 -- Profession skill names (enUS) and gathering spell names
 ns.GatherSkill = { herb = "Herbalism", mine = "Mining" }
-ns.GatherSpell = { ["Herb Gathering"] = "herb", ["Mining"] = "mine" }
+-- Forever names the herb-picking spell (2366) "Herbalism" (selftest 2026-12-05)
+ns.GatherSpell = { ["Herb Gathering"] = "herb", ["Herbalism"] = "herb", ["Mining"] = "mine" }
 
 function ns.GatherBracket(kind, skill)
 	local list = ns.GatherZones[kind]

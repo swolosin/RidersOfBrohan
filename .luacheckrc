@@ -27,5 +27,5 @@ read_globals = {
 	"GetNumQuestLogEntries", "GetQuestLogTitle", "GetNumQuestLeaderBoards", "GetQuestLogLeaderBoard",
 	"GetNumSkillLines", "GetSkillLineInfo", "GetProfessions", "GetProfessionInfo",
 	"GetContainerNumSlots", "GetContainerNumFreeSlots", "GetContainerItemInfo",
-	"GetItemInfo", "GetSpellInfo", "GetBuildInfo", "debugstack", "unpack", "QuestieLoader", "Questie", "Auctionator",
+	"GetItemInfo", "GetSpellInfo", "GetBuildInfo", "debugstack", "unpack", "GetNumTalentTabs", "GetNumTalents", "GetTalentInfo", "GetNumSpellTabs", "GetSpellTabInfo", "GetSpellBookItemName", "QuestieLoader", "Questie", "Auctionator",
 }
