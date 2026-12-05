@@ -118,8 +118,47 @@ function State.Talents()
 	return out
 end
 
+-- Which talent functions exist in this client (Forever's talent API is unconfirmed;
+-- Claude reads this from the snapshot to pick the right one).
+function State.TalentApi()
+	local found = {}
+	local function has(path, v) if v ~= nil then found[#found + 1] = path end end
+	has("GetNumTalentTabs", _G.GetNumTalentTabs); has("GetNumTalents", _G.GetNumTalents)
+	has("GetTalentInfo", _G.GetTalentInfo); has("GetTalentTabInfo", _G.GetTalentTabInfo)
+	has("GetUnspentTalentPoints", _G.GetUnspentTalentPoints); has("UnitCharacterPoints", _G.UnitCharacterPoints)
+	for _, ns_ in ipairs({ "C_ClassTalents", "C_Traits", "C_SpecializationInfo", "C_Talent", "C_TalentTree" }) do
+		local t = _G[ns_]
+		if type(t) == "table" then
+			local fns = {}
+			for k, v in pairs(t) do if type(v) == "function" then fns[#fns + 1] = k end end
+			table.sort(fns)
+			found[#found + 1] = ns_ .. ": " .. table.concat(fns, ",")
+		end
+	end
+	return found
+end
+
 function State.Spells()
 	local out = {}
+	-- Forever (modern engine): C_SpellBook skill lines, same as StephenAutoSetup uses
+	local SB = C_SpellBook
+	if SB and SB.GetNumSpellBookSkillLines and SB.GetSpellBookSkillLineInfo and SB.GetSpellBookItemInfo then
+		local bank = (Enum and Enum.SpellBookSpellBank and Enum.SpellBookSpellBank.Player) or 0
+		for line = 1, (SB.GetNumSpellBookSkillLines() or 0) do
+			local info = SB.GetSpellBookSkillLineInfo(line)
+			if type(info) == "table" and not info.shouldHide then
+				local offset = info.itemIndexOffset or 0
+				for i = offset + 1, offset + (info.numSpellBookItems or 0) do
+					local ok, item = pcall(SB.GetSpellBookItemInfo, i, bank)
+					if ok and type(item) == "table" and item.name and not item.isPassive then
+						local sub = item.subName
+						out[#out + 1] = (sub and sub ~= "") and (item.name .. " (" .. sub .. ")") or item.name
+					end
+				end
+			end
+		end
+		return out
+	end
 	if not (GetNumSpellTabs and GetSpellTabInfo and GetSpellBookItemName) then return out end
 	for tab = 1, GetNumSpellTabs() do
 		local _, _, offset, num = GetSpellTabInfo(tab)
@@ -179,7 +218,7 @@ function State.Snapshot()
 		mapID = mapID, x = x and math.floor(x * 1000) / 10, y = y and math.floor(y * 1000) / 10,
 		bagsFree = free, bagsTotal = total,
 		quests = State.Quests(), professions = State.Professions(),
-		talents = State.Talents(), spells = State.Spells(), bags = State.Bags(),
+		talents = State.Talents(), talentApi = State.TalentApi(), spells = State.Spells(), bags = State.Bags(),
 		mode = ns.char.mode, gather = ns.char.gather,
 		goal = ns.Guide and ns.Guide.current and {
 			kind = ns.Guide.current.kind, title = ns.Guide.current.title, zone = ns.Map.Name(ns.Guide.current.mapID),
