@@ -131,6 +131,38 @@ function State.Spells()
 	return out
 end
 
+-- Bag contents with values (for Claude's bag / profession / AH planning) ------------
+function State.Bags()
+	local byID = {}
+	local GetInfo = (C_Item and C_Item.GetItemInfo) or _G.GetItemInfo
+	local ah = _G.Auctionator and _G.Auctionator.API and _G.Auctionator.API.v1
+	State.EachBagItem(function(bag, _, itemID, count, link, bound)
+		local e = byID[itemID]
+		if not e then
+			local name, _, quality, ilvl, reqLevel, class, subclass, _, equipLoc, _, sellPrice = GetInfo(link or itemID)
+			e = { id = itemID, name = name or (link and link:match("%[(.-)%]")), count = 0, quality = quality,
+				ilvl = ilvl, req = reqLevel, type = class, subtype = subclass, slot = equipLoc ~= "" and equipLoc or nil,
+				vendor = sellPrice, bound = bound or nil, bags = {} }
+			if ah and ah.GetAuctionPriceByItemID then
+				local ok, p = pcall(ah.GetAuctionPriceByItemID, "ClaudeGuide", itemID)
+				if ok then e.ah = p end
+			end
+			byID[itemID] = e
+		end
+		e.count = e.count + count
+		e.bags[bag] = true
+	end)
+	local out = {}
+	for _, e in pairs(byID) do
+		local b = {}
+		for bag in pairs(e.bags) do b[#b + 1] = bag end
+		e.bags = b
+		out[#out + 1] = e
+	end
+	table.sort(out, function(a, b) return (a.name or "") < (b.name or "") end)
+	return out
+end
+
 -- Snapshot for Claude Code ---------------------------------------------------------
 function State.Snapshot()
 	if not ns.char then return end
@@ -147,7 +179,7 @@ function State.Snapshot()
 		mapID = mapID, x = x and math.floor(x * 1000) / 10, y = y and math.floor(y * 1000) / 10,
 		bagsFree = free, bagsTotal = total,
 		quests = State.Quests(), professions = State.Professions(),
-		talents = State.Talents(), spells = State.Spells(),
+		talents = State.Talents(), spells = State.Spells(), bags = State.Bags(),
 		mode = ns.char.mode, gather = ns.char.gather,
 		goal = ns.Guide and ns.Guide.current and {
 			kind = ns.Guide.current.kind, title = ns.Guide.current.title, zone = ns.Map.Name(ns.Guide.current.mapID),
