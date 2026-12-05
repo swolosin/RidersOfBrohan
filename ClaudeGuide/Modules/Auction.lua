@@ -79,7 +79,7 @@ local function PlanReport()
 	local plan = ns.SellPlan
 	if not plan then return false end
 	local lines, total = {}, 0
-	ns.State.EachBagItem(function(_, _, itemID, count, link)
+	ns.State.EachBagItem(function(_, _, itemID, _, link)
 		local p = plan[itemID]
 		if p and not p.seen then
 			p.seen = true
