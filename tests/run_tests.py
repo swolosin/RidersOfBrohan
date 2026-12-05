@@ -29,6 +29,45 @@ def toc_files():
                 yield line.replace("\\", os.sep)
 
 
+QUESTIE = r"C:\Program Files (x86)\World of Warcraft\_forever_\Interface\AddOns\Questie"
+AUCTIONATOR = r"C:\Program Files (x86)\World of Warcraft\_forever_\Interface\AddOns\Auctionator"
+
+
+def questie_contract():
+    """The installed Questie / Auctionator still define everything QuestieBridge / Auction use.
+    Re-run after updating those addons."""
+    if not os.path.isdir(QUESTIE):
+        print("SKIP questie contract (not installed)")
+        return
+    src = ""
+    for base, _, files in os.walk(QUESTIE):
+        for fn in files:
+            if fn.endswith(".lua"):
+                with open(os.path.join(base, fn), encoding="utf-8", errors="replace") as f:
+                    src += f.read()
+    needs = {
+        "QuestieDB.GetQuest": r"function QuestieDB\.GetQuest\(",
+        "DistanceUtils.GetNearestSpawnForQuest": r"function DistanceUtils\.GetNearestSpawnForQuest\(",
+        "DistanceUtils.GetNearestFinisherOrStarter": r"function DistanceUtils\.GetNearestFinisherOrStarter\(",
+        "ZoneDB:GetUiMapIdByAreaId": r"function ZoneDB:GetUiMapIdByAreaId\(",
+        "AvailableQuests.__availableQuests": r"AvailableQuests\.__availableQuests\s*=",
+        "Questie.API.RegisterOnReady": r"function Questie\.API\.RegisterOnReady\(",
+        "Questie.API.RegisterForQuestUpdates": r"function Questie\.API\.RegisterForQuestUpdates\(",
+        "quest.Starts / quest.Finisher": r"QO\.Starts\s*=.*?QO\.Finisher\s*=",
+        "TomTom check is a plain global": r"TomTom ~= nil and TomTom\.AddWaypoint ~= nil",
+    }
+    for name, pat in needs.items():
+        check("questie contract: " + name, re.search(pat, src, re.S) is not None)
+    if os.path.isdir(AUCTIONATOR):
+        api = ""
+        for base, _, files in os.walk(os.path.join(AUCTIONATOR, "Source", "API")):
+            for fn in files:
+                with open(os.path.join(base, fn), encoding="utf-8", errors="replace") as f:
+                    api += f.read()
+        for fn in ("GetAuctionPriceByItemLink", "GetAuctionAgeByItemLink"):
+            check("auctionator contract: " + fn, f"function Auctionator.API.v1.{fn}(" in api)
+
+
 def main():
     lua = lua51.LuaRuntime(unpack_returned_tuples=True)
     lua.execute("math.atan2 = math.atan2 or math.atan")
@@ -137,11 +176,26 @@ def main():
     snap = ns.State.Snapshot()
     check("snapshot", snap.level == 19 and snap.zone == "Westfall" and snap.goal is not None)
 
+    # self-test runs end to end in the stub (no Questie loaded -> those checks fail, that's fine)
+    results, passed, failed = ns.SelfTest.Run()
+    names = {r.name: r for r in results.values()}
+    check("selftest ran", passed > 5 and "zone names" in names and ns.char.selftest.results is not None, f"{passed}/{failed}")
+    check("selftest no internal errors", not any((r.detail or "").startswith("ERROR") for r in names.values()),
+          [ (n, r.detail) for n, r in names.items() if (r.detail or "").startswith("ERROR")])
+
+    # error capture: a failing handler is recorded, not thrown
+    lua.execute("ClaudeGuide:On('CG_TEST', function() error('boom') end) ClaudeGuide:Fire('CG_TEST')")
+    errs_saved = [e for e in ns.char.errors.values() if "boom" in e.msg]
+    check("errors captured for Claude", len(errs_saved) == 1)
+    lua.execute("for k, v in pairs(ClaudeGuide.char.errors) do if v.msg:find('boom') then ClaudeGuide.char.errors[k] = nil end end")
+
     out = "\n".join(lua.eval("table.concat(WOW.printed, '\\n')").split("\n"))
     check("printed coaching", "Herb" in out or "herb" in out)
     # no Lua errors were swallowed by the event bus
-    errs = [l for l in out.split("\n") if re.search(r"CG debug: .*(error|attempt|nil|fail)", l, re.I)]
-    check("no swallowed errors", not errs, "; ".join(errs))
+    errs = [e.where + ": " + e.msg for e in ns.char.errors.values()]
+    check("no captured errors", not errs, "; ".join(errs))
+
+    questie_contract()
 
     print()
     print(f"{len(failures)} failure(s)" if failures else "All tests passed.")

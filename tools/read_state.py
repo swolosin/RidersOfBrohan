@@ -61,6 +61,8 @@ def main():
             "file": p, "realm": parts[-4], "character": parts[-3],
             "mtime": os.path.getmtime(p), "snapshot": snap,
             "log": (data.get("log") or [])[-40:], "mode": data.get("mode"),
+            "errors": list((data.get("errors") or {}).values()),
+            "selftest": data.get("selftest"),
         })
     chars.sort(key=lambda c: c["mtime"], reverse=True)
 

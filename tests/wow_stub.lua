@@ -47,6 +47,8 @@ function ReloadUI() WOW.reloaded = true end
 function GetNumSkillLines() return #WOW.skills end
 function GetSkillLineInfo(i) local s = WOW.skills[i] return s[1], false, false, s[2], 0, 0, s[3] end
 function GetSpellInfo(id) return WOW.spells and WOW.spells[id] end
+function GetBuildInfo() return "1.60.1", "71309", "Dec 1 2026", 16001 end
+function debugstack() return "[stub stack]" end
 
 C_Timer = {
 	After = function(_, fn) table.insert(WOW.timers, fn) end,

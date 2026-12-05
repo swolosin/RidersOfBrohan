@@ -29,7 +29,11 @@ local function Build()
 	f:RegisterForClicks("LeftButtonUp", "RightButtonUp")
 
 	tex = f:CreateTexture(nil, "ARTWORK")
-	tex:SetTexture(TEX)
+	Arrow.textureOK = tex:SetTexture(TEX) -- modern clients return false if the file is missing
+	if Arrow.textureOK == false then
+		-- fall back to a built-in texture so there's always something to rotate
+		tex:SetTexture("Interface\\Minimap\\MinimapArrow")
+	end
 	tex:SetSize(56, 56)
 	tex:SetPoint("TOP", f, "TOP", 0, 0)
 
@@ -69,7 +73,7 @@ local function Build()
 		elapsed = elapsed + e
 		if elapsed < 0.03 then return end
 		elapsed = 0
-		Arrow.Update()
+		ns.Safe("arrow", Arrow.Update)
 	end)
 end
 
@@ -114,6 +118,11 @@ function Arrow.SetTarget(t)
 end
 
 function Arrow.GetTarget() return target end
+
+function Arrow.CanRotate()
+	if not f then Build() end
+	return type(tex.SetRotation) == "function"
+end
 
 function Arrow.Update()
 	if not (target and f:IsShown()) then return end

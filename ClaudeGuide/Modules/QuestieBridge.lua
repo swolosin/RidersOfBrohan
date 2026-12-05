@@ -32,12 +32,10 @@ local function ToTarget(spawn, areaId, name, extra)
 	return t
 end
 
+-- QuestieDB.GetQuest returns Questie's cached quest object; for quests in the log
+-- Questie has already populated Objectives[].spawnList on that same object.
+-- (Don't use TrackerData/TrackerMapEligibility.Refresh*: they mutate Questie's tracker.)
 local function GetQuest(questID)
-	local TME = Mod("TrackerMapEligibility")
-	if TME and TME.RefreshAndGetCapabilities then
-		local ok, quest = pcall(TME.RefreshAndGetCapabilities, questID)
-		if ok and quest then return quest end
-	end
 	local DB = Mod("QuestieDB")
 	if DB and DB.GetQuest then
 		local ok, quest = pcall(DB.GetQuest, questID)

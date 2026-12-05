@@ -32,6 +32,8 @@ ns.charDefaults = {
 	snapshot = {},        -- state exported for Claude Code (written on /reload / logout)
 	log      = {},        -- recent notable events for Claude Code
 	seenNotes = nil,      -- ClaudeNotes.updated value already shown
+	errors   = {},        -- captured addon errors for Claude Code
+	selftest = {},        -- last /cg selftest report
 }
 
 local function CopyDefaults(src, dst)
@@ -53,24 +55,61 @@ ns.CopyDefaults = CopyDefaults
 local frame = CreateFrame("Frame")
 ns.frame = frame
 local handlers = {}
+ns.badEvents = {} -- events this client doesn't know (reported by /cg selftest)
 
 function ns:On(event, fn)
 	if not handlers[event] then
 		handlers[event] = {}
 		if not event:find("^CG_") then
 			local ok = pcall(frame.RegisterEvent, frame, event)
-			if not ok then ns.Debug("event not available: " .. event) end
+			if not ok then table.insert(ns.badEvents, event) end
 		end
 	end
 	table.insert(handlers[event], fn)
+end
+
+-- Error capture: errors are kept (deduplicated) in ClaudeGuideCharDB.errors so
+-- Claude Code can read them after /cg sync. Printed once per session in chat.
+local seenErr = {}
+local function Traceback(err)
+	local stack = debugstack and debugstack(2, 6, 0) or ""
+	return tostring(err) .. "\n" .. stack
+end
+ns.Traceback = Traceback
+
+function ns.Error(where, err)
+	local msg = tostring(err):match("^[^\n]*")
+	local key = where .. ":" .. msg
+	if ns.char then
+		local list = ns.char.errors
+		local e = list[key]
+		if e then
+			e.count, e.last = e.count + 1, time()
+		else
+			list[key] = { where = where, msg = tostring(err), count = 1, first = time(), last = time(), version = ns.version }
+		end
+	end
+	if not seenErr[key] then
+		seenErr[key] = true
+		DEFAULT_CHAT_FRAME:AddMessage("|cffff5555ClaudeGuide error|r (" .. where .. "): " .. msg .. " |cff999999- saved for Claude, /cg sync to send|r")
+	end
+end
+
+-- run fn safely, recording any error under `where`
+-- (plain Lua 5.1 xpcall can't forward arguments, so wrap them in a closure)
+local unpack = unpack
+function ns.Safe(where, fn, ...)
+	local n, args = select("#", ...), { ... }
+	local ok, err = xpcall(function() return fn(unpack(args, 1, n)) end, Traceback)
+	if not ok then ns.Error(where, err) end
+	return ok
 end
 
 function ns:Fire(event, ...)
 	local list = handlers[event]
 	if not list then return end
 	for i = 1, #list do
-		local ok, err = pcall(list[i], event, ...)
-		if not ok then ns.Debug(event .. ": " .. tostring(err)) end
+		ns.Safe(event, list[i], event, ...)
 	end
 end
 

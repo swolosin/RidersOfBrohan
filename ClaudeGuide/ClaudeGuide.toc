@@ -27,4 +27,5 @@ Modules\Arrow.lua
 Modules\Gathering.lua
 Modules\Auction.lua
 Modules\Guide.lua
+Modules\SelfTest.lua
 Modules\Commands.lua

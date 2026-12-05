@@ -9,7 +9,7 @@ local function Help()
 		"|cffffff00/cg way [zone] x y [title]|r - point the arrow somewhere   |cffffff00/cg clear|r - drop it",
 		"|cffffff00/cg route|r - leveling route   |cffffff00/cg dungeons|r - dungeons for your level",
 		"|cffffff00/cg ah|r - what's worth selling (Auctionator prices)",
-		"|cffffff00/cg sync|r - save your state for Claude Code (reloads UI)",
+		"|cffffff00/cg sync|r - save your state for Claude Code (reloads UI)   |cffffff00/cg selftest|r - check everything works",
 		"|cffffff00/cg arrow lock|unlock|reset|hide|show|scale <n>|r",
 		"|cffffff00/cg chat on|off|r, |cffffff00/cg banner on|off|r, |cffffff00/cg pin on|off|r (Blizzard map pin), |cffffff00/cg on|off|r",
 	}
@@ -53,8 +53,12 @@ local function Dungeons()
 	end
 end
 
+local Handle
+
 SLASH_CLAUDEGUIDE1, SLASH_CLAUDEGUIDE2 = "/cg", "/claudeguide"
-SlashCmdList.CLAUDEGUIDE = function(msg)
+SlashCmdList.CLAUDEGUIDE = function(msg) ns.Safe("/cg " .. tostring(msg), Handle, msg) end
+
+Handle = function(msg)
 	msg = strtrim(msg or "")
 	local cmd, rest = msg:match("^(%S*)%s*(.-)$")
 	cmd = (cmd or ""):lower()
@@ -73,9 +77,11 @@ SlashCmdList.CLAUDEGUIDE = function(msg)
 	elseif cmd == "route" then Route()
 	elseif cmd == "dungeons" then Dungeons()
 	elseif cmd == "ah" then ns.Auction.Report(false)
+	elseif cmd == "selftest" or cmd == "test" then ns.SelfTest.Print()
 	elseif cmd == "sync" then
+		ns.Safe("selftest", ns.SelfTest.Run)
 		ns.State.Snapshot()
-		ns.Print("Saving state for Claude Code and reloading...")
+		ns.Print("Saving state + self-test for Claude Code and reloading...")
 		ReloadUI()
 	elseif cmd == "status" then
 		local s = ns.State.Snapshot()

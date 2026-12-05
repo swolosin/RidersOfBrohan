@@ -160,8 +160,8 @@ end
 
 function Guide:Recompute()
 	if not (ns.db and ns.db.enabled) then ns.Arrow.SetTarget(nil) return end
-	local ok, t, line = pcall(self.Pick, self)
-	if not ok then ns.Debug("pick failed: " .. tostring(t)) return end
+	local ok, t, line = xpcall(function() return self:Pick() end, ns.Traceback)
+	if not ok then ns.Error("pick", t) return end
 	self.current, self.line = t, line
 	ns.Arrow.SetTarget(t)
 	local key = t and (t.key or t.title)
@@ -264,14 +264,14 @@ local function Soon()
 end
 
 ns:On("CG_READY", function()
-	C_Timer.NewTicker(2, function()
+	C_Timer.NewTicker(2, function() ns.Safe("tick", function()
 		-- travel goals finish when you enter the zone
 		local c = Guide.current
 		if c and c.kind == "travel" and c.zoneName == GetZoneText() then Soon() return end
 		if GetTime() - lastPick > 4 then Guide:Recompute() end
-	end)
-	C_Timer.NewTicker(30, Periodic)
-	C_Timer.After(3, function()
+	end) end)
+	C_Timer.NewTicker(30, function() ns.Safe("periodic", Periodic) end)
+	C_Timer.After(3, function() ns.Safe("startup", function()
 		local notes = ns.ClaudeNotes
 		if notes and notes.updated ~= ns.char.seenNotes then
 			ns.char.seenNotes = notes.updated
@@ -284,7 +284,7 @@ ns:On("CG_READY", function()
 		end
 		ZoneAdvice()
 		Guide:Recompute()
-	end)
+	end) end)
 	local api = _G.Questie and _G.Questie.API
 	if api and api.RegisterOnReady then
 		pcall(api.RegisterOnReady, function() availCache = nil Soon() end)
