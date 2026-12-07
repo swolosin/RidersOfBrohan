@@ -244,5 +244,18 @@ ns:On("QUEST_TURNED_IN", function(_, id, xp, money)
 end)
 ns:On("ZONE_CHANGED_NEW_AREA", function() ns.Log("zone", "Entered " .. (GetZoneText() or "?")) end)
 ns:On("PLAYER_DEAD", function() ns.Log("death", "Died in " .. (GetZoneText() or "?")) end)
-ns:On("PLAYER_LOGOUT", function() State.Snapshot() end)
-ns:On("CG_READY", function() C_Timer.After(5, State.Snapshot) end)
+-- At logout the client has already emptied money/bags (2026-12-05: a logout overwrote a good
+-- snapshot with money=0 and no bags). So never snapshot at logout; instead keep it fresh while
+-- playing: shortly after login, every 2 minutes, and when money or bags change.
+local pendingSnap = false
+local function SnapSoon()
+	if pendingSnap then return end
+	pendingSnap = true
+	C_Timer.After(3, function() pendingSnap = false ns.Safe("snapshot", State.Snapshot) end)
+end
+ns:On("CG_READY", function()
+	C_Timer.After(5, State.Snapshot)
+	C_Timer.NewTicker(120, function() ns.Safe("snapshot", State.Snapshot) end)
+end)
+ns:On("PLAYER_MONEY", SnapSoon)
+ns:On("BAG_UPDATE_DELAYED", SnapSoon)
