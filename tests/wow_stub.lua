@@ -86,6 +86,13 @@ C_QuestLog = {
 	GetInfo = function(i) return WOW.quests[i] end,
 	IsComplete = function(id) for _, q in ipairs(WOW.quests) do if q.questID == id then return q.done end end end,
 	GetQuestObjectives = function() return { { text = "Defias Thug slain: 3/8", finished = false, numFulfilled = 3, numRequired = 8 } } end,
+	SetSelectedQuest = function(id) WOW.selectedQuest = id end,
+	SetAbandonQuest = function() WOW.abandonPending = WOW.selectedQuest end,
+	AbandonQuest = function()
+		for i, q in ipairs(WOW.quests) do
+			if q.questID == WOW.abandonPending then table.remove(WOW.quests, i) break end
+		end
+	end,
 }
 C_Container = {
 	GetContainerNumSlots = function() return 16 end,

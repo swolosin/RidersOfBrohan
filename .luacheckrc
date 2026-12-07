@@ -19,6 +19,7 @@ globals = {
 -- WoW API used by the addon (read-only)
 read_globals = {
 	"C_AddOns", "C_Map", "C_SuperTrack", "C_QuestLog", "C_Container", "C_Item", "C_Spell", "C_Timer",
+	"SetAbandonQuest", "AbandonQuest", "GetQuestLogIndexByID", "SelectQuestLogEntry",
 	"CreateFrame", "CreateVector2D", "UiMapPoint", "Enum", "UIParent", "GameTooltip", "UIErrorsFrame",
 	"DEFAULT_CHAT_FRAME", "RaidNotice_AddMessage", "RaidWarningFrame", "ChatTypeInfo",
 	"GetAddOnMetadata", "GetTime", "time", "date", "strtrim", "ReloadUI", "IsShiftKeyDown",

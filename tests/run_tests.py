@@ -160,6 +160,19 @@ def main():
     lua.execute("WOW.quests[1].done = true")
     ns.Guide.Recompute(ns.Guide)
     check("complete quest advances to turn-in step", ns.Guide.current.title == "Turn in gnolls", ns.Guide.current.title)
+    # /cg cleanup: preview keeps everything; "yes" drops only off-plan, unfinished quests
+    lua.execute("""
+        WOW.quests = {
+            { title = 'Gnolls', questID = 124, level = 20, isHeader = false, done = false },
+            { title = 'Fishin', questID = 95065, level = 12, isHeader = false, done = false },
+            { title = 'Tinkmaster', questID = 2923, level = 20, isHeader = false, done = true },
+        }
+    """)
+    lua.execute("SlashCmdList.CLAUDEGUIDE('cleanup')")
+    check("cleanup preview abandons nothing", lua.eval("#WOW.quests") == 3)
+    lua.execute("SlashCmdList.CLAUDEGUIDE('cleanup yes') WOW.RunTimers() WOW.RunTimers() WOW.RunTimers()")
+    left = sorted(lua.eval("WOW.quests[%d].questID" % i) for i in range(1, lua.eval("#WOW.quests") + 1))
+    check("cleanup drops only off-plan unfinished quest", left == [124, 2923], left)
     lua.execute("WOW.quests = {}")
     ns.Guide.Recompute(ns.Guide)
     check("turned in -> plan finished", ns.Guide.current.kind != "claude", ns.Guide.current.title)
