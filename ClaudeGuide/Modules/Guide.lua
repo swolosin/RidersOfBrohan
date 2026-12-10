@@ -210,7 +210,7 @@ end
 
 local function NeedNewPlanText(st)
 	local why = st.status == "outleveled" and "You've outleveled your plan." or "You've finished your plan."
-	return why .. " Time for new quests: |cffffff00/cg sync|r, then ask your AI assistant to |cffffff00plan my session|r, then |cffffff00/reload|r."
+	return why .. " Time for new quests: type |cffffff00/cg plan|r (companion app) - or |cffffff00/cg sync|r and ask your AI to |cffffff00plan my session|r."
 end
 Guide.NeedNewPlanText = NeedNewPlanText
 

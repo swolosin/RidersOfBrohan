@@ -285,6 +285,19 @@ def main():
     lua.execute("ClaudeGuide.ClaudeNotes.waypoints = {}")
     check("arrow default above head", lua.eval("ClaudeGuideDB.arrow.y") == 280, lua.eval("ClaudeGuideDB.arrow.y"))
 
+    # /cg plan: records the request and reloads; companion status is reported after login
+    lua.execute("WOW.savedPrinted = WOW.printed WOW.reloaded = false SlashCmdList.CLAUDEGUIDE('plan')")
+    check("/cg plan records request", lua.eval("ClaudeGuide.char.planRequest") is not None)
+    lua.execute("ClaudeGuide.Companion = { state = 'ready', request = ClaudeGuide.char.planRequest, message = 'Go to Darkshire' } WOW.printed = {}")
+    lua.execute("ClaudeGuide:Fire('CG_READY') WOW.RunTimers()")
+    out3 = lua.eval("table.concat(WOW.printed, ' ')")
+    check("companion ready is announced", "New plan loaded" in out3, out3[:200])
+    lua.execute("ClaudeGuide.char.planRequest = time() ClaudeGuide.char.planRequestSeen = nil ClaudeGuide.Companion = { state = 'none' } WOW.printed = {}")
+    lua.execute("ClaudeGuide:Fire('CG_READY') WOW.RunTimers()")
+    out4 = lua.eval("table.concat(WOW.printed, ' ')")
+    check("missing companion is reported", "isn't running" in out4, out4[:200])
+    lua.execute("ClaudeGuide.char.planRequest = nil WOW.printed = WOW.savedPrinted")
+
     # error capture: a failing handler is recorded, not thrown
     lua.execute("ClaudeGuide:On('CG_TEST', function() error('boom') end) ClaudeGuide:Fire('CG_TEST')")
     errs_saved = [e for e in ns.char.errors.values() if "boom" in e.msg]

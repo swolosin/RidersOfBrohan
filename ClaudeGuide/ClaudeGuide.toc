@@ -20,6 +20,7 @@ Data\Dungeons.lua
 Data\Gathering.lua
 # Written by Claude Code between sessions; re-read on /reload
 Data\ClaudeNotes.lua
+Data\Companion.lua
 
 Modules\Map.lua
 Modules\State.lua

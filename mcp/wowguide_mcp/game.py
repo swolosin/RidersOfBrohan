@@ -16,7 +16,8 @@ from pathlib import Path
 WOW = Path(os.environ.get("WOW_FOREVER_DIR", r"C:\Program Files (x86)\World of Warcraft\_forever_"))
 ADDONS = WOW / "Interface" / "AddOns"
 ADDON = ADDONS / "ClaudeGuide"
-NOTES = ADDON / "Data" / "ClaudeNotes.lua"
+NOTES = Path(os.environ["CG_PLAN_FILE"]) if os.environ.get("CG_PLAN_FILE") else ADDON / "Data" / "ClaudeNotes.lua"
+COMPANION = NOTES.parent / "Companion.lua"
 XP_DIR = ADDONS / "QuestieDB" / "support" / "Forever" / "QuestXP"
 TSM_APPDATA = ADDONS / "TradeSkillMaster_AppHelper" / "AppData.lua"
 
@@ -102,6 +103,7 @@ def load_character(name: str | None = None) -> dict:
         "errors": list(errors.values()) if isinstance(errors, dict) else errors,
         "selftest": data.get("selftest") or {},
         "plan_step": data.get("noteIndex"), "plan_version_seen": data.get("notesVersion"),
+        "plan_request": data.get("planRequest"), "file_mtime": pick["mtime"],
     }
 
 
@@ -233,3 +235,17 @@ def money(c) -> str:
         return "-"
     g, s, cc = c // 10000, (c // 100) % 100, c % 100
     return f"{g}g{s:02d}s{cc:02d}c" if g else (f"{s}s{cc:02d}c" if s else f"{cc}c")
+
+
+# ---------------------------------------------------------------- companion status (Data/Companion.lua)
+def write_companion_status(**fields) -> None:
+    """state: watching | working | ready | error. The addon reads it on the next login / reload."""
+    fields.setdefault("heartbeat", int(time.time()))
+    fields.setdefault("at", int(time.time()))
+    body = lua_value({k: v for k, v in fields.items() if v is not None}, "")
+    text = ("-- Written by the ClaudeGuide companion app (outside the game). Read on login / reload.\n"
+            "local _, ns = ...\nns.Companion = " + body + "\n")
+    COMPANION.parent.mkdir(parents=True, exist_ok=True)
+    tmp = COMPANION.with_suffix(".tmp")
+    tmp.write_text(text, encoding="utf-8")
+    os.replace(tmp, COMPANION)

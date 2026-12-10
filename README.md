@@ -35,6 +35,13 @@ It never moves, targets, casts, buys or posts for you. It only does the chores B
 ```
 Arrow: left-click = repeat, right-click = skip, shift-drag = move.
 
+## Companion app (AI backend) and MCP server
+* `Start Companion.cmd` runs `mcp/wowguide_mcp/companion.py`. It watches the save file, and when you
+  `/cg plan` or your plan runs out, it has Claude Code (`claude -p`) or the OpenAI API (`OPENAI_API_KEY`)
+  write the next plan. It reports through `Data/Companion.lua` and a Windows notification.
+* `mcp/` is an MCP server for any AI app (ChatGPT desktop, Claude, Codex, Cursor). See `SETUP.md`.
+* `python tools/package.py` builds `dist/WoWForeverGuide.zip` for friends (blank plan, no personal data).
+
 ## The Claude Code loop ("Claude watching your game")
 WoW addons are sandboxed: no internet, no files except SavedVariables, which the
 game writes only on `/reload`, logout or quit. So the loop is:

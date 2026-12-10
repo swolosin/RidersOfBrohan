@@ -7,6 +7,7 @@ local function Help()
 		"|cffffff00/cg next|r - repeat what to do now   |cffffff00/cg skip|r - skip current goal (5 min)",
 		"|cffffff00/cg level|r - leveling mode   |cffffff00/cg herb|r / |cffffff00/cg mine|r - gathering mode",
 		"|cffffff00/cg way [zone] x y [title]|r - point the arrow somewhere   |cffffff00/cg clear|r - drop it",
+		"|cffffff00/cg plan|r - ask the companion app for a new plan (syncs; /reload when it's ready)",
 		"|cffffff00/cg questing on|off|r - questing mode (off hides the arrow; on re-syncs and finds your place in the plan)",
 		"|cffffff00/cg quests|r - your quests ranked by XP   |cffffff00/cg ranks|r - put newest spell ranks on your bars",
 		"|cffffff00/cg auto on|off|r - quest accept/turn-in, vendor selling, repair, spell ranks (|cffffff00/cg autoquest|autosell|autorepair on|off|r)",
@@ -170,14 +171,42 @@ local function Questing(rest)
 	elseif rest == "on" then
 		ns.char.questing = true
 		ns.char.questingResync = true
+		ns.char.planRequest = nil -- the companion re-plans on its own if the plan is finished
 		Sync("Questing mode |cff00ff00on|r - syncing so your plan picks up where you are...")
 	else
 		ns.Print(("Questing mode is %s. |cffffff00/cg questing on|off|r"):format(ns.char.questing ~= false and "|cff00ff00on|r" or "|cffff4040off|r"))
 	end
 end
 
+-- Ask the companion app (outside the game) for a fresh plan.
+local function PlanRequest()
+	ns.char.planRequest = time()
+	ns.char.planRequestSeen = nil
+	Sync("Asking your companion for a new plan - syncing...")
+end
+
+-- Companion status after login/reload (it writes Data/Companion.lua)
+local function CompanionReport()
+	local c = ns.Companion or {}
+	local alive = c.heartbeat and (time() - c.heartbeat) < 180
+	local req = ns.char.planRequest
+	if c.state == "error" and c.at and (not req or c.at >= req - 5) then
+		ns.Print("|cffff4040Companion couldn't make a plan:|r " .. tostring(c.message or "?"))
+	elseif req and not ns.char.planRequestSeen then
+		if c.state == "ready" and c.request and c.request >= req - 5 then
+			ns.char.planRequestSeen = true
+			ns.Print("|cff00ff00New plan loaded.|r " .. (c.message or ""))
+		elseif c.state == "working" or alive then
+			ns.Print("Your companion is writing your plan (1-3 min). You'll get a Windows notification - then |cffffff00/reload|r.")
+		else
+			ns.Print("|cffff4040Companion app isn't running.|r Start it on your PC (Start Companion), or ask your AI to |cffffff00plan my session|r.")
+		end
+	end
+end
+
 -- After a questing-on resync: say where you are in the plan, or that it needs a new one.
 ns:On("CG_READY", function()
+	C_Timer.After(5, function() ns.Safe("companion", CompanionReport) end)
 	if not ns.char.questingResync then return end
 	ns.char.questingResync = nil
 	C_Timer.After(4, function()
@@ -230,6 +259,7 @@ Handle = function(msg)
 	elseif cmd == "selftest" or cmd == "test" then ns.SelfTest.Print()
 	elseif cmd == "sync" then Sync()
 	elseif cmd == "questing" then Questing(rest:lower())
+	elseif cmd == "plan" then PlanRequest()
 	elseif cmd == "status" then
 		local s = ns.State.Snapshot()
 		ns.Print(("Mode %s. Questie %s. Auctionator %s. Goal: %s"):format(char.mode, s.questie and "ready" or "not ready",

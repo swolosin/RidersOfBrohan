@@ -1,0 +1,289 @@
+"""ClaudeGuide companion: the AI backend that runs next to the game.
+
+Watches your ClaudeGuide save file. Each time the game saves a sync (/cg sync, /cg plan,
+/cg questing on) it decides whether you need a new plan:
+  * you typed /cg plan                                   -> always re-plan
+  * your plan is finished, outleveled, or there is none  -> re-plan
+Then it has an AI research and write the plan (Data/ClaudeNotes.lua), pops a Windows
+notification, and you /reload in game. Same idea as the TSM / Raider.IO / WeakAuras desktop apps:
+addons can't reach the internet, so a desktop app writes files the addon reads.
+
+Backends:
+  claude  - Claude Code (`claude -p`, uses your Claude subscription). Default if installed.
+  openai  - OpenAI API (needs OPENAI_API_KEY; billed per use; OPENAI_MODEL to pick the model).
+
+Run:  wow-forever-guide-companion [--backend claude|openai] [--once] [--force]
+It never touches the game: no input, no memory reading - it only reads/writes addon files.
+"""
+from __future__ import annotations
+
+import argparse
+import asyncio
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+import traceback
+from pathlib import Path
+
+from . import game
+
+POLL = 3            # seconds between save-file checks
+HEARTBEAT = 60      # seconds between "companion is alive" writes
+STATE_FILE = Path(os.environ.get("LOCALAPPDATA", tempfile.gettempdir())) / "WoWForeverGuide" / "companion_state.json"
+# Planning tools only: no screenshots in the background (the player didn't ask for one).
+PLAN_TOOLS = ["get_character", "get_plan", "set_plan", "get_quest_xp", "best_xp_quests",
+              "get_prices", "list_research", "read_research"]
+
+
+LAST: dict = {"state": "watching"}   # last result, re-sent with every heartbeat
+
+
+def status(**fields) -> None:
+    LAST.clear()
+    LAST.update(fields, at=int(time.time()))
+    game.write_companion_status(**LAST)
+
+
+def log(msg: str) -> None:
+    line = time.strftime("[%H:%M:%S] ") + msg
+    try:
+        print(line, flush=True)
+    except UnicodeEncodeError:  # console that can't show arrows/emoji: never let logging kill a plan
+        enc = getattr(sys.stdout, "encoding", None) or "ascii"
+        print(line.encode(enc, "replace").decode(enc), flush=True)
+
+
+def notify(title: str, text: str) -> None:
+    """Windows tray balloon + chime. Best effort."""
+    env = dict(os.environ, CG_TITLE=title, CG_TEXT=text)
+    ps = (
+        "Add-Type -AssemblyName System.Windows.Forms; Add-Type -AssemblyName System.Drawing;"
+        "$n = New-Object System.Windows.Forms.NotifyIcon; $n.Icon = [System.Drawing.SystemIcons]::Information;"
+        "$n.BalloonTipTitle = $env:CG_TITLE; $n.BalloonTipText = $env:CG_TEXT; $n.Visible = $true;"
+        "[System.Media.SystemSounds]::Asterisk.Play(); $n.ShowBalloonTip(8000); Start-Sleep 9; $n.Dispose()"
+    )
+    try:
+        subprocess.Popen(["powershell", "-NoProfile", "-WindowStyle", "Hidden", "-Command", ps], env=env,
+                         creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    except OSError:
+        pass
+
+
+# ---------------------------------------------------------------- deciding
+def load_state() -> dict:
+    try:
+        return json.loads(STATE_FILE.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+def save_state(st: dict) -> None:
+    STATE_FILE.parent.mkdir(parents=True, exist_ok=True)
+    STATE_FILE.write_text(json.dumps(st), encoding="utf-8")
+
+
+def decide(char: dict, st: dict, force: bool = False) -> str | None:
+    """Reason to plan for this snapshot, or None. Each snapshot is handled once."""
+    snap = char.get("snapshot") or {}
+    stamp = snap.get("time")
+    if not stamp:
+        return None
+    key = f"{char['character']}:{stamp}"
+    if not force and st.get("handled") == key:
+        return None
+    st["handled"] = key
+    if force:
+        return "you asked for a plan"
+    if time.time() - int(stamp) > 30 * 60:      # old save (e.g. companion just started): leave it
+        return None
+    req = char.get("plan_request")
+    if req and abs(int(req) - int(stamp)) <= 10:
+        return "you typed /cg plan"
+    if snap.get("questing") is False:
+        return None
+    status = (snap.get("planStatus") or {}).get("status")
+    if status == "finished":
+        return "your plan is finished"
+    if status == "outleveled":
+        return "you've outleveled your plan"
+    if status == "none":
+        return "you have no plan yet"
+    return None
+
+
+def task_prompt(reason: str, character: str) -> str:
+    return f"""Background job from the ClaudeGuide companion app. The player ({character}) is in game and is
+NOT reading this conversation - don't ask questions, just do the work. Trigger: {reason}.
+
+1. get_character (include_bags only if relevant). Note level, XP to level, rested, zone, quest log
+   (XP per quest, what's complete), recent log events, errors, planStatus.
+2. Research the fastest next ~45-60 minutes of leveling for THIS character in WoW: Forever, using real
+   Forever data: get_quest_xp / best_xp_quests, read_research notes, and the web (Wowhead Forever pages)
+   if you have it. Never use Classic/retail memory for XP, NPC spots or coordinates.
+3. set_plan: 5-12 ordered waypoints with exact zone names and map % coordinates you can source, each
+   with a finish condition (done/turnin/minLevel) where possible; a short message the player sees in
+   chat; tips; skip_quests for quests not worth it; max_level = the level where this plan stops being
+   useful.
+4. Reply with ONE line summarising the plan (shown in a Windows notification)."""
+
+
+# ---------------------------------------------------------------- backends
+def run_claude(prompt: str, instructions: str) -> str:
+    exe = shutil.which("claude")
+    if not exe:
+        raise RuntimeError("Claude Code ('claude') isn't installed or not on PATH.")
+    work = Path(tempfile.gettempdir()) / "wow-forever-guide-companion"
+    work.mkdir(exist_ok=True)
+    cfg = work / "mcp.json"
+    cfg.write_text(json.dumps({"mcpServers": {"wow-forever-guide": {
+        "command": sys.executable, "args": ["-m", "wowguide_mcp.server"], "env": dict(
+            {k: os.environ[k] for k in ("WOW_FOREVER_DIR", "CG_PLAN_FILE") if os.environ.get(k)})}}}), encoding="utf-8")
+    allowed = [f"mcp__wow-forever-guide__{t}" for t in PLAN_TOOLS] + ["WebSearch", "WebFetch"]
+    cmd = [exe, "-p", prompt, "--mcp-config", str(cfg), "--strict-mcp-config",
+           "--allowedTools", *allowed, "--disallowedTools", "Bash", "Edit", "Write", "NotebookEdit",
+           "--permission-mode", "dontAsk", "--no-session-persistence", "--output-format", "text",
+           "--append-system-prompt", instructions]
+    r = subprocess.run(cmd, cwd=work, capture_output=True, text=True, encoding="utf-8", errors="replace",
+                       timeout=20 * 60, stdin=subprocess.DEVNULL)
+    if r.returncode != 0:
+        raise RuntimeError((r.stderr or r.stdout or f"claude exited {r.returncode}").strip()[-400:])
+    return r.stdout.strip()
+
+
+def run_openai(prompt: str, instructions: str) -> str:
+    import httpx
+    from . import server
+
+    key = os.environ.get("OPENAI_API_KEY")
+    if not key:
+        raise RuntimeError("OPENAI_API_KEY isn't set.")
+    model = os.environ.get("OPENAI_MODEL", "gpt-5")
+    tools = [{"type": "function", "name": t.name, "description": t.description or "",
+              "parameters": t.input_schema, "strict": False}
+             for t in asyncio.run(server.mcp.list_tools()) if t.name in PLAN_TOOLS]
+    web = [] if os.environ.get("OPENAI_NO_WEB") else [{"type": "web_search"}]
+    url = "https://api.openai.com/v1/responses"
+    headers = {"Authorization": f"Bearer {key}"}
+    body = {"model": model, "instructions": instructions, "input": prompt, "tools": tools + web}
+    with httpx.Client(timeout=300) as http:
+        for _ in range(40):
+            resp = http.post(url, headers=headers, json=body)
+            if resp.status_code == 400 and web and "web_search" in resp.text:
+                web = []                                   # model/account without web search
+                body["tools"] = tools
+                continue
+            if resp.status_code != 200:
+                raise RuntimeError(f"OpenAI {resp.status_code}: {resp.text[:300]}")
+            data = resp.json()
+            calls = [o for o in data.get("output", []) if o.get("type") == "function_call"]
+            if not calls:
+                return " ".join(c.get("text", "") for o in data.get("output", []) if o.get("type") == "message"
+                                for c in o.get("content", []) if c.get("type") == "output_text").strip()
+            outputs = []
+            for c in calls:
+                try:
+                    fn = getattr(server, c["name"]) if c["name"] in PLAN_TOOLS else None
+                    if fn is None:
+                        raise ValueError(f"unknown tool {c['name']}")
+                    result = fn(**json.loads(c.get("arguments") or "{}"))
+                    out = json.dumps(result, default=str)[:60000]
+                except Exception as e:  # report tool errors back to the model
+                    out = json.dumps({"error": str(e)})
+                outputs.append({"type": "function_call_output", "call_id": c["call_id"], "output": out})
+            body = {"model": model, "instructions": instructions, "previous_response_id": data["id"],
+                    "input": outputs, "tools": tools + web}
+    raise RuntimeError("OpenAI run took too many steps.")
+
+
+def pick_backend(name: str | None) -> str:
+    if name:
+        return name
+    if shutil.which("claude"):
+        return "claude"
+    if os.environ.get("OPENAI_API_KEY"):
+        return "openai"
+    raise SystemExit("No AI backend: install Claude Code, or set OPENAI_API_KEY (see SETUP.md).")
+
+
+# ---------------------------------------------------------------- planning
+def plan_now(backend: str, reason: str, char: dict) -> None:
+    from .server import INSTRUCTIONS
+    before = game.read_plan().get("updated")
+    request = char.get("plan_request")
+    log(f"Planning for {char['character']} ({reason}) with {backend}...")
+    status(state="working", message=reason, request=request)
+    try:
+        fn = run_claude if backend == "claude" else run_openai
+        summary = fn(task_prompt(reason, char["character"]), INSTRUCTIONS)
+        after = game.read_plan()
+        if after.get("updated") == before:
+            raise RuntimeError("the AI finished without writing a plan" + (f": {summary[:200]}" if summary else ""))
+        line = (summary.splitlines() or [""])[-1][:220] or after.get("message", "")[:220]
+        status(state="ready", message=line, plan=after.get("updated"), request=request)
+        log("Plan ready: " + line)
+        notify("New WoW plan ready - /reload", line)
+    except Exception as e:
+        msg = str(e).strip().splitlines()[-1][:220] if str(e).strip() else type(e).__name__
+        status(state="error", message=msg, request=request)
+        log("Planning failed: " + msg)
+        notify("WoW plan failed", msg)
+
+
+def main() -> None:
+    for stream in (sys.stdout, sys.stderr):  # Windows consoles default to cp1252; AI text has arrows etc.
+        try:
+            stream.reconfigure(encoding="utf-8", errors="replace")
+        except (AttributeError, ValueError):
+            pass
+    ap = argparse.ArgumentParser(description="ClaudeGuide companion - AI planner next to the game")
+    ap.add_argument("--backend", choices=["claude", "openai"])
+    ap.add_argument("--once", action="store_true", help="check once and exit")
+    ap.add_argument("--force", action="store_true", help="plan now from the last sync")
+    ap.add_argument("--dry-run", action="store_true", help="only print what it would do")
+    a = ap.parse_args()
+    backend = pick_backend(a.backend)
+    st = load_state()
+    log(f"Companion watching {game.WOW} (AI: {backend}). Leave this window open while you play. Ctrl+C to stop.")
+    last_mtime, last_beat, force = None, 0.0, a.force
+    while True:
+        try:
+            files = game.character_files()
+            mtime = files[0]["mtime"] if files else None
+            if mtime and (mtime != last_mtime or force):
+                time.sleep(1.5)                       # let the game finish writing
+                char = game.load_character()
+                last_mtime = files[0]["mtime"]
+                reason = decide(char, st, force)
+                force = False
+                save_state(st)
+                if reason:
+                    if a.dry_run:
+                        log(f"Would plan: {reason}")
+                    else:
+                        plan_now(backend, reason, char)
+                        last_beat = time.time()
+                elif a.once or a.dry_run:
+                    snap = char.get("snapshot") or {}
+                    log(f"No new plan needed (plan {(snap.get('planStatus') or {}).get('status')}).")
+            if not a.dry_run and time.time() - last_beat > HEARTBEAT:
+                game.write_companion_status(**dict(LAST, backend=backend))
+                last_beat = time.time()
+        except KeyboardInterrupt:
+            break
+        except Exception:
+            log("Error: " + traceback.format_exc().strip().splitlines()[-1])
+        if a.once or a.dry_run:
+            break
+        try:
+            time.sleep(POLL)
+        except KeyboardInterrupt:
+            break
+    log("Companion stopped.")
+
+
+if __name__ == "__main__":
+    main()

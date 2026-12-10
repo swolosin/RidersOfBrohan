@@ -7,6 +7,7 @@ dependencies = ["mcp>=2.3,<3", "lupa>=2.0"]
 
 [project.scripts]
 wow-forever-guide-mcp = "wowguide_mcp.server:main"
+wow-forever-guide-companion = "wowguide_mcp.companion:main"
 
 [build-system]
 requires = ["hatchling"]

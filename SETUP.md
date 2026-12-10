@@ -27,7 +27,23 @@ If WoW isn't installed in the default place, set this once and restart your AI a
 setx WOW_FOREVER_DIR "D:\Games\World of Warcraft\_forever_"
 ```
 
-## 3. Connect your AI app
+## 3. Start the companion (the automatic way)
+The companion is a small program that runs next to the game, like the TSM or Raider.IO desktop apps.
+Whenever you sync, it checks your plan. If the plan is finished, outleveled or missing, or you typed
+`/cg plan`, it has an AI research and write the next plan. Then it pops a Windows notification, and
+you `/reload`.
+
+1. Pick the AI that does the planning:
+   - **Claude Code** installed and signed in: nothing to set. It's used automatically and runs on your Claude plan.
+   - **OpenAI**: create an API key at platform.openai.com. It's billed per use, a few cents per plan,
+     and is separate from a ChatGPT subscription. Run once: `setx OPENAI_API_KEY sk-...`
+     Optional: `setx OPENAI_MODEL <model name>`.
+2. Double-click **`Start Companion.cmd`** before you play, and leave its window open.
+3. In game: `/cg plan`. About 1-3 minutes later the notification says the plan is ready; then `/reload`.
+
+The companion only reads and writes the addon's files. It never touches the game itself.
+
+## 4. Or connect your AI app (talk to it yourself)
 Every app uses the same command: **`uv`** with arguments **`run --directory C:\WoWForeverGuide\mcp wow-forever-guide-mcp`**.
 
 **ChatGPT desktop app** (the website can't reach programs on your PC):
@@ -52,7 +68,7 @@ args = ["run", "--directory", "C:\\WoWForeverGuide\\mcp", "wow-forever-guide-mcp
 ```
 **Cursor and other MCP apps:** add a stdio server with the same command.
 
-## 4. Use it
+## 5. Use it by chatting
 1. In game: `/cg sync`. It saves your character and reloads the UI; the game only writes files on reload or logout.
 2. In your AI app say: **"plan my session"**. It reads your character, checks real Forever XP, and writes your plan.
 3. In game: `/reload`. Follow the arrow.
@@ -61,6 +77,7 @@ args = ["run", "--directory", "C:\\WoWForeverGuide\\mcp", "wow-forever-guide-mcp
 | In game | What it does |
 |---|---|
 | `/cg` | help |
+| `/cg plan` | ask the companion for a new plan (`/reload` when it's ready) |
 | `/cg questing on` / `/cg questing off` | off hides the arrow; on re-syncs and finds your place in the plan |
 | `/cg quests` | your quest log ranked by XP |
 | `/cg cleanup` then `/cg cleanup yes` | drop quests that aren't on your plan |
