@@ -20,7 +20,7 @@ ns.defaults = {
 	chatRepeat    = 45,        -- seconds before the same line may be printed again
 	blizzWaypoint = true,      -- also place the built-in map pin / super-track
 	tomtomShim    = true,      -- let Questie's "Set TomTom Target" drive our arrow
-	arrow = { shown = true, locked = false, point = "CENTER", x = 0, y = 170, scale = 1 },
+	arrow = { shown = true, locked = false, point = "CENTER", x = 0, y = 280, scale = 1 }, -- above your head, out of the way
 	arriveYards   = 12,
 	autoRanks     = true,      -- swap action-bar spells to the newest rank you learn
 	autoQuest     = true,      -- accept / turn in quests once you open the NPC (Shift = manual)
@@ -31,6 +31,7 @@ ns.defaults = {
 
 ns.charDefaults = {
 	mode     = "level",   -- "level" | "gather"
+	questing = true,      -- questing mode: arrow + guidance (/cg questing on|off)
 	gather   = "herb",    -- "herb" | "mine"
 	skipped  = {},        -- [key] = time() skipped until
 	snapshot = {},        -- state exported for Claude Code (written on /reload / logout)
@@ -39,6 +40,9 @@ ns.charDefaults = {
 	errors   = {},        -- captured addon errors for Claude Code
 	selftest = {},        -- last /cg selftest report
 }
+
+-- Guidance is live only when the addon is on AND questing mode is on
+function ns.Active() return ns.db and ns.db.enabled and (not ns.char or ns.char.questing ~= false) end
 
 local function CopyDefaults(src, dst)
 	if type(dst) ~= "table" then dst = {} end
@@ -179,6 +183,12 @@ ns:On("ADDON_LOADED", function(_, name)
 	ClaudeGuideDB = CopyDefaults(ns.defaults, ClaudeGuideDB)
 	ClaudeGuideCharDB = CopyDefaults(ns.charDefaults, ClaudeGuideCharDB)
 	ns.db, ns.char = ClaudeGuideDB, ClaudeGuideCharDB
+	-- one-time move: the old default spot (170) sat in the way; only if the player never moved it
+	local a = ns.db.arrow
+	if not ns.db.arrowRaised then
+		if a.point == "CENTER" and a.x == 0 and a.y == 170 then a.y = 280 end
+		ns.db.arrowRaised = true
+	end
 	ns:Fire("CG_INIT")
 end)
 

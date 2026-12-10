@@ -7,6 +7,7 @@ local function Help()
 		"|cffffff00/cg next|r - repeat what to do now   |cffffff00/cg skip|r - skip current goal (5 min)",
 		"|cffffff00/cg level|r - leveling mode   |cffffff00/cg herb|r / |cffffff00/cg mine|r - gathering mode",
 		"|cffffff00/cg way [zone] x y [title]|r - point the arrow somewhere   |cffffff00/cg clear|r - drop it",
+		"|cffffff00/cg questing on|off|r - questing mode (off hides the arrow; on re-syncs and finds your place in the plan)",
 		"|cffffff00/cg quests|r - your quests ranked by XP   |cffffff00/cg ranks|r - put newest spell ranks on your bars",
 		"|cffffff00/cg auto on|off|r - quest accept/turn-in, vendor selling, repair, spell ranks (|cffffff00/cg autoquest|autosell|autorepair on|off|r)",
 		"|cffffff00/cg cleanup|r - list quests not on your plan   |cffffff00/cg cleanup yes|r - abandon them",
@@ -152,6 +153,49 @@ function ClaudeGuide_OnAddonCompartmentClick()
 	ns.Safe("compartment", function() ns.Guide:Recompute() ns.Guide:Announce(true) end)
 end
 
+local function Sync(msg)
+	ns.Safe("selftest", ns.SelfTest.Run)
+	ns.State.Snapshot()
+	ns.Print(msg or "Saving your state for your AI assistant and reloading...")
+	ReloadUI()
+end
+
+-- Questing mode: off = no arrow, no guidance chat. On = sync, then find your place in the plan.
+local function Questing(rest)
+	if rest == "off" then
+		ns.char.questing = false
+		ns.Guide:Recompute()
+		ns.Arrow.ApplySettings()
+		ns.Print("Questing mode |cffff4040off|r - arrow hidden. |cffffff00/cg questing on|r to resume (it syncs and finds your place).")
+	elseif rest == "on" then
+		ns.char.questing = true
+		ns.char.questingResync = true
+		Sync("Questing mode |cff00ff00on|r - syncing so your plan picks up where you are...")
+	else
+		ns.Print(("Questing mode is %s. |cffffff00/cg questing on|off|r"):format(ns.char.questing ~= false and "|cff00ff00on|r" or "|cffff4040off|r"))
+	end
+end
+
+-- After a questing-on resync: say where you are in the plan, or that it needs a new one.
+ns:On("CG_READY", function()
+	if not ns.char.questingResync then return end
+	ns.char.questingResync = nil
+	C_Timer.After(4, function()
+		ns.Safe("questing resume", function()
+			local st = ns.Guide:PlanStatus()
+			if st.status == "active" then
+				ns.Print(("Back on your plan: step %d/%d - %s"):format(st.step, st.total, st.title or "?"))
+				ns.Guide:Recompute()
+				ns.Guide:Announce(true)
+			elseif st.status == "none" then
+				ns.Print("No plan loaded. Ask your AI assistant to |cffffff00plan my session|r (your state is synced), then |cffffff00/reload|r.")
+			else
+				ns.Print(ns.Guide.NeedNewPlanText(st))
+			end
+		end)
+	end)
+end)
+
 local Handle
 
 SLASH_CLAUDEGUIDE1, SLASH_CLAUDEGUIDE2 = "/cg", "/claudeguide"
@@ -184,11 +228,8 @@ Handle = function(msg)
 	elseif cmd == "dungeons" then Dungeons()
 	elseif cmd == "ah" then ns.Auction.Report(false)
 	elseif cmd == "selftest" or cmd == "test" then ns.SelfTest.Print()
-	elseif cmd == "sync" then
-		ns.Safe("selftest", ns.SelfTest.Run)
-		ns.State.Snapshot()
-		ns.Print("Saving state + self-test for Claude Code and reloading...")
-		ReloadUI()
+	elseif cmd == "sync" then Sync()
+	elseif cmd == "questing" then Questing(rest:lower())
 	elseif cmd == "status" then
 		local s = ns.State.Snapshot()
 		ns.Print(("Mode %s. Questie %s. Auctionator %s. Goal: %s"):format(char.mode, s.questie and "ready" or "not ready",

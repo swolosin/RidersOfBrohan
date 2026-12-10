@@ -266,6 +266,25 @@ def main():
     top = ns.Automation.QuestXP()
     check("quests ranked by XP", top[1].id == 2 and top[1].xp == 1650)
 
+    # questing mode: off clears the goal and hides the arrow; plan status tracks the plan
+    lua.execute("SlashCmdList.CLAUDEGUIDE('questing off')")
+    check("questing off clears goal", ns.Guide.current is None and not ns.Arrow.GetTarget())
+    lua.execute("ClaudeGuide.char.questing = true ClaudeGuide.Guide:Recompute()")
+    check("questing back on picks a goal", ns.Guide.current is not None)
+    lua.execute("""
+        ClaudeGuide.ClaudeNotes.updated = 'status-test'
+        ClaudeGuide.ClaudeNotes.waypoints = { { title = 'Kill', zone = 'Westfall', x = 50, y = 50, done = 4242 } }
+        WOW.quests = { { title = 'Q', questID = 4242, isHeader = false, done = false } }
+    """)
+    check("plan status active", lua.eval("ClaudeGuide.Guide:PlanStatus().status") == "active")
+    lua.execute("WOW.quests = {}")
+    check("plan status finished", lua.eval("ClaudeGuide.Guide:PlanStatus().status") == "finished")
+    lua.execute("ClaudeGuide.Guide:Recompute()")
+    out2 = lua.eval("table.concat(WOW.printed, ' ')")
+    check("finished plan tells player to re-plan", "plan my session" in out2)
+    lua.execute("ClaudeGuide.ClaudeNotes.waypoints = {}")
+    check("arrow default above head", lua.eval("ClaudeGuideDB.arrow.y") == 280, lua.eval("ClaudeGuideDB.arrow.y"))
+
     # error capture: a failing handler is recorded, not thrown
     lua.execute("ClaudeGuide:On('CG_TEST', function() error('boom') end) ClaudeGuide:Fire('CG_TEST')")
     errs_saved = [e for e in ns.char.errors.values() if "boom" in e.msg]

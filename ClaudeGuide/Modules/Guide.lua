@@ -192,8 +192,35 @@ function Guide:Pick()
 	return RouteGoal(level)
 end
 
+-- Where you are in the AI-written plan: active | finished | outleveled | none
+function Guide:PlanStatus()
+	local notes = ns.ClaudeNotes
+	local wps = notes and notes.waypoints
+	if not (wps and #wps > 0) then return { status = "none", step = 0, total = 0 } end
+	local inLog = {}
+	for _, q in ipairs(ns.State.Quests()) do inLog[q.id] = q end
+	local i = (ns.char.notesVersion == notes.updated and ns.char.noteIndex) or 1
+	while wps[i] and StepDone(wps[i], inLog) do i = i + 1 end
+	local st = { step = math.min(i, #wps), total = #wps, title = wps[i] and wps[i].title, updated = notes.updated }
+	if not wps[i] then st.status = "finished"
+	elseif notes.maxLevel and UnitLevel("player") > notes.maxLevel then st.status = "outleveled"
+	else st.status = "active" end
+	return st
+end
+
+local function NeedNewPlanText(st)
+	local why = st.status == "outleveled" and "You've outleveled your plan." or "You've finished your plan."
+	return why .. " Time for new quests: |cffffff00/cg sync|r, then ask your AI assistant to |cffffff00plan my session|r, then |cffffff00/reload|r."
+end
+Guide.NeedNewPlanText = NeedNewPlanText
+
 function Guide:Recompute()
-	if not (ns.db and ns.db.enabled) then ns.Arrow.SetTarget(nil) return end
+	if not ns.Active() then ns.Arrow.SetTarget(nil) self.current, self.line = nil, nil return end
+	local ps = self:PlanStatus()
+	if (ps.status == "finished" or ps.status == "outleveled") and ns.char.planDoneSaid ~= ps.updated then
+		ns.char.planDoneSaid = ps.updated
+		ns.Print(NeedNewPlanText(ps))
+	end
 	local ok, t, line = xpcall(function() return self:Pick() end, ns.Traceback)
 	if not ok then ns.Error("pick", t) return end
 	self.current, self.line = t, line

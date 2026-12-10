@@ -164,7 +164,7 @@ end
 
 function State.Spells()
 	local out = {}
-	-- Forever (modern engine): C_SpellBook skill lines, same as StephenAutoSetup uses
+	-- Forever (modern engine): C_SpellBook skill lines, the modern spellbook API
 	local SB = C_SpellBook
 	if SB and SB.GetNumSpellBookSkillLines and SB.GetSpellBookSkillLineInfo and SB.GetSpellBookItemInfo then
 		local bank = (Enum and Enum.SpellBookSpellBank and Enum.SpellBookSpellBank.Player) or 0
@@ -242,6 +242,7 @@ function State.Snapshot()
 		mapID = mapID, x = x and math.floor(x * 1000) / 10, y = y and math.floor(y * 1000) / 10,
 		bagsFree = free, bagsTotal = total,
 		quests = State.Quests(), professions = State.Professions(),
+		planStatus = ns.Guide and ns.Guide.PlanStatus and ns.Guide:PlanStatus() or nil, questing = ns.char.questing ~= false,
 		talents = State.Talents(), talentApi = State.TalentApi(), spells = State.Spells(), bags = State.Bags(),
 		mode = ns.char.mode, gather = ns.char.gather,
 		goal = ns.Guide and ns.Guide.current and {

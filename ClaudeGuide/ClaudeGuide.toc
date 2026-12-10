@@ -1,7 +1,7 @@
 ## Interface: 16001
 ## Title: |cffd97757Claude|r Guide
 ## Notes: Leveling & gathering guide for WoW: Forever. Arrow, chat coaching, route, AH advice. Never controls your character.
-## Author: Steve + Claude
+## Author: ClaudeGuide
 ## Version: 0.1.0
 ## IconTexture: Interface\AddOns\ClaudeGuide\Media\arrow
 ## OptionalDeps: Questie, QuestieDB, Auctionator

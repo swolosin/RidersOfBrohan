@@ -4,3 +4,7 @@ __pycache__/
 *.bak*
 .vscode/
 .shots/
+dist/
+mcp/.venv/
+__pycache__/
+*.lua.bak

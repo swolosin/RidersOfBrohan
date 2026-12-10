@@ -1,0 +1,203 @@
+"""wow-forever-guide MCP server.
+
+Lets any MCP-capable AI (ChatGPT desktop, Claude Desktop/Code, Codex, Cursor...) coach a
+WoW: Forever player through the ClaudeGuide addon: read the synced character, look up quest XP
+and prices, and write the plan the in-game arrow follows. It never sends input to the game.
+
+Run:  uv run --directory <this folder> wow-forever-guide-mcp          (stdio)
+      ... wow-forever-guide-mcp --http 8765                            (streamable HTTP on localhost)
+"""
+from __future__ import annotations
+
+import argparse
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+from mcp.server.mcpserver import Image, MCPServer
+
+from . import game
+
+ROOT = Path(__file__).resolve().parents[2]          # repo / package root (has docs/, tools/)
+RESEARCH = ROOT / "docs" / "research"
+
+INSTRUCTIONS = """\
+You are coaching a World of Warcraft: Forever player through the ClaudeGuide addon.
+
+WoW: Forever is Blizzard's 2026 re-release (client 1.60.x, interface 16001): Classic-era content and
+quests with Forever-only changes (new quests, recipes, items, mechanics) on a modern retail engine.
+NEVER answer from Classic or retail memory - quest XP, NPC spots, recipe levels and items differ.
+Verify: quest XP with get_quest_xp (real Forever player data), item prices with get_prices,
+everything else with Wowhead's Forever pages (wowhead.com/forever/quest=<id>, /forever/item=<id>)
+or the research notes (list_research / read_research). Say when something is unverified.
+
+The loop:
+1. The player types /cg sync in game (saves their state; the game only writes files on reload/logout).
+2. You call get_character. snapshot.planStatus says where they are in the current plan:
+   active (step N of M), finished, outleveled (level above the plan's max_level) or none.
+   finished/outleveled/none = research and write the next plan without being asked twice.
+   You call get_character (level, XP, rested, zone, quest log with objectives and XP, professions,
+   bags, spells, talents, recent events, addon errors) - check synced_minutes_ago.
+3. You decide the fastest next steps and call set_plan with ordered waypoints. Each waypoint:
+   {title, zone (exact in-game zone name), x, y (map %), note, and ONE finish condition:
+    done=<questID> (objectives complete), turnin=<questID> (quest handed in), minLevel=<n>,
+    or none (finishes on arrival)}.
+   Also skip_quests {questID: reason} for slow/low-XP/elite quests, sell_plan for items, tips.
+4. Tell the player to /reload. The arrow walks them through the waypoints; chat explains each step.
+
+In-game commands you can tell the player about: /cg (help), /cg sync, /cg quests (log ranked by XP),
+/cg cleanup [yes] (abandon quests not on the plan), /cg ranks (newest spell ranks on bars),
+/cg auto on|off (quest accept/turn-in, vendor sell/repair), /cg ah (what to post), /cg skip, /cg next.
+The addon accepts/turns in quests and sells junk only after the player opens the NPC window, and
+never posts auctions, moves, targets or casts. Don't suggest botting or input automation.
+Prefer: quests at or below the player's level, short travel, chains that are already started,
+group elites only if the player has a group. Coordinates: only ones you can source.
+"""
+
+mcp = MCPServer(name="wow-forever-guide", title="WoW: Forever Guide", instructions=INSTRUCTIONS, version="0.1.0")
+
+
+@mcp.tool()
+def list_characters() -> list[dict]:
+    """Characters with ClaudeGuide data on this PC, newest sync first."""
+    import time
+    return [{"character": c["character"], "account": c["account"],
+             "synced_minutes_ago": round((time.time() - c["mtime"]) / 60, 1)} for c in game.character_files()]
+
+
+@mcp.tool()
+def get_character(character: str | None = None, include_bags: bool = False, include_spells: bool = False) -> dict:
+    """The player's synced state: level/XP/rested, zone and position, quest log (objectives, XP each,
+    complete flag), professions, money, talents, recent events (quests turned in with XP, deaths,
+    level-ups), addon self-test and errors. Bags and spell list are large - ask for them when needed.
+    Data is as of the last /cg sync (see synced_minutes_ago)."""
+    c = game.load_character(character)
+    snap = dict(c["snapshot"])
+    if not include_bags:
+        snap.pop("bags", None)
+    if not include_spells:
+        snap.pop("spells", None)
+    snap.pop("talentApi", None)
+    st = c["selftest"] or {}
+    c["selftest"] = {"date": st.get("date"), "pass": st.get("pass"), "fail": st.get("fail"),
+                     "failed": [r for r in (st.get("results") or []) if not r.get("ok")]}
+    c["snapshot"] = snap
+    return c
+
+
+@mcp.tool()
+def get_plan() -> dict:
+    """The plan currently in the addon (message, waypoints, tips, skip_quests, sell_plan)."""
+    return game.read_plan()
+
+
+@mcp.tool()
+def set_plan(message: str, waypoints: list[dict], tips: list[str] | None = None,
+             skip_quests: dict[str, str] | None = None, sell_plan: dict[str, dict] | None = None,
+             keep_existing_lists: bool = True, max_level: int | None = None) -> str:
+    """Write the plan the in-game arrow follows (player must /reload after).
+
+    waypoints: ordered list of {title, zone, x, y, note?, done?|turnin?|minLevel?}.
+      zone = exact in-game zone name ("Redridge Mountains"), x/y = map percent 0-100.
+      done=<questID> finishes when that quest's objectives are complete (or it leaves the log);
+      turnin=<questID> finishes when it's handed in; minLevel=<n> when the player reaches n;
+      no condition = finishes when they arrive.
+    skip_quests: {"<questID>": "reason"} - never routed to; /cg cleanup offers to abandon them.
+    sell_plan: {"<itemID>": {"post": copper_each} | {"vendor": true} | {"keep": true}, "note": "..."}.
+    keep_existing_lists: merge skip_quests/sell_plan/tips into the current ones instead of replacing.
+    max_level: when the player passes this level the addon says the plan is outleveled and asks for a new one."""
+    cur = game.read_plan()
+    skip = dict(cur["skip_quests"]) if keep_existing_lists else {}
+    sell = dict(cur["sell_plan"]) if keep_existing_lists else {}
+    skip.update({int(k): v for k, v in (skip_quests or {}).items()})
+    sell.update({int(k): v for k, v in (sell_plan or {}).items()})
+    new_tips = list(tips or [])
+    path = game.write_plan({"max_level": max_level, "message": message, "waypoints": waypoints, "tips": new_tips,
+                            "skip_quests": {k: (v if isinstance(v, str) else "skip") for k, v in skip.items()},
+                            "sell_plan": sell})
+    return f"Plan written to {path} ({len(waypoints)} waypoints). Tell the player to type /reload in game."
+
+
+@mcp.tool()
+def get_quest_xp(quest_ids: list[int]) -> dict:
+    """Full Forever XP and quest level for quest IDs, from QuestieDB's traces of real Forever
+    players (falls back to Classic values). XP is reduced if the player is well above quest level."""
+    db = game.quest_xp_db()
+    return {str(q): ({"level": db[q][0], "xp": db[q][1]} if q in db else None) for q in quest_ids}
+
+
+@mcp.tool()
+def best_xp_quests(min_level: int, max_level: int, limit: int = 30) -> list[dict]:
+    """Highest-XP quests with quest level in [min_level, max_level] (QuestieDB Forever data).
+    Names/locations aren't included - look them up on wowhead.com/forever/quest=<id>."""
+    db = game.quest_xp_db()
+    rows = sorted(((xp, q, lvl) for q, (lvl, xp) in db.items() if min_level <= lvl <= max_level), reverse=True)
+    return [{"quest_id": q, "level": lvl, "xp": xp, "wowhead": f"https://www.wowhead.com/forever/quest={q}"}
+            for xp, q, lvl in rows[:limit]]
+
+
+@mcp.tool()
+def get_prices(item_ids: list[int]) -> dict:
+    """Auction prices from the TradeSkillMaster desktop app's realm data (copper). Needs TSM +
+    its desktop app; returns {} otherwise."""
+    items, meta = game.tsm_prices()
+    out = {}
+    for i in item_ids:
+        rec = items.get(str(i)) or items.get(f"i:{i}")
+        out[str(i)] = None if not rec else {k: v for k, v in rec.items() if v is not None} | {
+            "market": game.money(rec.get("marketValue")), "min_buyout": game.money(rec.get("minBuyout"))}
+    return {"prices": out, "data": meta}
+
+
+@mcp.tool()
+def screenshot_game() -> Image:
+    """Picture of the WoW window only (not the rest of the desktop). Ask the player first -
+    anything on top of the game window (chat apps) is captured too."""
+    script = ROOT / "tools" / "screenshot.ps1"
+    out = Path(tempfile.gettempdir()) / "wow_forever_guide_shot.png"
+    r = subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(script), "-Out", str(out)],
+                       capture_output=True, text=True, timeout=30)
+    if r.returncode != 0 or not out.exists():
+        raise RuntimeError((r.stderr or r.stdout or "screenshot failed").strip().splitlines()[0])
+    data = out.read_bytes()
+    out.unlink(missing_ok=True)
+    return Image(data=data, format="png")
+
+
+@mcp.tool()
+def list_research() -> list[str]:
+    """Saved WoW: Forever research notes (routes, quest walkthroughs, class guides, addon API rules)."""
+    return sorted(p.name for p in RESEARCH.glob("*.md")) if RESEARCH.exists() else []
+
+
+@mcp.tool()
+def read_research(name: str, max_chars: int = 40000) -> str:
+    """Read one research note from list_research."""
+    p = (RESEARCH / Path(name).name)
+    if not p.exists():
+        raise FileNotFoundError(f"No note '{name}'. Use list_research.")
+    return p.read_text(encoding="utf-8")[:max_chars]
+
+
+@mcp.prompt()
+def plan_my_session() -> str:
+    """Check my character and plan the fastest next leveling steps."""
+    return ("Call get_character. Look at my level, XP to next level, rested XP, zone, quest log (XP per quest, "
+            "what's complete), recent events and errors. Then plan my fastest next 30-60 minutes using real "
+            "Forever data (get_quest_xp, Wowhead Forever, research notes), write it with set_plan, and tell me "
+            "what to do and to /reload.")
+
+
+def main():
+    ap = argparse.ArgumentParser(description="wow-forever-guide MCP server")
+    ap.add_argument("--http", type=int, metavar="PORT", help="serve streamable HTTP on 127.0.0.1:PORT instead of stdio")
+    a = ap.parse_args()
+    if a.http:
+        mcp.run("streamable-http", host="127.0.0.1", port=a.http)
+    else:
+        mcp.run("stdio")
+
+
+if __name__ == "__main__":
+    sys.exit(main())

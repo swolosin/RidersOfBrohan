@@ -81,9 +81,9 @@ function Arrow.ApplySettings()
 	if not f then Build() end
 	local a = ns.db.arrow
 	f:ClearAllPoints()
-	f:SetPoint(a.point or "CENTER", UIParent, a.point or "CENTER", a.x or 0, a.y or 170)
+	f:SetPoint(a.point or "CENTER", UIParent, a.point or "CENTER", a.x or 0, a.y or 280)
 	f:SetScale(a.scale or 1)
-	f:SetShown(a.shown and ns.db.enabled and target ~= nil)
+	f:SetShown(a.shown and ns.Active() and target ~= nil)
 end
 
 local function ClearBlizzardPin()
@@ -110,7 +110,7 @@ function Arrow.SetTarget(t)
 	end
 	if not same then SetBlizzardPin(t) end
 	title:SetText(t.title or "")
-	f:SetShown(ns.db.arrow.shown and ns.db.enabled)
+	f:SetShown(ns.db.arrow.shown and ns.Active())
 	Arrow.Update()
 end
 
