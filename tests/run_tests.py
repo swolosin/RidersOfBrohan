@@ -224,6 +224,48 @@ def main():
     check("selftest no internal errors", not any((r.detail or "").startswith("ERROR") for r in names.values()),
           [ (n, r.detail) for n, r in names.items() if (r.detail or "").startswith("ERROR")])
 
+    # spell ranks: bar slot with Smite R1 moves to R3; unknown-rank spells untouched
+    lua.execute("""
+        WOW.book = { { id = 585, name = 'Smite', rank = 1 }, { id = 591, name = 'Smite', rank = 2 },
+                     { id = 598, name = 'Smite', rank = 3 }, { id = 2050, name = 'Lesser Heal', rank = 1 } }
+        WOW.actions = { [1] = 585, [2] = 2050, [13] = 591 }
+        WOW.combat = true
+    """)
+    ns.Ranks.Run(True)
+    check("ranks wait for combat to end", lua.eval("WOW.actions[1]") == 585)
+    lua.execute("WOW.combat = false ClaudeGuide:Fire('PLAYER_REGEN_ENABLED') WOW.RunTimers()")
+    check("ranks upgraded after combat", lua.eval("WOW.actions[1]") == 598 and lua.eval("WOW.actions[13]") == 598,
+          (lua.eval("WOW.actions[1]"), lua.eval("WOW.actions[13]")))
+    check("ranks leave max-rank spells alone", lua.eval("WOW.actions[2]") == 2050)
+    check("ranks leave cursor empty", lua.eval("WOW.cursor") is None)
+
+    # auto quest: accepts plan quests, refuses skip-list quests
+    lua.execute("WOW.questDialog = { id = 98386, title = \"Alther's Mill\", xp = 1650 } ClaudeGuide:Fire('QUEST_DETAIL')")
+    check("auto-accept quest", lua.eval("WOW.questDialog.accepted") is True)
+    lua.execute("ClaudeGuide.SkipQuests = ClaudeGuide.SkipQuests or {} ClaudeGuide.SkipQuests[999] = true")
+    lua.execute("WOW.questDialog = { id = 999, title = 'Slow quest' } ClaudeGuide:Fire('QUEST_DETAIL')")
+    check("skip-list quest not accepted", lua.eval("WOW.questDialog.accepted") is None)
+
+    # auto sell: greys and plan 'vendor' items go; whites and AH items stay
+    lua.execute("""
+        WOW.items = { [1] = { name = 'Broken Fang', quality = 0, sellPrice = 12 },
+                      [2] = { name = 'Linen Cloth', quality = 1, sellPrice = 13 },
+                      [3] = { name = 'Minor Defense', quality = 1, sellPrice = 5 } }
+        ClaudeGuide.SellPlan = ClaudeGuide.SellPlan or {}
+        ClaudeGuide.SellPlan[3] = { vendor = true }
+        WOW.bag = { ['0:1'] = { id = 1, count = 3 }, ['0:2'] = { id = 2 }, ['1:4'] = { id = 3 } }
+        WOW.sold = {}
+        ClaudeGuide:Fire('MERCHANT_SHOW')
+        for _ = 1, 5 do WOW.RunTimers() end
+    """)
+    sold = sorted(lua.eval("WOW.sold[%d]" % i) for i in range(1, lua.eval("#WOW.sold") + 1))
+    check("auto-sell greys + plan vendor items only", sold == ["0:1", "1:4"], sold)
+
+    # quests ranked by the client's own XP
+    lua.execute("WOW.quests = { { title = 'A', questID = 1, isHeader = false }, { title = 'B', questID = 2, isHeader = false } } WOW.questXP = { [1] = 200, [2] = 1650 }")
+    top = ns.Automation.QuestXP()
+    check("quests ranked by XP", top[1].id == 2 and top[1].xp == 1650)
+
     # error capture: a failing handler is recorded, not thrown
     lua.execute("ClaudeGuide:On('CG_TEST', function() error('boom') end) ClaudeGuide:Fire('CG_TEST')")
     errs_saved = [e for e in ns.char.errors.values() if "boom" in e.msg]

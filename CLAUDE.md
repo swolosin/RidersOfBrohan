@@ -18,10 +18,17 @@ managed elsewhere).
   check) and `errors` (captured addon errors with stack traces). Fix those first.
 * Screenshots: the user presses Print Screen in game; files land in
   `C:\Program Files (x86)\World of Warcraft\_forever_\Screenshots` — read the newest ones to see the arrow/UI.
+* Live look: `powershell -ExecutionPolicy Bypass -File tools\screenshot.ps1` captures ONLY the WoW window
+  to `.shots\latest.png` (git-ignored); then Read it. Only when the user asks — other windows on top
+  (e.g. Discord) would be captured too, so mention that.
 * Never drive the character (no input automation) — account safety.
 
 ## Rules
-* The addon must only display information. Never add automation: no auto-posting auctions,
-  no movement/targeting/casting, nothing that needs hardware events.
+* Allowed automation = what Leatrix/Questie do after the player opens a window: quest accept/turn-in,
+  vendor sell/repair; plus out-of-combat action-bar rank swaps. Never: AH posting/buying,
+  movement/targeting/casting, anything needing hardware events. Personal addon (user's call), but
+  keep the no-botting line.
+* Quest XP / levels: `python tools/quest_xp.py <ids>` (QuestieDB Forever traces). Research notes:
+  `docs/research/2026-12-09_*`.
 * Run `C:\Dev\tools\luacheck\luacheck.exe ClaudeGuide` and `python tests/run_tests.py` after changes.
 * Questie internals are accessed read-only and pcall-guarded in `Modules/QuestieBridge.lua`.

@@ -97,6 +97,58 @@ C_QuestLog = {
 C_Container = {
 	GetContainerNumSlots = function() return 16 end,
 	GetContainerNumFreeSlots = function() return 5 end,
-	GetContainerItemInfo = function() return nil end,
+	GetContainerItemInfo = function(bag, slot)
+		local e = WOW.bag and WOW.bag[bag .. ":" .. slot]
+		if e then return { itemID = e.id, stackCount = e.count or 1, hyperlink = "item:" .. e.id } end
+	end,
+	UseContainerItem = function(bag, slot)
+		table.insert(WOW.sold, bag .. ":" .. slot)
+		WOW.bag[bag .. ":" .. slot] = nil
+	end,
 }
 C_AddOns = { GetAddOnMetadata = function() return "test" end }
+
+-- Items: id -> { name, quality, sellPrice }
+WOW.items = WOW.items or {}
+WOW.sold = {}
+C_Item = C_Item or {}
+C_Item.GetItemInfo = function(x)
+	local id = tonumber(tostring(x):match("(%d+)"))
+	local it = id and WOW.items[id]
+	if not it then return nil end
+	return it.name, "item:" .. id, it.quality, 10, 1, "Misc", "Junk", 20, "", 0, it.sellPrice
+end
+
+-- Spellbook / action bars (Forever keeps every rank in the book)
+WOW.book = {}      -- { { id, name, rank } }
+WOW.actions = {}   -- slot -> spellID
+WOW.cursor = nil
+WOW.combat = false
+local function bookEntry(id) for _, e in ipairs(WOW.book) do if e.id == id then return e end end end
+C_Spell = {
+	GetSpellName = function(id) return (WOW.spells and WOW.spells[id]) or (bookEntry(id) or {}).name end,
+	GetSpellSubtext = function(id) local e = bookEntry(id) return e and ("Rank " .. e.rank) or nil end,
+	PickupSpell = function(id) WOW.cursor = id end,
+}
+C_SpellBook = {
+	GetNumSpellBookSkillLines = function() return 1 end,
+	GetSpellBookSkillLineInfo = function() return { itemIndexOffset = 0, numSpellBookItems = #WOW.book } end,
+	GetSpellBookItemInfo = function(i)
+		local e = WOW.book[i]
+		return e and { name = e.name, subName = "Rank " .. e.rank, spellID = e.id, isPassive = false }
+	end,
+}
+function GetActionInfo(slot) local id = WOW.actions[slot] if id then return "spell", id end end
+function PlaceAction(slot) WOW.actions[slot] = WOW.cursor end
+function ClearCursor() WOW.cursor = nil end
+function GetCursorInfo() return WOW.cursor and "spell" or nil end
+function InCombatLockdown() return WOW.combat end
+
+-- Quest dialogs / merchant
+WOW.questDialog = {}
+function GetQuestID() return WOW.questDialog.id end
+function GetTitleText() return WOW.questDialog.title end
+function GetRewardXP() return WOW.questDialog.xp or 0 end
+function AcceptQuest() WOW.questDialog.accepted = true end
+function GetQuestLogRewardXP(id) return (WOW.questXP or {})[id] or 0 end
+function CanMerchantRepair() return false end

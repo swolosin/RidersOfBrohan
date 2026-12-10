@@ -96,10 +96,7 @@ local function SetBlizzardPin(t)
 	if not (ns.db.blizzWaypoint and t.mapID and t.x and UiMapPoint and C_Map.SetUserWaypoint) then return end
 	if C_Map.CanSetUserWaypointOnMap and not C_Map.CanSetUserWaypointOnMap(t.mapID) then return end
 	local ok = pcall(C_Map.SetUserWaypoint, UiMapPoint.CreateFromCoordinates(t.mapID, t.x, t.y))
-	if ok then
-		blizzPinSet = true
-		if C_SuperTrack and C_SuperTrack.SetSuperTrackedUserWaypoint then pcall(C_SuperTrack.SetSuperTrackedUserWaypoint, true) end
-	end
+	if ok then blizzPinSet = true end -- no C_SuperTrack call: reported protected on Forever
 end
 
 function Arrow.SetTarget(t)

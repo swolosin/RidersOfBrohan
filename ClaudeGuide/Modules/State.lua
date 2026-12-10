@@ -17,6 +17,7 @@ function State.Quests()
 			if info and not info.isHeader and not info.isHidden and info.questID and info.questID > 0 then
 				local q = { id = info.questID, title = info.title, level = info.level, objectives = {} }
 				q.complete = C_QuestLog.IsComplete and C_QuestLog.IsComplete(info.questID) or false
+				q.xp = GetQuestLogRewardXP and GetQuestLogRewardXP(info.questID) or nil
 				local objs = C_QuestLog.GetQuestObjectives and C_QuestLog.GetQuestObjectives(info.questID)
 				for _, o in ipairs(objs or {}) do
 					q.objectives[#q.objectives + 1] = { text = o.text, done = o.finished, have = o.numFulfilled, need = o.numRequired }
@@ -104,7 +105,30 @@ function State.EachBagItem(fn)
 end
 
 -- Talents & spellbook (for Claude's class coaching) ------------------------------
+local function TraitTalents()
+	local out = {}
+	local CT, TR = C_ClassTalents, C_Traits
+	local cfg = CT and CT.GetActiveConfigID and CT.GetActiveConfigID()
+	if not (cfg and TR and TR.GetConfigInfo) then return out end
+	local ci = TR.GetConfigInfo(cfg)
+	for _, treeID in ipairs(ci and ci.treeIDs or {}) do
+		for _, nodeID in ipairs(TR.GetTreeNodes(treeID) or {}) do
+			local n = TR.GetNodeInfo(cfg, nodeID)
+			if n and (n.currentRank or 0) > 0 then
+				local e = n.activeEntry and TR.GetEntryInfo(cfg, n.activeEntry.entryID)
+				local d = e and e.definitionID and TR.GetDefinitionInfo(e.definitionID)
+				local sid = d and (d.spellID or d.overriddenSpellID)
+				local name = (sid and C_Spell and C_Spell.GetSpellName(sid)) or (d and d.overrideName) or ("node " .. nodeID)
+				out[#out + 1] = { name = name, rank = n.currentRank, max = n.maxRanks }
+			end
+		end
+	end
+	return out
+end
+
 function State.Talents()
+	local okT, t = pcall(TraitTalents)
+	if okT and #t > 0 then return t end
 	local out = {}
 	if not (GetNumTalentTabs and GetNumTalents and GetTalentInfo) then return out end
 	for tab = 1, GetNumTalentTabs() do

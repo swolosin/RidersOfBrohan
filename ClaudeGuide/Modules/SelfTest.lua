@@ -126,6 +126,25 @@ function T.Run()
 		end)
 	end
 
+	-- New features: spell ranks, window automation, quest XP, talents
+	check("action bar api", (GetActionInfo and PlaceAction and ClearCursor and (C_Spell and C_Spell.PickupSpell or _G.PickupSpell)) and true or false)
+	try("spell ranks", function()
+		local best, n = ns.Ranks.BestKnown(), 0
+		for _ in pairs(best) do n = n + 1 end
+		local stale = ns.Ranks.Upgrade(true)
+		return n > 0, ("%d ranked spells known, %d bar slot(s) on an old rank"):format(n, #stale)
+	end)
+	check("quest dialog api", (AcceptQuest and CompleteQuest and GetQuestReward and C_GossipInfo and C_GossipInfo.SelectActiveQuest) and true or false)
+	try("quest xp from client", function()
+		local list = ns.Automation.QuestXP()
+		local top = list[1]
+		return GetQuestLogRewardXP ~= nil, top and ("top: %s %d XP"):format(top.title or top.id, top.xp) or "log empty"
+	end)
+	try("talents (C_Traits)", function()
+		local t = ns.State.Talents()
+		return true, ("%d talent(s) read"):format(#t)
+	end)
+
 	check("auctionator api", _G.Auctionator and _G.Auctionator.API and _G.Auctionator.API.v1 and true or false)
 	check("tomtom", _G.TomTom ~= nil, _G.TomTom and (_G.TomTom._claudeGuide and "ClaudeGuide stand-in" or "real TomTom") or "none")
 

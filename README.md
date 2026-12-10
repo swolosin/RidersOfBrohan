@@ -1,7 +1,7 @@
 # Claude Guide — a leveling & gathering coach for WoW: Forever
 
 An in-game guide for **World of Warcraft: Forever** (client 1.60, `## Interface: 16001`).
-It **never controls your character** — it reads game state and tells you where to go.
+It never moves, targets, casts, buys or posts for you. It only does the chores Blizzard allows once *you* open a window (quest dialogs, vendors), like Leatrix Plus and Questie do.
 
 ## What it does
 
@@ -13,6 +13,10 @@ It **never controls your character** — it reads game state and tells you where
 | **Questie integration** | When Questie (Forever) is loaded, real quest NPC/objective coordinates are used. Its "Set TomTom Target" buttons and ctrl-click on map icons drive this arrow. |
 | **Gathering mode** | `/cg herb` or `/cg mine`: best zones for your skill, what to pick, and every node you gather is remembered — later you're led node to node. |
 | **Auction advice** | At the AH (or `/cg ah`): what in your bags is worth posting and for how much (Auctionator prices); greys to vendor. |
+| **Spell ranks on your bars** | When you learn a new rank, every bar slot holding an older rank is swapped to it (out of combat). `/cg ranks` to run now, `/cg ranks off` to stop. |
+| **Quest chores** | When you open a quest NPC: accept (unless Claude's skip list says no; shows the XP), turn in, take the reward when there's no choice; with a choice it names the best vendor value. Hold **Shift** to do it by hand. |
+| **Vendor chores** | Opening a vendor sells greys + items Claude's sell plan marks "vendor", then repairs. |
+| **Quest XP** | `/cg quests` ranks your log by the XP the game says each quest pays. |
 | **Claude Code link** | `/cg sync` saves your state; Claude Code reads it and writes a personalised plan into `Data/ClaudeNotes.lua`, which the arrow walks you through after `/reload`. |
 
 ## Commands
@@ -22,6 +26,9 @@ It **never controls your character** — it reads game state and tells you where
 /cg herb       herbalism mode          /cg mine       mining mode
 /cg way [zone] x y [title]             /cg clear      drop manual waypoint
 /cg route      leveling route          /cg dungeons   dungeons near your level
+/cg quests     log ranked by XP        /cg ranks [on|off]  newest spell ranks on bars
+/cg auto on|off   all chores  (/cg autoquest|autosell|autorepair on|off)
+/cg cleanup [yes]  drop quests not on the plan
 /cg ah         sell advice             /cg sync       save state for Claude Code (reloads)
 /cg arrow lock|unlock|reset|hide|show|scale <n>
 /cg chat on|off   /cg banner on|off   /cg pin on|off   /cg on|off   /cg status
@@ -39,10 +46,10 @@ game writes only on `/reload`, logout or quit. So the loop is:
 3. In game: `/reload` — the message prints and the arrow follows Claude's waypoints first.
 
 ## What it deliberately does NOT do
-* **No auto-posting auctions.** Blizzard requires a real click for each auction post
+* **No auto-posting or buying on the AH.** Blizzard requires a real click for each auction post
   (hardware-event protected), and automated selling counts as botting under the ToS.
   You post with Auctionator's one-click Selling tab; this addon tells you what and for how much.
-* No movement, targeting, casting, or reading game memory / the screen.
+* No movement, targeting or casting, and no reading game memory. Claude can look at the WoW window only when you ask (`tools/screenshot.ps1`).
 
 ## Development
 ```

@@ -7,6 +7,8 @@ local function Help()
 		"|cffffff00/cg next|r - repeat what to do now   |cffffff00/cg skip|r - skip current goal (5 min)",
 		"|cffffff00/cg level|r - leveling mode   |cffffff00/cg herb|r / |cffffff00/cg mine|r - gathering mode",
 		"|cffffff00/cg way [zone] x y [title]|r - point the arrow somewhere   |cffffff00/cg clear|r - drop it",
+		"|cffffff00/cg quests|r - your quests ranked by XP   |cffffff00/cg ranks|r - put newest spell ranks on your bars",
+		"|cffffff00/cg auto on|off|r - quest accept/turn-in, vendor selling, repair, spell ranks (|cffffff00/cg autoquest|autosell|autorepair on|off|r)",
 		"|cffffff00/cg cleanup|r - list quests not on your plan   |cffffff00/cg cleanup yes|r - abandon them",
 		"|cffffff00/cg route|r - leveling route   |cffffff00/cg dungeons|r - dungeons for your level",
 		"|cffffff00/cg ah|r - what's worth selling (Auctionator prices)",
@@ -118,6 +120,38 @@ local function Cleanup(rest)
 	Next()
 end
 
+local function Quests()
+	local list = ns.Automation.QuestXP()
+	if #list == 0 then ns.Print("Quest log is empty.") return end
+	ns.Print("|cffffd100Your quests by XP|r (from the game):")
+	for _, q in ipairs(list) do
+		ns.Print(("  %s%s|r %s XP%s"):format(q.complete and "|cff00ff00" or "", q.title or q.id, q.xp > 0 and q.xp or "?", q.complete and " - ready to turn in" or ""))
+	end
+end
+
+local function Toggle(key, label, rest)
+	if rest == "on" or rest == "off" then ns.db[key] = rest == "on" end
+	ns.Print(("%s: %s"):format(label, ns.db[key] and "|cff00ff00on|r" or "|cffff4040off|r"))
+end
+
+local function Auto(rest)
+	if rest == "on" or rest == "off" then
+		for _, k in ipairs({ "autoQuest", "autoSell", "autoRepair", "autoRanks" }) do ns.db[k] = rest == "on" end
+	end
+	ns.Print(("Auto - quests %s, sell %s, repair %s, spell ranks %s. Hold Shift at an NPC to do it by hand."):format(
+		ns.db.autoQuest and "on" or "off", ns.db.autoSell and "on" or "off", ns.db.autoRepair and "on" or "off", ns.db.autoRanks and "on" or "off"))
+end
+
+local function RanksCmd(rest)
+	if rest == "on" or rest == "off" then return Toggle("autoRanks", "Auto spell-rank upgrades", rest) end
+	ns.Ranks.Run(true)
+end
+
+-- Minimap addon-menu button (TOC AddonCompartmentFunc)
+function ClaudeGuide_OnAddonCompartmentClick()
+	ns.Safe("compartment", function() ns.Guide:Recompute() ns.Guide:Announce(true) end)
+end
+
 local Handle
 
 SLASH_CLAUDEGUIDE1, SLASH_CLAUDEGUIDE2 = "/cg", "/claudeguide"
@@ -139,6 +173,12 @@ Handle = function(msg)
 		ns.Guide:Recompute()
 	elseif cmd == "way" then Way(rest)
 	elseif cmd == "clear" then ns.Guide:ClearManual()
+	elseif cmd == "quests" then Quests()
+	elseif cmd == "ranks" then RanksCmd(rest:lower())
+	elseif cmd == "auto" then Auto(rest:lower())
+	elseif cmd == "autoquest" then Toggle("autoQuest", "Auto quest accept/turn-in", rest:lower())
+	elseif cmd == "autosell" then Toggle("autoSell", "Auto sell greys + plan 'vendor' items", rest:lower())
+	elseif cmd == "autorepair" then Toggle("autoRepair", "Auto repair", rest:lower())
 	elseif cmd == "cleanup" then Cleanup(rest:lower())
 	elseif cmd == "route" then Route()
 	elseif cmd == "dungeons" then Dungeons()

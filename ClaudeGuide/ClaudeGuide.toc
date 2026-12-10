@@ -7,7 +7,8 @@
 ## OptionalDeps: Questie, QuestieDB, Auctionator
 ## SavedVariables: ClaudeGuideDB
 ## SavedVariablesPerCharacter: ClaudeGuideCharDB
-## X-Category: Quests
+## Category: Quests
+## AddonCompartmentFunc: ClaudeGuide_OnAddonCompartmentClick
 
 # Core first: namespace, events, settings, chat output
 Core.lua
@@ -26,6 +27,8 @@ Modules\QuestieBridge.lua
 Modules\Arrow.lua
 Modules\Gathering.lua
 Modules\Auction.lua
+Modules\Ranks.lua
+Modules\Automation.lua
 Modules\Guide.lua
 Modules\SelfTest.lua
 Modules\Commands.lua

@@ -13,13 +13,18 @@ ignore = {
 -- Our globals
 globals = {
 	"ClaudeGuide", "ClaudeGuideDB", "ClaudeGuideCharDB",
-	"SLASH_CLAUDEGUIDE1", "SLASH_CLAUDEGUIDE2", "SlashCmdList", "TomTom",
+	"SLASH_CLAUDEGUIDE1", "SLASH_CLAUDEGUIDE2", "SlashCmdList", "TomTom", "ClaudeGuide_OnAddonCompartmentClick",
 }
 
 -- WoW API used by the addon (read-only)
 read_globals = {
 	"C_AddOns", "C_Map", "C_SuperTrack", "C_QuestLog", "C_Container", "C_Item", "C_Spell", "C_Timer",
-	"SetAbandonQuest", "AbandonQuest", "GetQuestLogIndexByID", "SelectQuestLogEntry",
+	"SetAbandonQuest", "AbandonQuest",
+	"C_SpellBook", "C_ClassTalents", "C_Traits", "C_GossipInfo", "InCombatLockdown", "GetCursorInfo", "GetActionInfo", "PlaceAction",
+	"ClearCursor", "PickupSpell", "GetQuestID", "GetRewardXP", "GetTitleText", "AcceptQuest", "IsQuestCompletable", "CompleteQuest",
+	"GetNumQuestChoices", "GetQuestReward", "GetQuestItemLink", "GetNumActiveQuests", "GetActiveTitle", "SelectActiveQuest",
+	"GetNumAvailableQuests", "GetAvailableQuestInfo", "SelectAvailableQuest", "CanMerchantRepair", "GetRepairAllCost",
+	"RepairAllItems", "GetQuestLogRewardXP", "BreakUpLargeNumbers", "GetQuestLogIndexByID", "SelectQuestLogEntry",
 	"CreateFrame", "CreateVector2D", "UiMapPoint", "Enum", "UIParent", "GameTooltip", "UIErrorsFrame",
 	"DEFAULT_CHAT_FRAME", "RaidNotice_AddMessage", "RaidWarningFrame", "ChatTypeInfo",
 	"GetAddOnMetadata", "GetTime", "time", "date", "strtrim", "ReloadUI", "IsShiftKeyDown",
