@@ -46,11 +46,8 @@ def main():
                  skip=lambda r: r.as_posix() in {"Data/ClaudeNotes.lua", "Data/ClaudeNotes.lua.bak", "Data/Companion.lua"})
         z.writestr(f"{TOP}/ClaudeGuide/Data/ClaudeNotes.lua", BLANK_PLAN)
         z.writestr(f"{TOP}/ClaudeGuide/Data/Companion.lua",
-                   "-- Written by the ClaudeGuide companion app (outside the game). Read on login / reload.
-"
-                   "local _, ns = ...
-ns.Companion = { state = \"none\" }
-")
+                   "-- Written by the ClaudeGuide companion app (outside the game). Read on login / reload.\n"
+                   "local _, ns = ...\nns.Companion = { state = \"none\" }\n")
         z.write(ROOT / "Start Companion.cmd", f"{TOP}/Start Companion.cmd")
         add_tree(z, ROOT / "mcp", "mcp", skip=lambda r: r.name == "uv.lock")
         z.write(ROOT / "tools" / "screenshot.ps1", f"{TOP}/tools/screenshot.ps1")
