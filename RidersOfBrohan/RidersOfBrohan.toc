@@ -19,7 +19,8 @@ Data\Zones.lua
 Data\Routes.lua
 Data\Dungeons.lua
 Data\Gathering.lua
-# Written by Claude Code between sessions; re-read on /reload
+# Empty defaults, then the per-player files your AI / the companion write (not in git; re-read on /reload)
+Data\Defaults.lua
 Data\Plan.lua
 Data\Companion.lua
 

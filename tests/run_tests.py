@@ -25,8 +25,8 @@ def toc_files():
     with open(os.path.join(ADDON, "RidersOfBrohan.toc"), encoding="utf-8") as f:
         for line in f:
             line = line.strip()
-            if line and not line.startswith("#"):
-                yield line.replace("\\", os.sep)
+            if line and not line.startswith("#") and os.path.exists(os.path.join(ADDON, line.replace("\\", os.sep))):
+                yield line.replace("\\", os.sep)  # per-player files (Plan/Companion) may be absent
 
 
 sys.path.insert(0, os.path.join(ROOT, "mcp"))

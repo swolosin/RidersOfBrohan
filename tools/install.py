@@ -77,13 +77,26 @@ def install_addon(name: str, addons: Path, link: bool) -> None:
                 kept[rel] = f.read_bytes()
         shutil.rmtree(dst)
     if link:
+        ensure_player_files(src, name)
         make_link(dst, src)
         say(f"  {name}: linked -> {src}")
         return
     shutil.copytree(src, dst, ignore=shutil.ignore_patterns("__pycache__", "*.bak", "*.pyc", ".DS_Store"))
     for rel, data in kept.items():
         (dst / rel).write_bytes(data)
+    ensure_player_files(dst, name)
     say(f"  {name}: installed" + (" (kept your current plan)" if kept else ""))
+
+
+def ensure_player_files(folder: Path, name: str) -> None:
+    """The per-player files (AI plan, companion state, UI proposal) aren't in git: create blank ones
+    so the TOC finds every file. Data/Defaults.lua holds the actual empty values."""
+    for rel in PRESERVE.get(name, []):
+        f = folder / rel
+        if not f.exists():
+            f.parent.mkdir(parents=True, exist_ok=True)
+            f.write_text("-- Per-player file, written by your AI / the companion. Empty until then.\nlocal _, ns = ...\n",
+                         encoding="utf-8")
 
 
 def ask_for_wow() -> Path | None:

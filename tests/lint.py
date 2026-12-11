@@ -29,7 +29,8 @@ problems: list[str] = []
 def toc_files(addon):
     for line in open(os.path.join(ROOT, addon, f"{addon}.toc"), encoding="utf-8"):
         line = line.strip()
-        if line and not line.startswith("#") and line.endswith(".lua"):
+        if line and not line.startswith("#") and line.endswith(".lua") and \
+                os.path.exists(os.path.join(ROOT, addon, line.replace("\\", os.sep))):
             yield line.replace("\\", os.sep)
 
 
@@ -109,12 +110,15 @@ TEX = re.compile(r"Interface\\\\AddOns\\\\(RidersOfBrohan(?:_UI|_Data)?)\\\\([^\
 DRIVE = re.compile(r"""["'][A-Za-z]:[\\/]""")
 
 
+PER_PLAYER = {"Data/Plan.lua", "Data/Companion.lua", "Data/UIPlan.lua"}  # .gitignore'd, created by the installer
+
+
 def portability_checks():
     for addon in ADDONS:
         base = os.path.join(ROOT, addon)
         for line in open(os.path.join(base, f"{addon}.toc"), encoding="utf-8"):
             line = line.strip()
-            if line and not line.startswith("#") and not exact_case(base, line):
+            if line and not line.startswith("#") and line.replace("\\", "/") not in PER_PLAYER and not exact_case(base, line):
                 problems.append(f"{addon}.toc: '{line}' doesn't match a file exactly (case matters on Mac/Linux)")
         seen = {}
         for dirpath, dirs, files in os.walk(base):

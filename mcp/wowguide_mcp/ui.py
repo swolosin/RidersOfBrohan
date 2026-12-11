@@ -24,8 +24,8 @@ def _toc() -> list[Path]:
     out = []
     for line in (UI_DIR / "RidersOfBrohan_UI.toc").read_text(encoding="utf-8").splitlines():
         line = line.strip()
-        if line and not line.startswith("#"):
-            out.append(UI_DIR / line.replace("\\", "/"))
+        if line and not line.startswith("#") and (UI_DIR / line.replace("\\", "/")).exists():
+            out.append(UI_DIR / line.replace("\\", "/"))  # Data/UIPlan.lua may not exist yet
     return out
 
 

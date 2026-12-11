@@ -8,6 +8,7 @@ with execute bits set, docs/research/ (public guide research only), SETUP.md.
 
     python tools/package.py
 """
+import subprocess
 import zipfile
 from pathlib import Path
 
@@ -31,7 +32,6 @@ ns.SkipQuests = {}
 ns.SellPlan = {}
 '''
 
-SKIP_DOCS = {"2026-12-09_installed_addons_study.md"}  # about the author's own install
 
 
 def add_tree(z, src: Path, arc: str, skip=lambda p: False):
@@ -81,7 +81,9 @@ def main():
         add_tree(z, ROOT / "mcp", "mcp")  # uv.lock included: everyone gets the same pinned dependencies
         for t in ("install.py", "migrate_names.py", "screenshot.ps1"):
             z.write(ROOT / "tools" / t, f"{TOP}/tools/{t}")
-        add_tree(z, ROOT / "docs" / "research", "docs/research", skip=lambda r: r.name in SKIP_DOCS)
+        tracked = set(subprocess.run(["git", "ls-files", "docs/research"], cwd=ROOT, capture_output=True,
+                                     text=True).stdout.split())  # never ship local-only notes
+        add_tree(z, ROOT / "docs" / "research", "docs/research", skip=lambda r: f"docs/research/{r.as_posix()}" not in tracked)
         z.write(ROOT / "SETUP.md", f"{TOP}/SETUP.md")
         z.writestr(f"{TOP}/README.txt", "Open SETUP.md for install steps.\n")
     names = zipfile.ZipFile(OUT).namelist()

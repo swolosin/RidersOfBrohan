@@ -17,8 +17,8 @@ def toc():
     out = []
     for line in open(os.path.join(ADDON, "RidersOfBrohan_UI.toc"), encoding="utf-8"):
         line = line.strip()
-        if line and not line.startswith("#"):
-            out.append(line.replace("\\", os.sep))
+        if line and not line.startswith("#") and os.path.exists(os.path.join(ADDON, line.replace("\\", os.sep))):
+            out.append(line.replace("\\", os.sep))  # Data/UIPlan.lua is per player and may be absent
     return out
 
 
