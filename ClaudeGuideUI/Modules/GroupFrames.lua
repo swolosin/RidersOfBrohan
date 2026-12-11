@@ -205,9 +205,11 @@ function GF:Init()
 	for ev, fn in pairs(map) do ns:On(ev, function(e, unit) ForUnit(e, unit, fn) end) end
 	ns:On("GROUP_ROSTER_UPDATE", function() GF.dirty = true end)
 	ns:On("PLAYER_ROLES_ASSIGNED", function() Remap() for _, b in pairs(GF.buttons) do RoleIcon(b) end end)
-	-- range for group members without events of their own (older clients): light poll
+	-- range for group members without events of their own (older clients): light poll.
+	-- Own frame: the party header is hidden while in a raid, and hidden frames get no OnUpdate.
 	local t = 0
-	GF.headers.party:HookScript("OnUpdate", function(_, el)
+	GF.poller = GF.poller or CreateFrame("Frame")
+	GF.poller:SetScript("OnUpdate", function(_, el)
 		t = t + el
 		if t < 0.5 then return end
 		t = 0

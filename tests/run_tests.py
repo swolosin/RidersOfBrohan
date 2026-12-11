@@ -324,7 +324,6 @@ def main():
         check("/cg find innkeeper", hits is not None and "1." in lua.eval("table.concat(WOW.printed, ' ')"))
         lua.execute("WOW.printed = WOW.keepPrinted")
         # object pins: a quest whose item comes from chests/books
-        import itertools
         dbq = dbns.quests
         target = None
         for qid, q in dbq.items():

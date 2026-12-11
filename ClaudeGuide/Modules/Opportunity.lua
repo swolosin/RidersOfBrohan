@@ -65,15 +65,20 @@ function O.Find()
 	if not (QD and QD.Ready()) then return nil end
 	local plan, inLog = ns.Focus.PlanQuests(), QD.InLog()
 	local mapID = ns.Map.PlayerPos()
+	if not mapID then return nil end
+	local zone = ns.Map.ZoneOf(mapID) or mapID
+	local level = UnitLevel("player")
 	for _, id in ipairs(QD.Available()) do
 		local q = QD.Quest(id)
-		if q and not plan[id] and not inLog[id] and not Snoozed(id) and not (ns.SkipQuests and ns.SkipQuests[id]) then
+		local here = q and q.sl and (q.sl[1] == mapID or q.sl[1] == zone)
+		local worthAsking = q and not q.im and not (q.l and level - q.l >= 6)
+		if here and worthAsking and not plan[id] and not inLog[id] and not Snoozed(id) and not (ns.SkipQuests and ns.SkipQuests[id]) then
 			if q.sl then
 				local d = ns.Map.FromPlayer(q.sl[1], q.sl[2] / 100, q.sl[3] / 100)
 				if d and d <= O.GIVER then return id, q, "giver" end
 			end
 			-- standing in its objective area, giver in this zone
-			if q.sl and q.sl[1] == mapID then
+			do
 				for _, k in ipairs(q.k or {}) do
 					local n = QD.NPC(k[1])
 					local c = n and n.c
