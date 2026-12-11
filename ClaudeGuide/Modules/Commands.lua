@@ -11,6 +11,7 @@ local function Help()
 		"|cffffff00/cg plan|r - ask the companion app for a new plan (syncs; /reload when it's ready)",
 		"|cffffff00/cg questing on|off|r - questing mode (off hides the arrow; on re-syncs and finds your place in the plan)",
 		"|cffffff00/cg quests|r - your quests ranked by XP   |cffffff00/cg ranks|r - put newest spell ranks on your bars",
+		"|cffffff00/cg ask <question>|r - ask your AI (answer after the next /reload)",
 		"|cffffff00/cg tracker on|off|r - our quest tracker  |  |cffffff00/cg pins on|off|r - map pins",
 		"|cffffff00/cg auto on|off|r - quest turn-in, vendor selling, repair, spell ranks (|cffffff00/cg autoquest|autoaccept|autosell|autorepair on|off|r)",
 		"|cffffff00/cg cleanup|r - list quests not on your plan   |cffffff00/cg cleanup yes|r - abandon them",
@@ -187,10 +188,31 @@ local function PlanRequest()
 	Sync("Asking your companion for a new plan - syncing...")
 end
 
+-- Ask your AI anything: the question rides along with the sync; the companion answers in chat
+-- after the next /reload (and can propose a plan, bars or UI changes you then apply yourself).
+local function Ask(text)
+	text = strtrim(text or "")
+	if text == "" then ns.Print("Usage: /cg ask <question>  e.g. /cg ask what should I do with my Wool Cloth?") return end
+	ns.char.aiAsk = { at = time(), text = text:sub(1, 300) }
+	ns.char.aiAskSeen = nil
+	Sync("Asking your AI - syncing...")
+end
+ns.Ask = Ask
+
 -- Companion status after login/reload (it writes Data/Companion.lua)
 local function CompanionReport()
 	local c = ns.Companion or {}
 	local alive = c.heartbeat and (time() - c.heartbeat) < 180
+	local ask = ns.char.aiAsk
+	if ask and not ns.char.aiAskSeen and c.kind == "answer" and c.request and c.request >= ask.at - 5 then
+		ns.char.aiAskSeen = true
+		if c.state == "ready" then ns.Print("|cff4fc3f7AI:|r " .. tostring(c.message or ""))
+		else ns.Print("|cffff4040AI couldn't answer:|r " .. tostring(c.message or "?")) end
+		return
+	elseif ask and not ns.char.aiAskSeen and ask.at > time() - 600 then
+		if alive then ns.Print("Your AI is thinking about: |cffffffff" .. ask.text .. "|r (you'll get a Windows notification - then |cffffff00/reload|r).")
+		else ns.Print("|cffff4040Companion app isn't running|r, so nobody got your question. Start it on your PC (Start Companion).") end
+	end
 	local req = ns.char.planRequest
 	if c.state == "error" and c.at and (not req or c.at >= req - 5) then
 		ns.Print("|cffff4040Companion couldn't make a plan:|r " .. tostring(c.message or "?"))
@@ -267,6 +289,7 @@ Handle = function(msg)
 	elseif cmd == "sync" then Sync()
 	elseif cmd == "questing" then Questing(rest:lower())
 	elseif cmd == "plan" then PlanRequest()
+	elseif cmd == "ask" then Ask(rest)
 	elseif cmd == "bars" then ns.Bars.Apply(rest:lower() == "yes")
 	elseif cmd == "status" then
 		local s = ns.State.Snapshot()

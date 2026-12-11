@@ -103,7 +103,7 @@ def load_character(name: str | None = None) -> dict:
         "errors": list(errors.values()) if isinstance(errors, dict) else errors,
         "selftest": data.get("selftest") or {},
         "plan_step": data.get("noteIndex"), "plan_version_seen": data.get("notesVersion"),
-        "plan_request": data.get("planRequest"), "file_mtime": pick["mtime"],
+        "plan_request": data.get("planRequest"), "ai_ask": data.get("aiAsk"), "file_mtime": pick["mtime"],
     }
 
 

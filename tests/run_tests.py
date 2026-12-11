@@ -385,6 +385,17 @@ def main():
     check("missing companion is reported", "isn't running" in out4, out4[:200])
     lua.execute("ClaudeGuide.char.planRequest = nil WOW.printed = WOW.savedPrinted")
 
+    # /cg ask: question rides with the sync; the answer is printed after reload
+    lua.execute("WOW.savedPrinted = WOW.printed WOW.reloaded = false SlashCmdList.CLAUDEGUIDE('ask what do I do with Wool Cloth?')")
+    check("/cg ask stores question + reloads", lua.eval("ClaudeGuide.char.aiAsk.text") == "what do I do with Wool Cloth?" and lua.eval("WOW.reloaded") is True)
+    lua.execute("ClaudeGuide.Companion = { state = 'ready', kind = 'answer', request = ClaudeGuide.char.aiAsk.at, message = 'Keep 20 for First Aid, sell the rest.' } WOW.printed = {}")
+    lua.execute("ClaudeGuide:Fire('CG_READY') WOW.RunTimers()")
+    out5 = lua.eval("table.concat(WOW.printed, ' ')")
+    check("AI answer printed once", "Keep 20 for First Aid" in out5 and lua.eval("ClaudeGuide.char.aiAskSeen") is True, out5[:200])
+    lua.execute("WOW.printed = {} ClaudeGuide:Fire('CG_READY') WOW.RunTimers()")
+    check("answer not repeated", "Keep 20" not in lua.eval("table.concat(WOW.printed, ' ')"))
+    lua.execute("ClaudeGuide.char.aiAsk = nil ClaudeGuide.Companion = nil WOW.printed = WOW.savedPrinted")
+
     # bars: snapshot shows keybinds; plan fills EMPTY slots only; macros created
     lua.execute("""
         WOW.book = { { id = 585, name = 'Smite', rank = 1 }, { id = 2651, name = 'Perception' }, { id = 2096, name = 'Mind Vision', rank = 1 } }

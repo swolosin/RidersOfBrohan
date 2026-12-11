@@ -14,7 +14,10 @@ local handlers = {}
 function ns:On(event, fn)
 	if not handlers[event] then
 		handlers[event] = {}
-		events:RegisterEvent(event)
+		if not event:find("^CGUI_") then
+			local ok = pcall(events.RegisterEvent, events, event)
+			if not ok then ns.Error("unknown event", event) end
+		end
 	end
 	table.insert(handlers[event], fn)
 end
