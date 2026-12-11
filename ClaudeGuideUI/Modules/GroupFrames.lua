@@ -92,7 +92,7 @@ local function Remap()
 end
 
 -- called (insecurely) by the header for every new button
-local function InitButton(header, name)
+local function InitButton(_header, name)
 	local b = _G[name]
 	if not b then return end
 	StyleButton(b)

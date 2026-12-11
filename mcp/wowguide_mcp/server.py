@@ -17,10 +17,11 @@ from pathlib import Path
 
 from mcp.server.mcpserver import Image, MCPServer
 
-from . import bnet, everlook, game, ui
+from . import bnet, db, everlook, game, ui
 
 ROOT = Path(__file__).resolve().parents[2]          # repo / package root (has docs/, tools/)
 RESEARCH = ROOT / "docs" / "research"
+PLAYBOOKS = ROOT / "ai"
 
 INSTRUCTIONS = """\
 You are coaching a World of Warcraft: Forever player through the ClaudeGuide addon.
@@ -52,7 +53,18 @@ The loop:
    Also skip_quests {questID: reason} for slow/low-XP/elite quests, sell_plan for items, tips.
 4. Tell the player to /reload. The arrow walks them through the waypoints; chat explains each step.
 
+Fast offline data (the same baked Forever data the addon uses - try these before network tools):
+  available_quests (what this character can pick up, per zone), quest_details (giver, turn-in,
+  objectives, XP, chain), find_npc_service (trainers, vendors, flight masters, innkeepers for their
+  faction), profession_plan (what to craft next, reagents, where to learn it), gathering_spots
+  (herb/ore hotspots for their skill).
+Shape the experience: set_focus (map = focus | nearby | all, gathering layer, off-plan quest pop-ups
+  and the XP threshold behind their do/skip advice). Interface: ui_presets / ui_schema / get_ui / set_ui.
+Playbooks (how to reason; read the matching one first): list_research shows them as playbook_*.md -
+  playbook_events.md (reacting to the event log), playbook_ui_setup.md (setting up the interface).
+
 In-game commands you can tell the player about: /cg (help), /cg sync, /cg quests (log ranked by XP),
+/cg map focus|nearby|all, /cg map herbs on|off, /cg popups on|off, /cg find <service>, /cg recipes,
 /cg cleanup [yes] (abandon quests not on the plan), /cg ranks (newest spell ranks on bars),
 /cg auto on|off (quest accept/turn-in, vendor sell/repair), /cg ah (what to post), /cg skip, /cg next.
 The addon accepts/turns in quests and sells junk only after the player opens the NPC window, and
@@ -200,6 +212,66 @@ def set_focus(map: str | None = None, gather: bool | None = None, opportunities:
     return f"Focus set to {cur['focus']}. Tell the player to /reload."
 
 
+def _who(character):
+    w = db.who(character)
+    if not w.get("faction"):
+        raise ValueError("No synced character yet - have the player type /cg sync in game.")
+    return w
+
+
+def _skill(character, name):
+    p = _who(character)["professions"] or {}
+    v = next((v for k, v in p.items() if k.lower().startswith(name.lower())), None)
+    return (v.get("rank") or 1) if isinstance(v, dict) else 1
+
+
+@mcp.tool()
+def available_quests(zone: str | None = None, character: str | None = None, above_level: int = 3) -> list[dict]:
+    """Quests the character can pick up right now (their faction, class, race, level, finished
+    prerequisites), from the baked Forever data the addon uses. zone = in-game zone name to limit it.
+    Each: id, name, level, xp, giver + start location, turn-in, kills/items needed, goal."""
+    return db.available_quests(_who(character), zone, above_level)
+
+
+@mcp.tool()
+def quest_details(quest_ids: list[int]) -> dict:
+    """Baked quest data (offline, instant): giver/turn-in with map positions, objectives, XP, chain."""
+    return {str(q): db.quest_summary(int(q)) for q in quest_ids}
+
+
+@mcp.tool()
+def find_npc_service(query: str, character: str | None = None, zone: str | None = None) -> list[dict]:
+    """Nearest NPCs offering a service, friendly to the character's faction: "herbalism trainer",
+    "mage trainer", "flight master", "innkeeper", "repair", "banker", "fishing supplies"...
+    Defaults to the character's current zone and position; zone overrides (no position then)."""
+    w = _who(character)
+    if zone:
+        return db.find_service(query, w["faction"], zone)
+    return db.find_service(query, w["faction"], db.zone_name(w["mapID"]), w.get("x"), w.get("y"))
+
+
+@mcp.tool()
+def profession_plan(profession: str, skill: int | None = None, character: str | None = None) -> dict:
+    """What to craft next to level a profession: orange/yellow recipes at this skill with reagents and
+    where to learn each (trainer / recipe + vendor). skill defaults to the character's current skill.
+    Forever differs from Classic (e.g. Minor Healing Potion is First Aid), so always use this, not memory."""
+    skill = skill if skill is not None else _skill(character, profession)
+    return {"profession": profession, "skill": skill, "craft_next": db.leveling_recipes(profession, skill)}
+
+
+@mcp.tool()
+def gathering_spots(zone: str, profession: str = "herbalism", skill: int | None = None,
+                    character: str | None = None) -> dict:
+    """Best herb/ore areas in a zone for a gathering skill (densest nodes that still give skill-ups),
+    the same hotspots the in-game map shows. profession: herbalism or mining."""
+    kind = "mine" if profession.lower().startswith("min") else "herb"
+    skill = skill if skill is not None else _skill(character, "Mining" if kind == "mine" else "Herbalism")
+    spots = db.gathering_spots(zone, kind, skill)
+    note = None if spots else (f"No {profession} spots in {zone} at skill {skill}: its nodes need more skill, "
+                               "or the zone has none. Try a lower-level zone.")
+    return {"zone": zone, "skill": skill, "spots": spots, "note": note}
+
+
 @mcp.tool()
 def ui_presets() -> dict:
     """ClaudeGuide UI layouts (MELEE, RANGED, CASTER, TANK, HEALER): what each sets and where frames
@@ -338,14 +410,18 @@ def screenshot_game() -> Image:
 
 @mcp.tool()
 def list_research() -> list[str]:
-    """Saved WoW: Forever research notes (routes, quest walkthroughs, class guides, addon API rules)."""
-    return sorted(p.name for p in RESEARCH.glob("*.md")) if RESEARCH.exists() else []
+    """Saved WoW: Forever research notes (routes, quest walkthroughs, class guides, addon API rules)
+    and the AI playbooks (playbook_*.md: how to reason on events, how to set up the UI)."""
+    notes = sorted(p.name for p in RESEARCH.glob("*.md")) if RESEARCH.exists() else []
+    books = sorted("playbook_" + p.name for p in PLAYBOOKS.glob("*.md")) if PLAYBOOKS.exists() else []
+    return books + notes
 
 
 @mcp.tool()
 def read_research(name: str, max_chars: int = 40000) -> str:
-    """Read one research note from list_research."""
-    p = (RESEARCH / Path(name).name)
+    """Read one research note or playbook from list_research."""
+    name = Path(name).name
+    p = (PLAYBOOKS / name[len("playbook_"):]) if name.startswith("playbook_") else (RESEARCH / name)
     if not p.exists():
         raise FileNotFoundError(f"No note '{name}'. Use list_research.")
     return p.read_text(encoding="utf-8")[:max_chars]

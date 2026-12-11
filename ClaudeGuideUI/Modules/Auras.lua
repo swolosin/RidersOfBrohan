@@ -49,7 +49,7 @@ local function InitButton(size)
 	end
 end
 
-local function Layout(c, size)
+local function Layout(_c, size)
 	local gap = ns.Scale.Snap(Settings.Get("auras.spacing"))
 	return { elementWidth = size, elementHeight = size, elementSpacing = gap, lineSpacing = gap, groupSpacing = gap * 3 }
 end

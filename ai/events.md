@@ -13,7 +13,13 @@ companion noticing a finished/outleveled plan). Read `get_character` -> `log` (r
 | `zone` | Quests available in this zone for the level; flight paths; hearth location |
 | `death` | Pulled too much? Suggest lower-level quests, food/bandages (First Aid), gear check (durability in profile) |
 | skill change (professions in snapshot) | Next recipes to train, gathering route, what to sell vs keep (`get_prices`) |
+| `opportunity` (off-plan quest nearby, with the addon's do/skip advice) | Was the advice right for this player? Worth adding to the plan? |
+| `opportunity_answer` (what the player chose) | Learn their taste: if they keep doing quests you'd skip, lower `set_focus` min_xp_pct (or raise it if they skip "do" advice); add accepted quests to the next plan |
 | bags nearly full | Sell list (`set_plan` sell_plan), bank trip, items for professions |
+
+Focus (set_focus): `focus` for players racing to 60 (map shows only the plan + quest log), `nearby`
+for relaxed questing, `all` only if they ask for the full Questie-style view. Turn `gather` on when
+they level Herbalism/Mining (use gathering_spots + profession_plan to route them).
 
 Rules:
 - Data first: quest/NPC/item tools and Forever research notes; never guess coordinates or XP.

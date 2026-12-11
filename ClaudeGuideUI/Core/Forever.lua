@@ -56,3 +56,31 @@ F.roles = {
 function F.GamepadActive()
 	return C_GamePad and C_GamePad.IsEnabled and C_GamePad.IsEnabled() and GetCVarBool and GetCVarBool("GamePadEnable") or false
 end
+
+-- Action API across client generations. Modern clients moved these into C_ActionBar (some with
+-- table results); older ones keep the globals. Resolve once, always call through F.Action.
+-- Looked up lazily so tests/clients that define them later still work.
+local CAB = setmetatable({}, { __index = function(_, k) return C_ActionBar and C_ActionBar[k] end })
+F.Action = {}
+local A = F.Action
+for _, name in ipairs({ "HasAction", "GetActionTexture", "IsUsableAction", "IsActionInRange", "IsCurrentAction",
+	"IsAutoRepeatAction", "IsConsumableAction", "IsStackableAction", "ActionHasRange", "PickupAction" }) do
+	A[name] = function(...)
+		local fn = CAB[name] or _G[name]
+		if fn then return fn(...) end
+	end
+end
+-- count of a consumable action (charges/uses)
+function A.GetActionCount(slot)
+	local fn = CAB.GetActionUseCount or _G.GetActionCount
+	return fn and fn(slot) or 0
+end
+-- start, duration (numbers or secrets) from either the table API or the old 3-value one
+function A.GetActionCooldown(slot)
+	if CAB.GetActionCooldown then
+		local info = CAB.GetActionCooldown(slot)
+		if type(info) == "table" then return info.startTime, info.duration end
+		return info
+	end
+	if _G.GetActionCooldown then return _G.GetActionCooldown(slot) end
+end

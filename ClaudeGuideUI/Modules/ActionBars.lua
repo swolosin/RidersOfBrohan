@@ -6,6 +6,7 @@
 -- buttons with override bindings, so rebinding in the game's menu just works.
 -- OFF by default until tested in game: /cgui set actionbars.enabled true, then /reload.
 local _, ns = ...
+local Act = ns.Forever.Action
 local AB = ns:NewModule("ActionBars", 23)
 ns.ActionBars = AB
 local Settings, Style, Safe = ns.Settings, ns.Style, ns.Safe
@@ -56,7 +57,7 @@ function AB.UpdateCooldown(b)
 		local ok = pcall(cd.SetCooldownFromDurationObject, cd, C_ActionBar.GetActionCooldownDuration(slot))
 		if ok then return end
 	end
-	local start, duration = GetActionCooldown(slot)
+	local start, duration = Act.GetActionCooldown(slot)
 	if Safe.CanUse(start) and Safe.CanUse(duration) then
 		if start and duration and duration > 0 then cd:SetCooldown(start, duration) else cd:Clear() end
 	else
@@ -65,7 +66,7 @@ function AB.UpdateCooldown(b)
 end
 
 function AB.UpdateUsable(b)
-	local usable, noMana = IsUsableAction(Slot(b))
+	local usable, noMana = Act.IsUsableAction(Slot(b))
 	if not (Safe.CanUse(usable) and Safe.CanUse(noMana)) then b.Icon:SetVertexColor(1, 1, 1) return end
 	if usable then b.Icon:SetVertexColor(1, 1, 1)
 	elseif noMana then b.Icon:SetVertexColor(0.35, 0.45, 0.9)
@@ -75,8 +76,8 @@ end
 function AB.UpdateRange(b, inRange)
 	if inRange == nil then
 		local slot = Slot(b)
-		if not ActionHasRange(slot) then b.HotKey:SetTextColor(0.9, 0.9, 0.9) return end
-		inRange = IsActionInRange(slot)
+		if not Act.ActionHasRange(slot) then b.HotKey:SetTextColor(0.9, 0.9, 0.9) return end
+		inRange = Act.IsActionInRange(slot)
 	end
 	if not Safe.CanUse(inRange) then return end
 	if inRange == false then b.HotKey:SetTextColor(0.95, 0.25, 0.2) else b.HotKey:SetTextColor(0.9, 0.9, 0.9) end
@@ -84,7 +85,7 @@ end
 
 function AB.UpdateState(b)
 	local slot = Slot(b)
-	b:SetChecked((IsCurrentAction(slot) or IsAutoRepeatAction(slot)) and true or false)
+	b:SetChecked((Act.IsCurrentAction(slot) or Act.IsAutoRepeatAction(slot)) and true or false)
 end
 
 function AB.UpdateCount(b)
@@ -93,8 +94,8 @@ function AB.UpdateCount(b)
 		b.Count:SetText(C_ActionBar.GetActionDisplayCount(slot))
 		return
 	end
-	local n = GetActionCount(slot)
-	if (IsConsumableAction(slot) or IsStackableAction(slot)) and Safe.CanUse(n) then
+	local n = Act.GetActionCount(slot)
+	if (Act.IsConsumableAction(slot) or Act.IsStackableAction(slot)) and Safe.CanUse(n) then
 		b.Count:SetText(n > 9999 and "*" or n)
 	else
 		b.Count:SetText("")
@@ -108,7 +109,7 @@ end
 
 function AB.Update(b)
 	local slot = Slot(b)
-	local tex = HasAction(slot) and GetActionTexture(slot)
+	local tex = Act.HasAction(slot) and Act.GetActionTexture(slot)
 	if tex then
 		b.Icon:SetTexture(tex)
 		b.Icon:Show()
@@ -179,7 +180,7 @@ local function MakeButton(bar, i, info)
 	b:SetScript("OnDragStart", function(self)
 		if InCombatLockdown() then return end
 		if LOCK_ACTIONBAR == "1" and not IsModifiedClick("PICKUPACTION") then return end
-		PickupAction(Slot(self))
+		Act.PickupAction(Slot(self))
 		AB.Update(self)
 	end)
 	b:SetScript("OnReceiveDrag", function(self)

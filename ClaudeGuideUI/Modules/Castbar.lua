@@ -69,9 +69,9 @@ end
 C.bars = {}
 
 local function Info(unit)
-	local name, text, tex, startMS, endMS, _, _, notInterruptible, spellID = UnitCastingInfo(unit)
+	local name, _, tex, startMS, endMS, _, _, notInterruptible, spellID = UnitCastingInfo(unit)
 	if name then return "cast", name, tex, startMS, endMS, notInterruptible, spellID end
-	name, text, tex, startMS, endMS, _, notInterruptible, spellID = UnitChannelInfo(unit)
+	name, _, tex, startMS, endMS, _, notInterruptible, spellID = UnitChannelInfo(unit)
 	if name then return "channel", name, tex, startMS, endMS, notInterruptible, spellID end
 end
 

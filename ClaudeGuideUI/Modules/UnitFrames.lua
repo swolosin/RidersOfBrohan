@@ -305,9 +305,9 @@ function UF:Init()
 	-- target of target has no events of its own: light poll while shown
 	local tot = byUnit.targettarget
 	local acc = 0
-	tot:HookScript("OnUpdate", function(self, el)
+	tot:HookScript("OnUpdate", function(frame, el)
 		acc = acc + el
-		if acc > 0.25 then acc = 0 UF.UpdateAll(self) end
+		if acc > 0.25 then acc = 0 UF.UpdateAll(frame) end
 	end)
 end
 

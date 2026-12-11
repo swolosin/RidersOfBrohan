@@ -1,15 +1,17 @@
 # WoW: Forever Guide: setup (works with ChatGPT, Claude, Codex, Cursor and other AI apps)
 
-You get two pieces:
+You get these pieces:
 - **ClaudeGuide**: an addon. It shows an arrow above your character, step-by-step chat guidance and quest XP. It also handles chores: quest accept/turn-in, selling junk, swapping in new spell ranks.
+- **ClaudeGuideDB**: its quest data (every quest, NPC, trainer, herb/ore spot and recipe for Forever). It replaces Questie: map pins, quest tracker, `/cg find`, `/cg recipes`.
+- **ClaudeGuideUI**: an optional interface (unit frames, bars, bags...) your AI can set up for your class and role. It stays off while ElvUI is enabled.
 - **An MCP server**: lets your AI app read your character after `/cg sync` and write the plan the arrow follows.
 
 It never presses keys, moves you, targets, casts, or posts auctions.
 
 ## 1. Install the addon
-1. Copy the `ClaudeGuide` folder into
+1. Copy the `ClaudeGuide`, `ClaudeGuideDB` and `ClaudeGuideUI` folders into
    `C:\Program Files (x86)\World of Warcraft\_forever_\Interface\AddOns\`
-2. Recommended: also install **Questie** and **QuestieDB** for Forever. They provide quest locations and real Forever XP data.
+2. Questie is no longer needed (ClaudeGuideDB has the quest data). If you keep it, both show map pins.
 3. Start WoW (fully restart it if it was running). Type `/cg` to check the addon loaded.
 
 ## 2. Install uv (runs the MCP server; one time)

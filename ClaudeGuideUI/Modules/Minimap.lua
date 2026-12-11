@@ -30,9 +30,9 @@ function MM:Init()
 	end, "minimap:setup")
 	GetMinimapShape = function() return "SQUARE" end -- tells icon libraries where to put buttons
 	Minimap:EnableMouseWheel(true)
-	Minimap:SetScript("OnMouseWheel", function(self, d)
-		local z = self:GetZoom() + (d > 0 and 1 or -1)
-		if z >= 0 and z <= self:GetZoomLevels() - 1 then self:SetZoom(z) end
+	Minimap:SetScript("OnMouseWheel", function(mm, d)
+		local z = mm:GetZoom() + (d > 0 and 1 or -1)
+		if z >= 0 and z <= mm:GetZoomLevels() - 1 then mm:SetZoom(z) end
 	end)
 	local zone = Style.Text(holder, 12, "OUTLINE")
 	zone:SetPoint("TOP", 0, -6)

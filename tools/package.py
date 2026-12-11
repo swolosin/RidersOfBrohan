@@ -1,7 +1,9 @@
 """Build dist/WoWForeverGuide.zip to give to a friend.
 
-Contents: ClaudeGuide/ (addon, with an EMPTY plan - no personal data), mcp/ (server source),
-tools/screenshot.ps1, docs/research/ (public guide research only), SETUP.md.
+Contents: ClaudeGuide/ (addon, with an EMPTY plan - no personal data), ClaudeGuideDB/ (quest data),
+ClaudeGuideUI/ (interface, with an empty AI proposal), mcp/ (server source), ai/ (AI playbooks),
+tests/wow_stub.lua (the MCP server reads addon settings through it), tools/screenshot.ps1,
+docs/research/ (public guide research only), SETUP.md.
 
     python tools/package.py
 """
@@ -48,6 +50,13 @@ def main():
         z.writestr(f"{TOP}/ClaudeGuide/Data/Companion.lua",
                    "-- Written by the ClaudeGuide companion app (outside the game). Read on login / reload.\n"
                    "local _, ns = ...\nns.Companion = { state = \"none\" }\n")
+        add_tree(z, ROOT / "ClaudeGuideDB", "ClaudeGuideDB")
+        add_tree(z, ROOT / "ClaudeGuideUI", "ClaudeGuideUI", skip=lambda r: r.as_posix() == "Data/UIPlan.lua")
+        z.writestr(f"{TOP}/ClaudeGuideUI/Data/UIPlan.lua",
+                   "-- Written by the AI through the MCP tool set_ui. Preview in game with /cgui setup.\n"
+                   "local _, ns = ...\nns.UIPlan = nil\n")
+        add_tree(z, ROOT / "ai", "ai")
+        z.write(ROOT / "tests" / "wow_stub.lua", f"{TOP}/tests/wow_stub.lua")
         z.write(ROOT / "Start Companion.cmd", f"{TOP}/Start Companion.cmd")
         add_tree(z, ROOT / "mcp", "mcp", skip=lambda r: r.name == "uv.lock")
         z.write(ROOT / "tools" / "screenshot.ps1", f"{TOP}/tools/screenshot.ps1")

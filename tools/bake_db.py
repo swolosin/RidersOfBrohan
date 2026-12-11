@@ -351,9 +351,26 @@ def main() -> int:
     write("Quests.lua", "quests", quests)
     write("NPCs.lua", "npcs", npcs)
     write("Items.lua", "items", items)
+    # uiMap ID -> zone name, from every {map, map_name} pair in the quest records
+    zones: Counter = Counter()
+    def walk(o):
+        if isinstance(o, dict):
+            if isinstance(o.get("map"), int) and o.get("map_name"):
+                zones[(o["map"], o["map_name"])] += 1
+            for v in o.values():
+                walk(v)
+        elif isinstance(o, list):
+            for v in o:
+                walk(v)
+    for raw in details.values():
+        walk((raw or {}).get("classic_db") or {})
+    zone_names: dict = {}
+    for (m, name), _ in zones.most_common():
+        zone_names.setdefault(m, name)
     with open(OUT / "Meta.lua", "w", encoding="utf-8", newline="\n") as f:
         f.write(header + "local _, ns = ...\nns.meta = " + lval({"build": build, "baked": time.strftime("%Y-%m-%d"),
                 "quests": len(quests), "detailed": stats["detailed"], "npcs": len(npcs), "items": len(items)}) + "\n")
+        f.write("ns.zones = " + lval(dict(sorted(zone_names.items()))) + "\n")
     print(dict(stats), {p.name: round(p.stat().st_size / 1e6, 2) for p in OUT.glob("*.lua")})
     return 0
 
