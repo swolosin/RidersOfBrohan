@@ -12,4 +12,5 @@ NPCs.lua
 Items.lua
 Services.lua
 Nodes.lua
+Recipes.lua
 API.lua

@@ -9,7 +9,7 @@ local Pins = {}
 ns.Pins = Pins
 
 Pins.colors = {
-	available = { 1, 0.82, 0.1 }, turnin = { 1, 0.82, 0.1 }, objective = { 0.95, 0.35, 0.3 },
+	available = { 1, 0.82, 0.1 }, turnin = { 1, 0.82, 0.1 }, objective = { 0.95, 0.35, 0.3 }, object = { 0.75, 0.55, 1 },
 	profession = { 0.2, 0.85, 0.75 }, repeatable = { 0.35, 0.65, 1 }, low = { 0.6, 0.6, 0.6 },
 }
 local PROFESSIONS = { Alchemy = true, Blacksmithing = true, Cooking = true, Enchanting = true, Engineering = true, ["First Aid"] = true,
@@ -60,6 +60,12 @@ function Pins.Collect(mapID)
 						for i, d in ipairs(item.d or {}) do
 							if i > 2 then break end -- the two best droppers
 							camp(d[1], ("%s (%s)"):format(item.n or "item", d[2] and (math.floor(d[2] * 1000 + 0.5) / 10 .. "%") or "drops"))
+						end
+						-- chests, books, crates, plants the item is picked up from
+						for _, o in ipairs(item.o or {}) do
+							if o.m == mapID then
+								out[#out + 1] = { kind = "objective", x = o.x / 100, y = o.y / 100, questID = id, label = ("%s (%s)"):format(item.n or "item", o.n or "object"), color = Pins.colors.object or Pins.colors.objective }
+							end
 						end
 					end
 				end

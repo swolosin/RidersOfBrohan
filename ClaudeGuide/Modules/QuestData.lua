@@ -120,3 +120,41 @@ function QD.Find(query)
 	ns.Guide:SetManual({ mapID = best.c[1], x = best.c[2] / 100, y = best.c[3] / 100, title = best.n })
 	return hits
 end
+
+-- /cg recipes <profession>: what to craft next to level it, with reagents and where to learn it.
+local PROFS = { "Alchemy", "Blacksmithing", "Cooking", "Enchanting", "Engineering", "Leatherworking", "Tailoring", "First Aid", "Mining", "Poisons" }
+
+function QD.ProfessionName(text)
+	text = tostring(text or ""):lower()
+	for _, p in ipairs(PROFS) do
+		if p:lower() == text or p:lower():find(text, 1, true) == 1 then return p end
+	end
+end
+
+function QD.Recipes(text)
+	if not QD.Ready() or not QD.db.DB.LevelingRecipes then ns.Print("Needs the ClaudeGuide data addon (ClaudeGuideDB).") return end
+	local prof = QD.ProfessionName(text)
+	if not prof then
+		-- no argument: every crafting profession you have
+		local any
+		for _, p in ipairs(PROFS) do
+			if ns.State.Skill(p) and p ~= "Mining" then any = true QD.Recipes(p) end
+		end
+		if not any then ns.Print("Usage: /cg recipes alchemy (or any crafting profession)") end
+		return
+	end
+	local skill, maxSkill = ns.State.Skill(prof)
+	local DB = QD.db.DB
+	local list = DB.LevelingRecipes(prof, skill or 1, nil, 4)
+	ns.Print(("%s %s: craft these to level up"):format(prof, skill and (skill .. "/" .. (maxSkill or "?")) or "(not learned)"))
+	if #list == 0 then ns.Print("  Nothing orange or yellow at this skill - check the trainer for new ranks.") return end
+	for _, r in ipairs(list) do
+		local mats = {}
+		for _, re in ipairs(r.rec.re or {}) do mats[#mats + 1] = ("%dx %s"):format(re[2], DB.ItemName(re[1]) or ("item " .. re[1])) end
+		local col = r.color == "orange" and "|cffff8040" or "|cffffff00"
+		ns.Print(("  %s%s|r - %s (%s)"):format(col, r.rec.n, table.concat(mats, ", "), DB.RecipeSource(r.rec)))
+	end
+	if skill and maxSkill and skill >= maxSkill - 5 and maxSkill < 300 then
+		ns.Print("  You're near your cap - train the next rank (/cg find " .. prof:lower() .. " trainer).")
+	end
+end

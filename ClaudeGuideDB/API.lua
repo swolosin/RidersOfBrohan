@@ -88,3 +88,50 @@ function DB.FindService(query, faction, mapID, x, y)
 	table.sort(out, function(a, b) if a.dist ~= b.dist then return a.dist < b.dist end return a.id < b.id end)
 	return out
 end
+
+-- Profession recipes. Skill colours: s = { orange-from, yellow-from, green-from, gray-from }.
+function DB.RecipeColor(rec, skill)
+	local s = rec.s or {}
+	if skill < (s[1] or 0) then return "unavailable" end
+	if s[4] and s[4] > 0 and skill >= s[4] then return "gray" end
+	if s[3] and s[3] > 0 and skill >= s[3] then return "green" end
+	if s[2] and s[2] > 0 and skill >= s[2] then return "yellow" end
+	return "orange"
+end
+
+-- Recipes worth making at this skill to level up: orange first, then yellow, lowest requirement first.
+-- known (optional) = set of spell IDs the player already has; unknown recipes are included and
+-- flagged, so the guide can say where to learn them.
+function DB.LevelingRecipes(prof, skill, known, n)
+	local out = {}
+	for id, rec in pairs(ns.recipes and ns.recipes[prof] or {}) do
+		local col = DB.RecipeColor(rec, skill)
+		if col == "orange" or col == "yellow" then
+			out[#out + 1] = { id = id, rec = rec, color = col, known = known and known[id] or false }
+		end
+	end
+	table.sort(out, function(a, b)
+		if a.color ~= b.color then return a.color == "orange" end
+		if a.known ~= b.known then return a.known end
+		if (a.rec.s[1] or 0) ~= (b.rec.s[1] or 0) then return (a.rec.s[1] or 0) > (b.rec.s[1] or 0) end
+		return a.id < b.id
+	end)
+	local res = {}
+	for i = 1, math.min(n or 5, #out) do res[i] = out[i] end
+	return res
+end
+
+function DB.ItemName(id) return (ns.itemNames and ns.itemNames[id]) or (ns.items and ns.items[id] and ns.items[id].n) end
+
+-- "how do I learn it" in plain words
+function DB.RecipeSource(rec)
+	if rec.ri then
+		local v = rec.rv and rec.rv[1] and ns.npcs and ns.npcs[rec.rv[1]]
+		local vs = rec.rv and rec.rv[1] and ns.services and ns.services[rec.rv[1]]
+		local who = (v and v.n) or (vs and vs.n)
+		if who then return ("recipe from %s"):format(who) end
+		return ("recipe item (%s)"):format(rec.rs or "found in the world")
+	end
+	if rec.src and rec.src:find("trainer") then return "trainer" end
+	return rec.src or "unknown"
+end

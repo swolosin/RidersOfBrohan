@@ -2,7 +2,7 @@
 local _, ns = ...
 local t = {}
 ns.items = t
-t[159]={d={{3577,1},{3662,1},{38,0.064}}}
+t[159]={n="Refreshing Spring Water",d={{3577,1},{3662,1},{38,0.064}},o={{n="Refreshing Spring Water",m=1429,x=65,y=56.2},{n="Refreshing Spring Water",m=1426,x=26,y=51.1},{n="Refreshing Spring Water",m=1426,x=39.2,y=46.6},{n="Refreshing Spring Water",m=1426,x=72.1,y=49.8},{n="Refreshing Spring Water",m=1426,x=79.3,y=58.6},{n="Refreshing Spring Water",m=1411,x=49,y=48.6},{n="Refreshing Spring Water",m=1411,x=40.8,y=30.5},{n="Refreshing Spring Water",m=1411,x=63.2,y=56.8},{n="Refreshing Spring Water",m=1454,x=75.9,y=85.3},{n="Refreshing Spring Water",m=1411,x=53.2,y=26.9},{n="Refreshing Spring Water",m=1411,x=67.1,y=86.7},{n="Refreshing Spring Water",m=1412,x=54.4,y=25.5}}}
 t[182]={n="Garrick's Head",d={{103,1}}}
 t[723]={n="Goretusk Liver",d={{547,0.37},{157,0.33},{454,0.324}}}
 t[725]={n="Gnoll Paw",d={{98,0.8},{123,0.8},{452,0.8}}}
@@ -21,7 +21,7 @@ t[745]={n="Marshal McBride's Documents"}
 t[748]={n="Stormwind Armor Marker"}
 t[750]={n="Tough Wolf Meat",d={{705,0.8},{299,0.8},{69,0.8}}}
 t[752]={n="Red Burlap Bandana",d={{38,0.8}}}
-t[765]={n="Silverleaf",d={{501,0.032},{2022,0.026},{3782,0.026}}}
+t[765]={n="Silverleaf",d={{501,0.032},{2022,0.026},{3782,0.026}},o={{n="Silverleaf",m=1429,x=65,y=56.2},{n="Silverleaf",m=1426,x=26,y=51.1},{n="Silverleaf",m=1426,x=39.2,y=46.6},{n="Silverleaf",m=1426,x=72.1,y=49.8},{n="Silverleaf",m=1426,x=79.3,y=58.6},{n="Silverleaf",m=1411,x=49,y=48.6},{n="Silverleaf",m=1411,x=40.8,y=30.5},{n="Silverleaf",m=1411,x=63.2,y=56.8},{n="Silverleaf",m=1454,x=75.9,y=85.3},{n="Silverleaf",m=1411,x=53.2,y=26.9},{n="Silverleaf",m=1411,x=67.1,y=86.7},{n="Silverleaf",m=1412,x=54.4,y=25.5}}}
 t[769]={n="Chunk of Boar Meat",d={{3099,0.978},{3100,0.824},{524,0.777}}}
 t[772]={n="Large Candle",d={{40,0.66},{475,0.66},{476,0.66}}}
 t[773]={n="Gold Dust",d={{40,0.5},{475,0.5},{476,0.5}}}
@@ -36,7 +36,7 @@ t[910]={n="An Undelivered Letter"}
 t[915]={n="Red Silk Bandana",d={{824,0.8},{1727,0.8},{1725,0.8}}}
 t[916]={n="A Torn Journal Page"}
 t[921]={n="A Faded Journal Page"}
-t[929]={n="Healing Potion",d={{15814,0.45},{15807,0.4},{15806,0.4}}}
+t[929]={n="Healing Potion",d={{15814,0.45},{15807,0.4},{15806,0.4}},o={{n="Healing Potion",m=1417,x=60.1,y=55.9},{n="Healing Potion",m=1417,x=62.7,y=56.4},{n="Healing Potion",m=1417,x=60.2,y=58.7},{n="Healing Potion",m=1417,x=61.5,y=55.5},{n="Healing Potion",m=1417,x=57.4,y=39.7},{n="Healing Potion",m=1417,x=56.4,y=36.4},{n="Healing Potion",m=1417,x=54,y=38.1},{n="Healing Potion",m=1436,x=29.1,y=45.8},{n="Healing Potion",m=1436,x=31.1,y=44.2},{n="Healing Potion",m=1436,x=48.2,y=47.1},{n="Healing Potion",m=1432,x=34.7,y=91},{n="Healing Potion",m=1432,x=27.8,y=83.3}}}
 t[938]={n="Muddy Journal Pages"}
 t[939]={n="A Bloodstained Journal Page"}
 t[957]={n="William's Shipment"}
@@ -52,8 +52,8 @@ t[1081]={n="Crisp Spider Meat",d={{2563,0.506},{2349,0.454},{3819,0.384}}}
 t[1083]={n="Glyph of Azora"}
 t[1129]={n="Ghoul Fang",d={{604,0.8},{570,0.8},{1270,0.8}}}
 t[1130]={n="Vial of Spider Venom",d={{930,0.8},{539,0.8},{217,0.8}}}
-t[1179]={d={{7287,0.6},{7067,0.34},{4096,0.111}}}
-t[1206]={d={{9676,0.25},{8179,0.111},{3816,0.019}}}
+t[1179]={n="Ice Cold Milk",d={{7287,0.6},{7067,0.34},{4096,0.111}},o={{n="Ice Cold Milk",m=1436,x=29.1,y=45.8},{n="Ice Cold Milk",m=1436,x=31.1,y=44.2},{n="Ice Cold Milk",m=1436,x=48.2,y=47.1},{n="Ice Cold Milk",m=1432,x=34.7,y=91},{n="Ice Cold Milk",m=1432,x=27.8,y=83.3},{n="Ice Cold Milk",m=1432,x=34.9,y=82.6},{n="Ice Cold Milk",m=1432,x=26.5,y=44.3},{n="Ice Cold Milk",m=1432,x=36.2,y=23.5},{n="Ice Cold Milk",m=1413,x=57.1,y=41.2},{n="Ice Cold Milk",m=1413,x=52.5,y=11.6},{n="Ice Cold Milk",m=1413,x=46.1,y=37.8},{n="Ice Cold Milk",m=1413,x=56.9,y=43.5}}}
+t[1206]={n="Moss Agate",d={{9676,0.25},{8179,0.111},{3816,0.019}},o={{n="Moss Agate",m=1424,x=28.2,y=57},{n="Moss Agate",m=1424,x=27,y=57.9},{n="Moss Agate",m=1424,x=30.4,y=53},{n="Moss Agate",m=1424,x=31.8,y=51.6},{n="Moss Agate",m=1424,x=32,y=53.3},{n="Moss Agate",m=1424,x=30.8,y=58},{n="Moss Agate",m=1424,x=28.1,y=51.1},{n="Moss Agate",m=1413,x=47.2,y=85.4},{n="Moss Agate",m=1413,x=47.5,y=84.2},{n="Moss Agate",m=1413,x=48.6,y=85.2},{n="Moss Agate",m=1413,x=46.8,y=84.5},{n="Moss Agate",m=1413,x=48.7,y=88}}}
 t[1208]={n="Maybell's Love Letter"}
 t[1221]={n="",d={{441,0.8},{14272,0.8}}}
 t[1251]={n="Linen Bandage"}
@@ -86,13 +86,13 @@ t[1518]={n="Ghost Hair Comb"}
 t[1519]={n="Bloodscalp Ear",d={{701,0.8},{588,0.8},{595,0.8}}}
 t[1524]={n="Skullsplitter Tusk",d={{667,0.21},{696,0.21},{780,0.21}}}
 t[1528]={n="Handful of Oats"}
-t[1529]={d={{9377,0.015},{11578,0.008},{3715,0.006}}}
+t[1529]={n="Jade",d={{9377,0.015},{11578,0.008},{3715,0.006}},o={{n="Jade",m=1424,x=28.2,y=57},{n="Jade",m=1424,x=27,y=57.9},{n="Jade",m=1424,x=30.4,y=53},{n="Jade",m=1424,x=31.8,y=51.6},{n="Jade",m=1424,x=32,y=53.3},{n="Jade",m=1424,x=30.8,y=58},{n="Jade",m=1424,x=28.1,y=51.1},{n="Jade",m=1413,x=47.2,y=85.4},{n="Jade",m=1413,x=47.5,y=84.2},{n="Jade",m=1413,x=48.6,y=85.2},{n="Jade",m=1413,x=46.8,y=84.5},{n="Jade",m=1413,x=48.7,y=88}}}
 t[1532]={d={{671,0.8}}}
 t[1596]={n="Ghost Hair Thread"}
 t[1598]={n="Rot Blossom",d={{202,0.8},{531,0.8}}}
 t[1637]={n="Letter to Ello"}
 t[1656]={n="Translated Letter"}
-t[1708]={d={{381,1},{3577,1},{4095,0.244}}}
+t[1708]={n="Sweet Nectar",d={{381,1},{3577,1},{4095,0.244}},o={{n="Sweet Nectar",m=1417,x=60.1,y=55.9},{n="Sweet Nectar",m=1417,x=62.7,y=56.4},{n="Sweet Nectar",m=1417,x=60.2,y=58.7},{n="Sweet Nectar",m=1417,x=61.5,y=55.5},{n="Sweet Nectar",m=1417,x=57.4,y=39.7},{n="Sweet Nectar",m=1417,x=56.4,y=36.4},{n="Sweet Nectar",m=1417,x=54,y=38.1},{n="Sweet Nectar",m=1417,x=22.6,y=63.6},{n="Sweet Nectar",m=1417,x=22.9,y=57.4},{n="Sweet Nectar",m=1417,x=21.6,y=61.2},{n="Sweet Nectar",m=1417,x=24.6,y=58.8},{n="Sweet Nectar",m=1418,x=43.8,y=29.7}}}
 t[1875]={n="Thistlenettle's Badge",d={{626,1}}}
 t[1894]={n="Miners' Union Card",d={{623,1},{624,1},{625,1}}}
 t[1922]={n="Supplies for Sven"}
@@ -125,15 +125,15 @@ t[2309]={n="Embossed Leather Boots"}
 t[2310]={n="Embossed Leather Cloak"}
 t[2314]={n="Toughened Leather Armor"}
 t[2317]={n="Dark Leather Tunic"}
-t[2318]={d={{3245,0.864},{3256,0.771},{3242,0.643}},o={{name="Battered Chest",object=2844},{name="Tattered Chest",object=2845},{name="Tattered Chest",object=2846}}}
-t[2319]={d={{1018,1},{2408,0.833},{3809,0.75}},o={{name="Tattered Chest",object=2847},{at={1413,41.6,78.7},at_zone="The Barrens",name="Solid Chest",object=2850},{at={1437,46.6,46.6},at_zone="Wetlands",name="Solid Chest",object=2852}}}
+t[2318]={n="Light Leather",d={{3245,0.864},{3256,0.771},{3242,0.643}},o={{n="Light Leather",m=1429,x=65,y=56.2},{n="Light Leather",m=1426,x=26,y=51.1},{n="Light Leather",m=1426,x=39.2,y=46.6},{n="Light Leather",m=1426,x=72.1,y=49.8},{n="Light Leather",m=1426,x=79.3,y=58.6},{n="Light Leather",m=1411,x=49,y=48.6},{n="Light Leather",m=1411,x=40.8,y=30.5},{n="Light Leather",m=1411,x=63.2,y=56.8},{n="Light Leather",m=1454,x=75.9,y=85.3},{n="Light Leather",m=1411,x=53.2,y=26.9},{n="Light Leather",m=1411,x=67.1,y=86.7},{n="Light Leather",m=1412,x=54.4,y=25.5}}}
+t[2319]={n="Medium Leather",d={{1018,1},{2408,0.833},{3809,0.75}},o={{n="Solid Chest",m=1413,x=41.6,y=78.7},{n="Solid Chest",m=1437,x=46.6,y=46.6},{n="Medium Leather",m=1417,x=60.1,y=55.9},{n="Medium Leather",m=1417,x=62.7,y=56.4},{n="Medium Leather",m=1417,x=60.2,y=58.7},{n="Medium Leather",m=1417,x=61.5,y=55.5},{n="Medium Leather",m=1417,x=57.4,y=39.7},{n="Medium Leather",m=1417,x=56.4,y=36.4},{n="Medium Leather",m=1417,x=54,y=38.1},{n="Medium Leather",m=1436,x=29.1,y=45.8},{n="Medium Leather",m=1436,x=31.1,y=44.2},{n="Medium Leather",m=1436,x=48.2,y=47.1}}}
 t[2320]={n="Coarse Thread"}
 t[2378]={n="Skeleton Finger",d={{202,0.8},{785,0.8},{1110,0.8}}}
 t[2382]={n="The Embalmer's Heart",d={{314,1}}}
-t[2447]={n="Peacebloom",d={{501,0.034},{3782,0.028},{3784,0.023}},o={{at={1426,48,62.6},at_zone="Dun Morogh",name="Peacebloom",object=1618},{name="Battered Chest",object=2844},{name="Tattered Chest",object=2845}}}
-t[2449]={n="Earthroot",d={{501,0.033},{3783,0.027},{3782,0.026}}}
+t[2447]={n="Peacebloom",d={{501,0.034},{3782,0.028},{3784,0.023}},o={{n="Peacebloom",m=1426,x=48,y=62.6},{n="Peacebloom",m=1429,x=65,y=56.2},{n="Peacebloom",m=1426,x=26,y=51.1},{n="Peacebloom",m=1426,x=39.2,y=46.6},{n="Peacebloom",m=1426,x=72.1,y=49.8},{n="Peacebloom",m=1426,x=79.3,y=58.6},{n="Peacebloom",m=1411,x=49,y=48.6},{n="Peacebloom",m=1411,x=40.8,y=30.5},{n="Peacebloom",m=1411,x=63.2,y=56.8},{n="Peacebloom",m=1454,x=75.9,y=85.3},{n="Peacebloom",m=1411,x=53.2,y=26.9},{n="Peacebloom",m=1411,x=67.1,y=86.7}}}
+t[2449]={n="Earthroot",d={{501,0.033},{3783,0.027},{3782,0.026}},o={{n="Earthroot",m=1429,x=65,y=56.2},{n="Earthroot",m=1426,x=26,y=51.1},{n="Earthroot",m=1426,x=39.2,y=46.6},{n="Earthroot",m=1426,x=72.1,y=49.8},{n="Earthroot",m=1426,x=79.3,y=58.6},{n="Earthroot",m=1411,x=49,y=48.6},{n="Earthroot",m=1411,x=40.8,y=30.5},{n="Earthroot",m=1411,x=63.2,y=56.8},{n="Earthroot",m=1454,x=75.9,y=85.3},{n="Earthroot",m=1411,x=53.2,y=26.9},{n="Earthroot",m=1411,x=67.1,y=86.7},{n="Earthroot",m=1412,x=54.4,y=25.5}}}
 t[2454]={n="Elixir of Minor Strength"}
-t[2455]={d={{15812,0.8},{15813,0.8},{15810,0.7}}}
+t[2455]={n="Minor Mana Potion",d={{15812,0.8},{15813,0.8},{15810,0.7}},o={{n="Minor Mana Potion",m=1436,x=29.1,y=45.8},{n="Minor Mana Potion",m=1436,x=31.1,y=44.2},{n="Minor Mana Potion",m=1436,x=48.2,y=47.1},{n="Minor Mana Potion",m=1432,x=34.7,y=91},{n="Minor Mana Potion",m=1432,x=27.8,y=83.3},{n="Minor Mana Potion",m=1432,x=34.9,y=82.6},{n="Minor Mana Potion",m=1432,x=26.5,y=44.3},{n="Minor Mana Potion",m=1432,x=36.2,y=23.5},{n="Minor Mana Potion",m=1413,x=57.1,y=41.2},{n="Minor Mana Potion",m=1413,x=52.5,y=11.6},{n="Minor Mana Potion",m=1413,x=46.1,y=37.8},{n="Minor Mana Potion",m=1413,x=56.9,y=43.5}}}
 t[2458]={n="Elixir of Minor Fortitude"}
 t[2466]={n="Skullsplitter Fetish",d={{780,0.8},{670,0.8}}}
 t[2476]={d={{690,1}}}
@@ -142,8 +142,8 @@ t[2548]={n="Barrel of Barleybrew Scalder"}
 t[2560]={n="Jitters' Completed Journal"}
 t[2561]={d={{1210,1}}}
 t[2563]={n="Strange Smelling Powder"}
-t[2589]={d={{590,0.386},{589,0.383},{2978,0.293}},o={{at={1416,10.7,77.5},at_zone="Alterac Mountains",name="Hidden Strongbox",object=2039},{name="Battered Chest",object=2844},{name="Tattered Chest",object=2845}}}
-t[2592]={d={{3999,0.246},{2261,0.244},{3989,0.199}}}
+t[2589]={n="Linen Cloth",d={{590,0.386},{589,0.383},{2978,0.293}},o={{n="Hidden Strongbox",m=1416,x=10.7,y=77.5},{n="Linen Cloth",m=1429,x=65,y=56.2},{n="Linen Cloth",m=1426,x=26,y=51.1},{n="Linen Cloth",m=1426,x=39.2,y=46.6},{n="Linen Cloth",m=1426,x=72.1,y=49.8},{n="Linen Cloth",m=1426,x=79.3,y=58.6},{n="Linen Cloth",m=1411,x=49,y=48.6},{n="Linen Cloth",m=1411,x=40.8,y=30.5},{n="Linen Cloth",m=1411,x=63.2,y=56.8},{n="Linen Cloth",m=1454,x=75.9,y=85.3},{n="Linen Cloth",m=1411,x=53.2,y=26.9},{n="Linen Cloth",m=1411,x=67.1,y=86.7}}}
+t[2592]={n="Wool Cloth",d={{3999,0.246},{2261,0.244},{3989,0.199}},o={{n="Wool Cloth",m=1417,x=60.1,y=55.9},{n="Wool Cloth",m=1417,x=62.7,y=56.4},{n="Wool Cloth",m=1417,x=60.2,y=58.7},{n="Wool Cloth",m=1417,x=61.5,y=55.5},{n="Wool Cloth",m=1417,x=57.4,y=39.7},{n="Wool Cloth",m=1417,x=56.4,y=36.4},{n="Wool Cloth",m=1417,x=54,y=38.1},{n="Wool Cloth",m=1436,x=29.1,y=45.8},{n="Wool Cloth",m=1436,x=31.1,y=44.2},{n="Wool Cloth",m=1436,x=48.2,y=47.1},{n="Wool Cloth",m=1432,x=34.7,y=91},{n="Wool Cloth",m=1432,x=27.8,y=83.3}}}
 t[2594]={n="Flagon of Dwarven Honeymead",d={{5848,0.75}}}
 t[2604]={n="Red Dye"}
 t[2606]={n="",d={{1195,0.1},{1184,0.1},{1185,0.1}}}
@@ -217,7 +217,7 @@ t[2834]={d={{1941,0.4},{1675,0.4},{1674,0.4}}}
 t[2837]={n="Thurman's Letter"}
 t[2840]={n="Copper Bar"}
 t[2841]={d={{2673,0.7}}}
-t[2842]={n="Silver Bar"}
+t[2842]={n="Silver Bar",o={{n="Silver Bar",m=1429,x=65,y=56.2},{n="Silver Bar",m=1426,x=26,y=51.1},{n="Silver Bar",m=1426,x=39.2,y=46.6},{n="Silver Bar",m=1426,x=72.1,y=49.8},{n="Silver Bar",m=1426,x=79.3,y=58.6},{n="Silver Bar",m=1411,x=49,y=48.6},{n="Silver Bar",m=1411,x=40.8,y=30.5},{n="Silver Bar",m=1411,x=63.2,y=56.8},{n="Silver Bar",m=1454,x=75.9,y=85.3},{n="Silver Bar",m=1411,x=53.2,y=26.9},{n="Silver Bar",m=1411,x=67.1,y=86.7},{n="Silver Bar",m=1412,x=54.4,y=25.5}}}
 t[2843]={n="Dirty Knucklebones",d={{2252,0.5},{2253,0.5},{2287,0.5}}}
 t[2845]={n="Copper Axe"}
 t[2846]={n="Tirisfal Pumpkin"}
@@ -243,7 +243,7 @@ t[2926]={n="Head of Bazil Thredd",d={{1716,1}}}
 t[2939]={n="",d={{1693,0.1},{2476,0.1}}}
 t[2944]={n="Cursed Eye of Paleth"}
 t[2956]={n="Report on the Defias Brotherhood"}
-t[2997]={n="Bolt of Woolen Cloth"}
+t[2997]={n="Bolt of Woolen Cloth",o={{n="Bolt of Woolen Cloth",m=1417,x=60.1,y=55.9},{n="Bolt of Woolen Cloth",m=1417,x=62.7,y=56.4},{n="Bolt of Woolen Cloth",m=1417,x=60.2,y=58.7},{n="Bolt of Woolen Cloth",m=1417,x=61.5,y=55.5},{n="Bolt of Woolen Cloth",m=1417,x=57.4,y=39.7},{n="Bolt of Woolen Cloth",m=1417,x=56.4,y=36.4},{n="Bolt of Woolen Cloth",m=1417,x=54,y=38.1},{n="Bolt of Woolen Cloth",m=1436,x=29.1,y=45.8},{n="Bolt of Woolen Cloth",m=1436,x=31.1,y=44.2},{n="Bolt of Woolen Cloth",m=1436,x=48.2,y=47.1},{n="Bolt of Woolen Cloth",m=1432,x=34.7,y=91},{n="Bolt of Woolen Cloth",m=1432,x=27.8,y=83.3}}}
 t[2998]={n="A Simple Compass"}
 t[2999]={n="Steelgrill's Tools"}
 t[3014]={n="Battleworn Axe",d={{485,0.5},{4065,0.5},{440,0.5}}}
@@ -293,18 +293,18 @@ t[3317]={d={{1939,0.02},{1940,0.02},{1943,0.02}}}
 t[3318]={n="Alaric's Remains"}
 t[3337]={n="Dragonmaw War Banner",d={{1034,0.8},{1057,0.8},{1035,0.8}}}
 t[3339]={d={{2091,1}}}
-t[3340]={n="",d={{4040,0.003},{1111,0.002}}}
+t[3340]={n="Incendicite Ore",d={{4040,0.003},{1111,0.002}}}
 t[3347]={n="Bundle of Crocolisk Skins"}
 t[3348]={n="Giant Crocolisk Skin",d={{2089,0.8}}}
 t[3349]={n="Sida's Bag",d={{1032,0.15},{1033,0.15},{1031,0.15}}}
 t[3353]={n="Rune-inscribed Pendant"}
 t[3354]={d={{1912,0.8},{1914,0.8},{1915,0.8}}}
-t[3356]={n="Kingsblood",d={{940,0.037},{3782,0.028},{3784,0.023}},o={{at={1437,51.5,29.1},at_zone="Wetlands",name="Kingsblood",object=1624},{name="Tattered Chest",object=2847},{at={1413,41.6,78.7},at_zone="The Barrens",name="Solid Chest",object=2850}}}
-t[3357]={n="Liferoot",d={{940,0.079},{3784,0.021},{6512,0.014}}}
+t[3356]={n="Kingsblood",d={{940,0.037},{3782,0.028},{3784,0.023}},o={{n="Kingsblood",m=1437,x=51.5,y=29.1},{n="Solid Chest",m=1413,x=41.6,y=78.7},{n="Kingsblood",m=1417,x=60.1,y=55.9},{n="Kingsblood",m=1417,x=62.7,y=56.4},{n="Kingsblood",m=1417,x=60.2,y=58.7},{n="Kingsblood",m=1417,x=61.5,y=55.5},{n="Kingsblood",m=1417,x=57.4,y=39.7},{n="Kingsblood",m=1417,x=56.4,y=36.4},{n="Kingsblood",m=1417,x=54,y=38.1},{n="Kingsblood",m=1436,x=29.1,y=45.8},{n="Kingsblood",m=1436,x=31.1,y=44.2},{n="Kingsblood",m=1436,x=48.2,y=47.1}}}
+t[3357]={n="Liferoot",d={{940,0.079},{3784,0.021},{6512,0.014}},o={{n="Liferoot",m=1417,x=60.1,y=55.9},{n="Liferoot",m=1417,x=62.7,y=56.4},{n="Liferoot",m=1417,x=60.2,y=58.7},{n="Liferoot",m=1417,x=61.5,y=55.5},{n="Liferoot",m=1417,x=57.4,y=39.7},{n="Liferoot",m=1417,x=56.4,y=36.4},{n="Liferoot",m=1417,x=54,y=38.1},{n="Liferoot",m=1417,x=22.6,y=63.6},{n="Liferoot",m=1417,x=22.9,y=57.4},{n="Liferoot",m=1417,x=21.6,y=61.2},{n="Liferoot",m=1417,x=24.6,y=58.8},{n="Liferoot",m=1440,x=60,y=79.3}}}
 t[3371]={n="Empty Vial"}
 t[3372]={n="Leaded Vial"}
 t[3383]={n="Elixir of Wisdom"}
-t[3385]={d={{15814,0.6},{15807,0.4},{15806,0.4}}}
+t[3385]={n="Lesser Mana Potion",d={{15814,0.6},{15807,0.4},{15806,0.4}},o={{n="Lesser Mana Potion",m=1417,x=60.1,y=55.9},{n="Lesser Mana Potion",m=1417,x=62.7,y=56.4},{n="Lesser Mana Potion",m=1417,x=60.2,y=58.7},{n="Lesser Mana Potion",m=1417,x=61.5,y=55.5},{n="Lesser Mana Potion",m=1417,x=57.4,y=39.7},{n="Lesser Mana Potion",m=1417,x=56.4,y=36.4},{n="Lesser Mana Potion",m=1417,x=54,y=38.1},{n="Lesser Mana Potion",m=1436,x=29.1,y=45.8},{n="Lesser Mana Potion",m=1436,x=31.1,y=44.2},{n="Lesser Mana Potion",m=1436,x=48.2,y=47.1},{n="Lesser Mana Potion",m=1432,x=34.7,y=91},{n="Lesser Mana Potion",m=1432,x=27.8,y=83.3}}}
 t[3387]={n="Limited Invulnerability Potion"}
 t[3388]={n="Lesser Troll's Blood Elixir"}
 t[3390]={n="Elixir of Lesser Agility"}
@@ -358,7 +358,7 @@ t[3554]={d={{2257,1}}}
 t[3564]={n="Shipment of Iron"}
 t[3575]={n="Iron Bar"}
 t[3576]={n="Tin Bar"}
-t[3577]={n="Gold Bar"}
+t[3577]={n="Gold Bar",o={{n="Gold Bar",m=1417,x=60.1,y=55.9},{n="Gold Bar",m=1417,x=62.7,y=56.4},{n="Gold Bar",m=1417,x=60.2,y=58.7},{n="Gold Bar",m=1417,x=61.5,y=55.5},{n="Gold Bar",m=1417,x=57.4,y=39.7},{n="Gold Bar",m=1417,x=56.4,y=36.4},{n="Gold Bar",m=1417,x=54,y=38.1},{n="Gold Bar",m=1417,x=22.6,y=63.6},{n="Gold Bar",m=1417,x=22.9,y=57.4},{n="Gold Bar",m=1417,x=21.6,y=61.2},{n="Gold Bar",m=1417,x=24.6,y=58.8},{n="Gold Bar",m=1413,x=61.2,y=55.7}}}
 t[3601]={d={{2241,0.33},{2240,0.33}}}
 t[3613]={d={{2332,1}}}
 t[3614]={n="",d={{518,1}}}
@@ -402,7 +402,7 @@ t[3693]={d={{2344,0.08},{2345,0.08},{2346,0.08}}}
 t[3701]={n="Darthalia's Sealed Commendation"}
 t[3703]={d={{2440,0.994}}}
 t[3704]={d={{2431,1}}}
-t[3706]={n="Ensorcelled Parchment"}
+t[3706]={n="Ensorcelled Parchment",o={{n="Ensorcelled Parchment",m=1416,x=39.2,y=14.7}}}
 t[3708]={d={{2248,0.06},{2251,0.06},{2249,0.06}}}
 t[3710]={n="Rod of Helcular"}
 t[3712]={n="Turtle Meat",d={{2505,0.408},{5431,0.391},{6352,0.391}}}
@@ -414,12 +414,12 @@ t[3717]={n="Sack of Murloc Heads"}
 t[3718]={n="Foreboding Plans"}
 t[3720]={n="Yeti Fur",d={{2248,0.3},{2251,0.3},{2249,0.3}}}
 t[3721]={n="Farren's Report"}
-t[3820]={n="Stranglekelp",d={{6512,0.012},{6511,0.012},{6510,0.012}},o={{at={1440,8.5,13.7},at_zone="Ashenvale",name="Stranglekelp",object=2045}}}
-t[3821]={n="Goldthorn",d={{6510,0.013},{6511,0.012},{6512,0.012}}}
+t[3820]={n="Stranglekelp",d={{6512,0.012},{6511,0.012},{6510,0.012}},o={{n="Stranglekelp",m=1440,x=8.5,y=13.7},{n="Stranglekelp",m=1424,x=56.2,y=65.6},{n="Stranglekelp",m=1448,x=14.8,y=3.9},{n="Stranglekelp",m=1424,x=46.2,y=65.9},{n="Stranglekelp",m=1443,x=33.1,y=36.8},{n="Stranglekelp",m=1448,x=12.1,y=23.7},{n="Stranglekelp",m=1434,x=29.4,y=87.3},{n="Stranglekelp",m=1440,x=47.8,y=71},{n="Stranglekelp",m=1434,x=24.2,y=67.1},{n="Stranglekelp",m=1424,x=33.2,y=72.2},{n="Stranglekelp",m=1440,x=71.7,y=55.3},{n="Stranglekelp",m=1440,x=32.8,y=68.8}}}
+t[3821]={n="Goldthorn",d={{6510,0.013},{6511,0.012},{6512,0.012}},o={{n="Goldthorn",m=1417,x=78.9,y=35.1},{n="Goldthorn",m=1417,x=73.6,y=48.9},{n="Goldthorn",m=1416,x=45.2,y=44.1},{n="Goldthorn",m=1416,x=42.7,y=22.6},{n="Goldthorn",m=1418,x=30.1,y=44.5},{n="Goldthorn",m=1416,x=45.8,y=56.2},{n="Goldthorn",m=1417,x=26.8,y=36.3},{n="Goldthorn",m=1435,x=65.5,y=12.7},{n="Goldthorn",m=1435,x=63.7,y=71.5},{n="Goldthorn",m=1416,x=27.1,y=58.1},{n="Goldthorn",m=1417,x=19.3,y=56.2},{n="Goldthorn",m=1425,x=54.6,y=55.2}}}
 t[3823]={n="Lesser Invisibility Potion"}
 t[3824]={n="Shadow Oil"}
 t[3825]={n="Elixir of Lesser Fortitude"}
-t[3827]={d={{15815,0.622},{15748,0.25},{15751,0.25}}}
+t[3827]={n="Mana Potion",d={{15815,0.622},{15748,0.25},{15751,0.25}},o={{n="Mana Potion",m=1417,x=60.1,y=55.9},{n="Mana Potion",m=1417,x=62.7,y=56.4},{n="Mana Potion",m=1417,x=60.2,y=58.7},{n="Mana Potion",m=1417,x=61.5,y=55.5},{n="Mana Potion",m=1417,x=57.4,y=39.7},{n="Mana Potion",m=1417,x=56.4,y=36.4},{n="Mana Potion",m=1417,x=54,y=38.1},{n="Mana Potion",m=1417,x=22.6,y=63.6},{n="Mana Potion",m=1417,x=22.9,y=57.4},{n="Mana Potion",m=1417,x=21.6,y=61.2},{n="Mana Potion",m=1417,x=24.6,y=58.8},{n="Mana Potion",m=1428,x=43.3,y=34}}}
 t[3829]={n="Frost Oil"}
 t[3835]={n="Green Iron Bracers"}
 t[3836]={n="Green Iron Helm"}
@@ -435,7 +435,7 @@ t[3857]={d={{3578,1},{5855,0.246},{9878,0.233}}}
 t[3860]={n="Mithril Bar"}
 t[3862]={n="Aged Gorilla Sinew",d={{1557,0.05}}}
 t[3863]={n="Jungle Stalker Feather",d={{687,0.25}}}
-t[3864]={d={{2605,0.071},{12836,0.031},{2598,0.014}}}
+t[3864]={n="Citrine",d={{2605,0.071},{12836,0.031},{2598,0.014}},o={{n="Citrine",m=1417,x=57.4,y=39.7},{n="Citrine",m=1417,x=56.4,y=36.4},{n="Citrine",m=1417,x=54,y=38.1},{n="Citrine",m=1417,x=22.6,y=63.6},{n="Citrine",m=1417,x=22.9,y=57.4},{n="Citrine",m=1417,x=21.6,y=61.2},{n="Citrine",m=1417,x=24.6,y=58.8},{n="Citrine",m=1419,x=54.4,y=5},{n="Citrine",m=1435,x=41.3,y=60.9},{n="Citrine",m=1419,x=57.5,y=13},{n="Citrine",m=1435,x=57.8,y=59.5},{n="Citrine",m=1435,x=62.4,y=65.7}}}
 t[3876]={n="Fang of Bhag'thera",d={{728,1}}}
 t[3877]={n="Talon of Tethis",d={{730,1}}}
 t[3879]={n="Paw of Sin'Dall",d={{729,1}}}
@@ -484,24 +484,24 @@ t[4104]={n="Snapjaw Crocolisk Skin",d={{1152,0.3}}}
 t[4105]={d={{2635,0.8}}}
 t[4106]={n="Tumbled Crystal",d={{1096,0.52}}}
 t[4231]={n="Cured Light Hide"}
-t[4234]={d={{2674,0.75},{2676,0.75}},o={{at={1434,43.9,18.3},at_zone="Stranglethorn Vale",name="Solid Chest",object=2855},{at={1445,63.2,7.2},at_zone="Dustwallow Marsh",name="Solid Chest",object=2857},{at={1427,45.5,38.8},at_zone="Searing Gorge",name="Solid Chest",object=4149}}}
+t[4234]={n="Heavy Leather",d={{2674,0.75},{2676,0.75}},o={{n="Solid Chest",m=1434,x=43.9,y=18.3},{n="Solid Chest",m=1445,x=63.2,y=7.2},{n="Solid Chest",m=1427,x=45.5,y=38.8},{n="Heavy Leather",m=1417,x=60.1,y=55.9},{n="Heavy Leather",m=1417,x=62.7,y=56.4},{n="Heavy Leather",m=1417,x=60.2,y=58.7},{n="Heavy Leather",m=1417,x=61.5,y=55.5},{n="Heavy Leather",m=1417,x=57.4,y=39.7},{n="Heavy Leather",m=1417,x=56.4,y=36.4},{n="Heavy Leather",m=1417,x=54,y=38.1},{n="Heavy Leather",m=1417,x=22.6,y=63.6},{n="Heavy Leather",m=1417,x=22.9,y=57.4}}}
 t[4239]={n="Embossed Leather Gloves"}
 t[4245]={n="Small Silk Pack"}
 t[4252]={n="Dark Leather Shoulders"}
 t[4254]={n="Barbaric Gloves"}
 t[4265]={d={{6908,0.25}}}
 t[4278]={n="Lesser Bloodstone Ore"}
-t[4304]={n="Iron Bar",d={{11373,0.375},{2452,0.016},{2347,0.01}},o={{at={"i",807,-150.2,201.8,-50},name="Large Mithril Bound Chest",object=131978},{name="Large Darkwood Chest",object=131979},{at={1446,75.3,46.1},at_zone="Tanaris",name="Solid Chest",object=153451}}}
-t[4306]={n="Silk Cloth",d={{1434,0.481},{588,0.295},{595,0.293}}}
+t[4304]={n="Thick Leather",d={{11373,0.375},{2452,0.016},{2347,0.01}},o={{n="Solid Chest",m=1446,x=75.3,y=46.1},{n="Thick Leather",m=1446,x=71.6,y=43.9},{n="Thick Leather",m=1446,x=40,y=54.3},{n="Thick Leather",m=1425,x=60.9,y=64.5},{n="Thick Leather",m=1425,x=57.5,y=42.3},{n="Thick Leather",m=1425,x=67.5,y=79.9},{n="Thick Leather",m=1425,x=68.3,y=73.4},{n="Thick Leather",m=1425,x=53.1,y=38.6},{n="Thick Leather",m=1447,x=17.6,y=68.9},{n="Thick Leather",m=1447,x=38.4,y=47.8},{n="Thick Leather",m=1447,x=32.4,y=45.3},{n="Thick Leather",m=1447,x=32,y=51.5}}}
+t[4306]={n="Silk Cloth",d={{1434,0.481},{588,0.295},{595,0.293}},o={{n="Silk Cloth",m=1417,x=60.1,y=55.9},{n="Silk Cloth",m=1417,x=62.7,y=56.4},{n="Silk Cloth",m=1417,x=60.2,y=58.7},{n="Silk Cloth",m=1417,x=61.5,y=55.5},{n="Silk Cloth",m=1417,x=57.4,y=39.7},{n="Silk Cloth",m=1417,x=56.4,y=36.4},{n="Silk Cloth",m=1417,x=54,y=38.1},{n="Silk Cloth",m=1417,x=22.6,y=63.6},{n="Silk Cloth",m=1417,x=22.9,y=57.4},{n="Silk Cloth",m=1417,x=21.6,y=61.2},{n="Silk Cloth",m=1417,x=24.6,y=58.8},{n="Silk Cloth",m=1437,x=46.6,y=46.6}}}
 t[4313]={n="Red Woolen Boots"}
 t[4317]={n="Phoenix Pants"}
 t[4321]={n="Spider Silk Slippers"}
 t[4329]={n="Star Belt"}
-t[4338]={n="Mageweave Cloth",d={{5996,0.357},{5472,0.349},{5474,0.348}},o={{at={1445,63.2,7.2},at_zone="Dustwallow Marsh",name="Solid Chest",object=2857},{at={1427,45.5,38.8},at_zone="Searing Gorge",name="Solid Chest",object=4149},{at={1417,22.6,63.6},at_zone="Arathi Highlands",name="Alliance Chest",object=105581}}}
+t[4338]={n="Mageweave Cloth",d={{5996,0.357},{5472,0.349},{5474,0.348}},o={{n="Solid Chest",m=1445,x=63.2,y=7.2},{n="Solid Chest",m=1427,x=45.5,y=38.8},{n="Alliance Chest",m=1417,x=22.6,y=63.6},{n="Mageweave Cloth",m=1417,x=22.9,y=57.4},{n="Mageweave Cloth",m=1417,x=21.6,y=61.2},{n="Mageweave Cloth",m=1417,x=24.6,y=58.8},{n="Mageweave Cloth",m=1446,x=75.3,y=46.1},{n="Mageweave Cloth",m=1446,x=71.6,y=43.9},{n="Mageweave Cloth",m=1446,x=40,y=54.3},{n="Mageweave Cloth",m=1425,x=60.9,y=64.5},{n="Mageweave Cloth",m=1425,x=57.5,y=42.3},{n="Mageweave Cloth",m=1425,x=67.5,y=79.9}}}
 t[4358]={n="Rough Dynamite"}
-t[4363]={d={{2673,0.5},{573,0.048},{114,0.02}}}
+t[4363]={n="Copper Modulator",d={{2673,0.5},{573,0.048},{114,0.02}},o={{n="Copper Modulator",m=1436,x=26.5,y=72.8},{n="Copper Modulator",m=1436,x=34.4,y=15},{n="Copper Modulator",m=1436,x=25.6,y=49},{n="Copper Modulator",m=1436,x=30.6,y=27.3},{n="Copper Modulator",m=1436,x=44.9,y=71.1},{n="Copper Modulator",m=1436,x=42.5,y=69.2},{n="Copper Modulator",m=1436,x=44,y=67.8},{n="Copper Modulator",m=1436,x=41.3,y=66.4},{n="Copper Modulator",m=1413,x=61.3,y=4.7},{n="Copper Modulator",m=1413,x=61.8,y=4.2},{n="Copper Modulator",m=1413,x=59.9,y=4.1},{n="Copper Modulator",m=1413,x=47.8,y=84.9}}}
 t[4369]={n="Deadly Blunderbuss"}
-t[4371]={n="Bronze Tube",d={{6232,0.029},{6225,0.02},{11684,0.017}}}
+t[4371]={n="Bronze Tube",d={{6232,0.029},{6225,0.02},{11684,0.017}},o={{n="Bronze Tube",m=1436,x=26.5,y=72.8},{n="Bronze Tube",m=1436,x=34.4,y=15},{n="Bronze Tube",m=1436,x=25.6,y=49},{n="Bronze Tube",m=1436,x=30.6,y=27.3},{n="Bronze Tube",m=1436,x=44.9,y=71.1},{n="Bronze Tube",m=1436,x=42.5,y=69.2},{n="Bronze Tube",m=1436,x=44,y=67.8},{n="Bronze Tube",m=1436,x=41.3,y=66.4},{n="Bronze Tube",m=1413,x=61.3,y=4.7},{n="Bronze Tube",m=1413,x=61.8,y=4.2},{n="Bronze Tube",m=1413,x=59.9,y=4.1},{n="Bronze Tube",m=1413,x=47.8,y=84.9}}}
 t[4373]={n="Shadow Goggles"}
 t[4375]={n="Whirring Bronze Gizmo"}
 t[4380]={n="Big Bronze Bomb"}
@@ -514,7 +514,7 @@ t[4393]={n="Craftsman's Monocle"}
 t[4394]={n="Big Iron Bomb"}
 t[4395]={n="Goblin Land Mine"}
 t[4396]={n="Mechanical Dragonling"}
-t[4405]={n="Crude Scope"}
+t[4405]={n="Crude Scope",o={{n="Crude Scope",m=1436,x=26.5,y=72.8},{n="Crude Scope",m=1436,x=34.4,y=15},{n="Crude Scope",m=1436,x=25.6,y=49},{n="Crude Scope",m=1436,x=30.6,y=27.3},{n="Crude Scope",m=1436,x=44.9,y=71.1},{n="Crude Scope",m=1436,x=42.5,y=69.2},{n="Crude Scope",m=1436,x=44,y=67.8},{n="Crude Scope",m=1436,x=41.3,y=66.4},{n="Crude Scope",m=1413,x=61.3,y=4.7},{n="Crude Scope",m=1413,x=61.8,y=4.2},{n="Crude Scope",m=1413,x=59.9,y=4.1},{n="Crude Scope",m=1413,x=47.8,y=84.9}}}
 t[4407]={n="Accurate Scope"}
 t[4429]={n="Deepfury's Orders"}
 t[4432]={n="Sully Balloo's Letter"}
@@ -571,14 +571,14 @@ t[4530]={n="Trelane's Phylactery"}
 t[4531]={n="Trelane's Orb"}
 t[4532]={n="Trelane's Ember Agate"}
 t[4533]={n="Sealed Letter to Archmage Malin"}
-t[4536]={d={{1934,0.31},{2952,0.134},{257,0.133}}}
+t[4536]={n="Shiny Red Apple",d={{1934,0.31},{2952,0.134},{257,0.133}},o={{n="Shiny Red Apple",m=1429,x=65,y=56.2},{n="Shiny Red Apple",m=1426,x=26,y=51.1},{n="Shiny Red Apple",m=1426,x=39.2,y=46.6},{n="Shiny Red Apple",m=1426,x=72.1,y=49.8},{n="Shiny Red Apple",m=1426,x=79.3,y=58.6},{n="Shiny Red Apple",m=1411,x=49,y=48.6},{n="Shiny Red Apple",m=1411,x=40.8,y=30.5},{n="Shiny Red Apple",m=1411,x=63.2,y=56.8},{n="Shiny Red Apple",m=1454,x=75.9,y=85.3},{n="Shiny Red Apple",m=1411,x=53.2,y=26.9},{n="Shiny Red Apple",m=1411,x=67.1,y=86.7},{n="Shiny Red Apple",m=1412,x=54.4,y=25.5}}}
 t[4551]={d={{2773,1}}}
 t[4582]={d={{2728,0.299},{2729,0.285},{2727,0.258}}}
 t[4589]={n="Long Elegant Feather",d={{2347,0.429},{2657,0.402},{6375,0.356}}}
 t[4595]={d={{14322,0.23}}}
 t[4600]={n="Cherry Grog"}
 t[4610]={n="Carved Stone Urn"}
-t[4611]={n="Blue Pearl"}
+t[4611]={n="Blue Pearl",o={{n="Giant Clam",m=1434,x=25.8,y=28},{n="Blue Pearl",m=1434,x=28.1,y=24.5},{n="Blue Pearl",m=1434,x=24,y=24.5},{n="Blue Pearl",m=1434,x=25.4,y=24.1},{n="Blue Pearl",m=1434,x=27.2,y=24},{n="Blue Pearl",m=1434,x=26.1,y=22.9},{n="Blue Pearl",m=1434,x=26.6,y=22.5},{n="Blue Pearl",m=1434,x=26.9,y=30.9},{n="Blue Pearl",m=1434,x=25.5,y=30.6},{n="Blue Pearl",m=1434,x=25.9,y=30.5},{n="Blue Pearl",m=1434,x=27.7,y=30.3},{n="Blue Pearl",m=1434,x=26.7,y=30.2}}}
 t[4612]={n="Black Drake's Heart",d={{2725,0.02},{2726,0.02}}}
 t[4613]={n="Corroded Black Box"}
 t[4615]={d={{2757,1}}}
@@ -586,7 +586,7 @@ t[4616]={n="Ryedol's Lucky Pick",d={{2739,0.15},{2740,0.15},{2743,0.05}}}
 t[4621]={d={{2745,1}}}
 t[4622]={n="Sealed Note to Advisor Belgrum"}
 t[4623]={n="Lesser Stoneshield Potion"}
-t[4625]={n="Firebloom",d={{6511,0.013},{6512,0.012},{6510,0.012}},o={{at={1427,22.2,29.5},at_zone="Searing Gorge",name="Firebloom",object=2866},{at={1446,75.3,46.1},at_zone="Tanaris",name="Solid Chest",object=153451},{at={1428,43.3,34},at_zone="Burning Steppes",name="Solid Chest",object=153453}}}
+t[4625]={n="Firebloom",d={{6511,0.013},{6512,0.012},{6510,0.012}},o={{n="Firebloom",m=1427,x=22.2,y=29.5},{n="Solid Chest",m=1446,x=75.3,y=46.1},{n="Solid Chest",m=1428,x=43.3,y=34},{n="Firebloom",m=1446,x=71.6,y=43.9},{n="Firebloom",m=1446,x=40,y=54.3},{n="Firebloom",m=1425,x=60.9,y=64.5},{n="Firebloom",m=1425,x=57.5,y=42.3},{n="Firebloom",m=1425,x=67.5,y=79.9},{n="Firebloom",m=1425,x=68.3,y=73.4},{n="Firebloom",m=1425,x=53.1,y=38.6},{n="Firebloom",m=1447,x=17.6,y=68.9},{n="Firebloom",m=1447,x=38.4,y=47.8}}}
 t[4626]={n="Small Stone Shard",d={{2735,0.4}}}
 t[4627]={n="Large Stone Slab",d={{92,0.8}}}
 t[4628]={n="Bracers of Rock Binding",d={{2736,0.8}}}
@@ -622,15 +622,15 @@ t[4804]={d={{2960,0.1},{2959,0.09},{2958,0.07}}}
 t[4805]={d={{3035,0.07}}}
 t[4806]={d={{3245,0.15},{3246,0.11},{3244,0.1}}}
 t[4807]={d={{2971,0.08},{2970,0.07},{2969,0.05}}}
-t[4808]={d={{12258,0.05}}}
+t[4808]={n="Well Stone",d={{12258,0.05}}}
 t[4809]={n="Ambercorn"}
 t[4819]={d={{3051,1}}}
 t[4823]={n="Water of the Seers"}
 t[4834]={n="Venture Co. Documents"}
 t[4841]={d={{3058,1}}}
-t[4843]={d={{2725,1},{2726,1}}}
-t[4844]={d={{2725,1}}}
-t[4845]={d={{2725,1}}}
+t[4843]={n="Amethyst Runestone",d={{2725,1},{2726,1}},o={{n="Pillar of Amethyst",m=1418,x=81.3,y=64.3}}}
+t[4844]={n="Opal Runestone",d={{2725,1}},o={{n="Pillar of Opal",m=1418,x=72.4,y=66.9}}}
+t[4845]={n="Diamond Runestone",d={{2725,1}},o={{n="Pillar of Diamond",m=1418,x=83.5,y=32.9}}}
 t[4846]={n="Cog #5"}
 t[4847]={n="Lotwil's Shackles of Elemental Binding",d={{2919,1}}}
 t[4848]={d={{2966,0.8},{2954,0.8}}}
@@ -662,7 +662,7 @@ t[4903]={d={{3204,1}}}
 t[4904]={n="Venomtail Antidote"}
 t[4905]={d={{3281,1}}}
 t[4918]={n="Sack of Supplies"}
-t[4926]={n="Chen's Empty Keg"}
+t[4926]={n="Chen's Empty Keg",o={{n="Chen's Empty Keg",m=1413,x=43.8,y=12.1},{n="Chen's Empty Keg",m=1413,x=57.2,y=9},{n="Chen's Empty Keg",m=1413,x=54.7,y=37.2},{n="Chen's Empty Keg",m=1413,x=37.9,y=16.2},{n="Chen's Empty Keg",m=1413,x=55.8,y=20},{n="Chen's Empty Keg",m=1413,x=56.6,y=43.7},{n="Chen's Empty Keg",m=1413,x=41.8,y=38.8},{n="Chen's Empty Keg",m=1413,x=55.7,y=27.3},{n="Chen's Empty Keg",m=1413,x=45,y=62.2}}}
 t[4992]={n="Recruitment Letter"}
 t[4995]={n="Signed Recruitment Letter"}
 t[5006]={d={{3392,1}}}
@@ -693,7 +693,7 @@ t[5067]={d={{3452,1}}}
 t[5072]={d={{3435,1}}}
 t[5073]={d={{3434,1}}}
 t[5074]={d={{3436,1}}}
-t[5075]={d={{3263,0.49},{3260,0.487},{3258,0.34}},o={{at={1412,58.4,55.3},at_zone="Mulgore",name="Copper Vein",object=1731},{at={1439,50.6,21.7},at_zone="Darkshore",name="Tin Vein",object=1732},{at={1433,10.1,19},at_zone="Redridge Mountains",name="Copper Vein",object=2055}}}
+t[5075]={n="Blood Shard",d={{3263,0.49},{3260,0.487},{3258,0.34}},o={{n="Copper Vein",m=1412,x=58.4,y=55.3},{n="Tin Vein",m=1439,x=50.6,y=21.7},{n="Copper Vein",m=1433,x=10.1,y=19},{n="Blood Shard",m=1424,x=28.2,y=57},{n="Blood Shard",m=1424,x=27,y=57.9},{n="Blood Shard",m=1424,x=30.4,y=53},{n="Blood Shard",m=1424,x=31.8,y=51.6},{n="Blood Shard",m=1424,x=32,y=53.3},{n="Blood Shard",m=1424,x=30.8,y=58},{n="Blood Shard",m=1424,x=28.1,y=51.1},{n="Blood Shard",m=1413,x=47.2,y=85.4},{n="Blood Shard",m=1413,x=47.5,y=84.2}}}
 t[5076]={n="Shipment of Boots"}
 t[5077]={n="Telescopic Lens"}
 t[5078]={d={{3385,0.8},{3386,0.8},{3393,0.8}}}
@@ -747,7 +747,7 @@ t[5273]={n="Mathystra Relic"}
 t[5334]={d={{3655,1}}}
 t[5336]={d={{2190,0.48},{2189,0.48}}}
 t[5338]={d={{2212,0.36}}}
-t[5339]={d={{3653,0.214},{3671,0.133},{3669,0.095}}}
+t[5339]={n="Serpentbloom",d={{3653,0.214},{3671,0.133},{3669,0.095}},o={{n="Serpentbloom",m=1413,x=49.1,y=33.5},{n="Serpentbloom",m=1413,x=48.1,y=31.9},{n="Serpentbloom",m=1413,x=47.5,y=32.9},{n="Serpentbloom",m=1413,x=46.9,y=32.7},{n="Serpentbloom",m=1413,x=48.9,y=32.2},{n="Serpentbloom",m=1413,x=46.7,y=34.5},{n="Serpentbloom",m=1413,x=46.1,y=32.7},{n="Serpentbloom",m=1413,x=46.5,y=35.6},{n="Serpentbloom",m=1413,x=46.2,y=34.7},{n="Serpentbloom",m=1413,x=45.7,y=33.8},{n="Serpentbloom",m=1413,x=48.1,y=34.3}}}
 t[5348]={n="Worn Parchment",d={{2336,0.45}}}
 t[5352]={d={{2339,0.05},{2338,0.05}}}
 t[5354]={n="Letter to Delgren"}
@@ -789,7 +789,7 @@ t[5520]={n="Velinde's Journal"}
 t[5521]={n="Velinde's Key"}
 t[5533]={d={{3664,1}}}
 t[5534]={n="Parker's Lunch"}
-t[5535]={d={{6487,0.048}}}
+t[5535]={n="Compendium of the Fallen",d={{6487,0.048}}}
 t[5536]={n="Mythology of the Titans",d={{6487,0.143}}}
 t[5537]={d={{3986,1}}}
 t[5538]={d={{3984,1}}}
@@ -886,11 +886,12 @@ t[5868]={n="Filled Etched Phial"}
 t[5869]={n="Cloven Hoof"}
 t[5876]={n="Blueleaf Tuber"}
 t[5879]={n="Twilight Pendant",d={{4809,0.8},{4810,0.8},{4811,0.8}}}
-t[5880]={n="Crate With Holes"}
+t[5880]={n="Crate With Holes",o={{n="Crate With Holes",m=1413,x=62.3,y=37.6}}}
 t[5881]={n="Head of Kelris",d={{4832,1}}}
 t[5882]={n="Captain's Documents"}
 t[5883]={n="",d={{4397,0.25},{4396,0.25},{4398,0.25}}}
 t[5884]={d={{4379,1},{4376,1},{4378,1}}}
+t[5897]={n="Snufflenose Owner's Manual",o={{n="Snufflenose Owner's Manual",m=1413,x=62.3,y=37.6}}}
 t[5917]={n="Spy's Report"}
 t[5918]={n="Defiant Orc Head"}
 t[5919]={n="Blackened Iron Shield"}
@@ -910,7 +911,7 @@ t[5996]={n="Draught of Water Breathing"}
 t[5997]={n="Elixir of Minor Defense"}
 t[5998]={n="Stormpike's Request"}
 t[6016]={n="Wolf Heart Sample"}
-t[6037]={d={{12426,0.4}}}
+t[6037]={n="Truesilver Bar",d={{12426,0.4}},o={{n="Truesilver Bar",m=1417,x=60.1,y=55.9},{n="Truesilver Bar",m=1417,x=62.7,y=56.4},{n="Truesilver Bar",m=1417,x=60.2,y=58.7},{n="Truesilver Bar",m=1417,x=61.5,y=55.5},{n="Truesilver Bar",m=1417,x=57.4,y=39.7},{n="Truesilver Bar",m=1417,x=56.4,y=36.4},{n="Truesilver Bar",m=1417,x=54,y=38.1},{n="Truesilver Bar",m=1446,x=75.3,y=46.1},{n="Truesilver Bar",m=1446,x=71.6,y=43.9},{n="Truesilver Bar",m=1446,x=40,y=54.3},{n="Truesilver Bar",m=1425,x=60.9,y=64.5},{n="Truesilver Bar",m=1425,x=57.5,y=42.3}}}
 t[6040]={n="Golden Scale Bracers"}
 t[6041]={n="Steel Weapon Chain"}
 t[6048]={n="Shadow Protection Potion"}
@@ -942,7 +943,7 @@ t[6167]={n="Neeka's Report"}
 t[6168]={n="Sawtooth Snapper Claw",d={{1087,0.8}}}
 t[6169]={n="Unprepared Sawtooth Flank",d={{1087,0.25},{1082,0.25}}}
 t[6170]={n="Wizards' Reagents"}
-t[6172]={n="Lost Supplies"}
+t[6172]={n="Lost Supplies",o={{n="Lost Supplies",m=1435,x=29.7,y=50.1},{n="Lost Supplies",m=1435,x=33.6,y=46},{n="Lost Supplies",m=1435,x=29.9,y=38.3},{n="Lost Supplies",m=1435,x=14.2,y=38.2},{n="Lost Supplies",m=1435,x=37.1,y=36.2},{n="Lost Supplies",m=1435,x=45.8,y=35.6},{n="Lost Supplies",m=1435,x=12.8,y=34.4},{n="Lost Supplies",m=1435,x=43.3,y=33.3},{n="Lost Supplies",m=1435,x=4.9,y=31.2},{n="Lost Supplies",m=1435,x=54.4,y=30.6},{n="Lost Supplies",m=1435,x=9.7,y=29.8},{n="Lost Supplies",m=1435,x=56.9,y=24.7}}}
 t[6175]={n="Atal'ai Artifact"}
 t[6178]={n="Shipment to Nethergarde"}
 t[6181]={d={{5269,0.4},{5263,0.4},{5261,0.4}}}
@@ -968,7 +969,7 @@ t[6263]={n="Blue Overalls"}
 t[6264]={n="Greater Adept's Robe"}
 t[6265]={n="Soul Shard"}
 t[6281]={d={{1890,0.8}}}
-t[6283]={d={{4274,0.286},{4275,0.028}}}
+t[6283]={n="The Book of Ur",d={{4274,0.286},{4275,0.028}}}
 t[6284]={n="Runes of Summoning"}
 t[6285]={n="Egalin's Grimoire"}
 t[6286]={n="Pure Hearts"}
@@ -1005,7 +1006,8 @@ t[6654]={n="Torch of the Eternal Flame"}
 t[6655]={d={{5893,1}}}
 t[6656]={n="Rough Quartz"}
 t[6658]={n="Example Collar"}
-t[6712]={d={{11656,0.001},{3928,0.001}}}
+t[6684]={n="Snufflenose Command Stick",o={{n="Snufflenose Command Stick",m=1413,x=62.3,y=37.6}}}
+t[6712]={n="Practice Lock",d={{11656,0.001},{3928,0.001}}}
 t[6717]={n="Gaffer Jack"}
 t[6718]={n="Electropeller"}
 t[6753]={d={{946,0.8}}}
@@ -1032,11 +1034,11 @@ t[6847]={d={{6123,0.5}}}
 t[6848]={n="Searing Coral"}
 t[6849]={n="Sunscorched Shell"}
 t[6851]={n="Essence of the Exile"}
-t[6887]={n="Spotted Yellowtail",o={{at={1413,52.5,87.3},at_zone="The Barrens",name="Food Crate",object=153470}}}
+t[6887]={n="Spotted Yellowtail",o={{n="Food Crate",m=1413,x=52.5,y=87.3},{n="Spotted Yellowtail",m=1445,x=56.1,y=62.5},{n="Spotted Yellowtail",m=1445,x=35.9,y=54.3},{n="Spotted Yellowtail",m=1445,x=59.8,y=68.1},{n="Spotted Yellowtail",m=1445,x=44.2,y=66.2},{n="Spotted Yellowtail",m=1445,x=46.1,y=56.9},{n="Spotted Yellowtail",m=1445,x=54,y=56.8},{n="Spotted Yellowtail",m=1445,x=35.4,y=38.3},{n="Spotted Yellowtail",m=1425,x=77.5,y=84},{n="Spotted Yellowtail",m=1425,x=67.9,y=66.4},{n="Spotted Yellowtail",m=1425,x=23,y=58.9},{n="Spotted Yellowtail",m=1425,x=50.2,y=52.8}}}
 t[6889]={d={{1194,0.707},{1109,0.625},{1996,0.593}}}
 t[6894]={d={{6239,1}}}
 t[6895]={n="Jordan's Smithing Hammer"}
-t[6912]={d={{3730,1}}}
+t[6912]={n="Heartswood",d={{3730,1}}}
 t[6913]={n="Heartswood Core"}
 t[6914]={d={{4809,1}}}
 t[6915]={d={{3855,1}}}
@@ -1143,11 +1145,11 @@ t[7846]={n="Crag Coyote Fang",d={{2729,0.8},{2728,0.8},{2727,0.8}}}
 t[7847]={n="Buzzard Gizzard",d={{2831,0.2},{2829,0.15},{2830,0.05}}}
 t[7848]={n="Rock Elemental Shard",d={{2736,0.2},{2735,0.2},{92,0.15}}}
 t[7867]={n="Vessel of Dragon's Blood"}
-t[7871]={n="Token of Thievery"}
+t[7871]={n="Token of Thievery",o={{n="Lucius's Lockbox",m=1433,x=47,y=44.9}}}
 t[7886]={n="Untranslated Journal"}
 t[7887]={n="Necklace and Gem Salvage"}
-t[7908]={n="Klaven Mortwake's Journal"}
-t[7910]={d={{12396,0.067},{9397,0.056},{8718,0.053}}}
+t[7908]={n="Klaven Mortwake's Journal",o={{n="Duskwood Chest",m=1436,x=70.5,y=74}}}
+t[7910]={n="Star Ruby",d={{12396,0.067},{9397,0.056},{8718,0.053}},o={{n="Star Ruby",m=1417,x=22.6,y=63.6},{n="Star Ruby",m=1417,x=22.9,y=57.4},{n="Star Ruby",m=1417,x=21.6,y=61.2},{n="Star Ruby",m=1417,x=24.6,y=58.8},{n="Star Ruby",m=1446,x=76.5,y=45.7},{n="Star Ruby",m=1419,x=54.4,y=5},{n="Star Ruby",m=1435,x=41.3,y=60.9},{n="Star Ruby",m=1419,x=57.5,y=13},{n="Star Ruby",m=1435,x=57.8,y=59.5},{n="Star Ruby",m=1435,x=62.4,y=65.7},{n="Star Ruby",m=1435,x=53.6,y=57.7},{n="Star Ruby",m=1419,x=55.4,y=6.8}}}
 t[7922]={n="Steel Plate Helm"}
 t[7923]={d={{7051,1}}}
 t[7926]={n="Ornate Mithril Pants"}
@@ -1171,7 +1173,7 @@ t[7958]={n="Bronze Battle Axe"}
 t[7963]={n="Steel Breastplate"}
 t[7964]={n="Solid Sharpening Stone"}
 t[7966]={n="Solid Grinding Stone"}
-t[7968]={d={{7167,1}}}
+t[7968]={n="Southsea Treasure",d={{7167,1}},o={{n="The Jewel of the Southsea",m=1413,x=65,y=45.4}}}
 t[7969]={n="Mithril Spurs"}
 t[7972]={d={{8543,0.058},{7524,0.057},{1789,0.054}}}
 t[7974]={n="Zesty Clam Meat"}
@@ -1186,14 +1188,14 @@ t[8053]={d={{7023,1}}}
 t[8069]={n="Crafted Solid Shot"}
 t[8070]={n="Reward Voucher"}
 t[8072]={d={{7287,nil}}}
-t[8073]={n="Cache of Zanzil's Altered Mixture"}
+t[8073]={n="Cache of Zanzil's Altered Mixture",o={{n="Gallywix's Lockbox",m=1413,x=54.7,y=5.6}}}
 t[8074]={d={{7288,1}}}
 t[8087]={n="Sample of Zanzil's Altered Mixture"}
 t[8136]={d={{2166,1}}}
-t[8150]={d={{6147,0.208},{6146,0.198},{6148,0.18}}}
+t[8150]={n="Deeprock Salt",d={{6147,0.208},{6146,0.198},{6148,0.18}}}
 t[8152]={d={{1490,0.098},{2648,0.093},{2646,0.09}}}
-t[8153]={d={{8216,0.806},{8219,0.651},{2648,0.095}}}
-t[8165]={d={{5317,0.024},{12478,0.02},{12477,0.019}}}
+t[8153]={n="Wildvine",d={{8216,0.806},{8219,0.651},{2648,0.095}},o={{n="Wildvine",m=1434,x=22.5,y=9.3},{n="Wildvine",m=1434,x=26.5,y=12.2},{n="Wildvine",m=1447,x=13.7,y=75.3},{n="Wildvine",m=1447,x=40.7,y=64.9},{n="Wildvine",m=1446,x=39.4,y=74},{n="Wildvine",m=1447,x=78.8,y=37.2},{n="Wildvine",m=1447,x=38.2,y=42.9},{n="Wildvine",m=1447,x=21,y=61.8},{n="Wildvine",m=1447,x=18.1,y=65.3},{n="Wildvine",m=1447,x=59.5,y=30.4},{n="Wildvine",m=1434,x=46.5,y=32.8},{n="Wildvine",m=1447,x=33.9,y=52.1}}}
+t[8165]={n="Worn Dragonscale",d={{5317,0.024},{12478,0.02},{12477,0.019}}}
 t[8170]={n="Rugged Leather",d={{12426,1}}}
 t[8173]={d={{6908,0.25}}}
 t[8174]={n="Comfortable Leather Hat"}
@@ -1239,7 +1241,7 @@ t[8528]={n="Violet Powder"}
 t[8544]={n="Mageweave Bandage"}
 t[8545]={n="Heavy Mageweave Bandage"}
 t[8548]={n="Divino-matic Rod",d={{7604,1}}}
-t[8564]={n="Hippogryph Egg",o={{at={1444,58.6,75.5},at_zone="Feralas",name="Hippogryph Egg",object=141931}}}
+t[8564]={n="Hippogryph Egg",o={{n="Hippogryph Egg",m=1444,x=58.6,y=75.5},{n="Hippogryph Egg",m=1444,x=57,y=78.2},{n="Hippogryph Egg",m=1444,x=58.3,y=76.7},{n="Hippogryph Egg",m=1444,x=55.9,y=76},{n="Hippogryph Egg",m=1444,x=57.3,y=77.3},{n="Hippogryph Egg",m=1444,x=58.5,y=76.1},{n="Hippogryph Egg",m=1444,x=56.7,y=75.9},{n="Hippogryph Egg",m=1444,x=53.7,y=74.4}}}
 t[8585]={n="Tapped Dowsing Widget"}
 t[8587]={n="Centipaar Insect Parts",d={{5458,0.5},{5459,0.5},{5460,0.5}}}
 t[8593]={n="Scrimshank's Surveying Gear"}
@@ -1261,11 +1263,11 @@ t[8705]={d={{5286,0.01},{5268,0.01},{5254,0.01}}}
 t[8707]={n="Gahz'rilla's Electrified Scale",d={{7273,1}}}
 t[8723]={n="Caliph Scorpidsting's Head",d={{7847,1}}}
 t[8724]={n="Rin'ji's Secret"}
-t[8831]={n="Purple Lotus",d={{6511,0.013},{6510,0.012},{6512,0.012}},o={{at={1427,45.5,38.8},at_zone="Searing Gorge",name="Solid Chest",object=4149},{at={1446,75.3,46.1},at_zone="Tanaris",name="Solid Chest",object=153451},{at={1428,43.3,34},at_zone="Burning Steppes",name="Solid Chest",object=153453}}}
-t[8836]={n="Arthas' Tears",d={{6512,0.014},{6510,0.012},{6511,0.012}},o={{at={1422,48.5,80.1},at_zone="Western Plaguelands",name="Arthas' Tears",object=142141},{at={1448,45.5,37.6},at_zone="Felwood",name="Arthas' Tears",object=176642}}}
-t[8846]={n="Gromsblood",d={{6511,0.013},{6510,0.013},{6512,0.011}}}
+t[8831]={n="Purple Lotus",d={{6511,0.013},{6510,0.012},{6512,0.012}},o={{n="Solid Chest",m=1427,x=45.5,y=38.8},{n="Solid Chest",m=1446,x=75.3,y=46.1},{n="Solid Chest",m=1428,x=43.3,y=34},{n="Purple Lotus",m=1434,x=22.5,y=9.3},{n="Purple Lotus",m=1434,x=26.5,y=12.2},{n="Purple Lotus",m=1447,x=13.7,y=75.3},{n="Purple Lotus",m=1447,x=40.7,y=64.9},{n="Purple Lotus",m=1446,x=39.4,y=74},{n="Purple Lotus",m=1447,x=78.8,y=37.2},{n="Purple Lotus",m=1447,x=38.2,y=42.9},{n="Purple Lotus",m=1447,x=21,y=61.8},{n="Purple Lotus",m=1447,x=18.1,y=65.3}}}
+t[8836]={n="Arthas' Tears",d={{6512,0.014},{6510,0.012},{6511,0.012}},o={{n="Arthas' Tears",m=1422,x=48.5,y=80.1},{n="Arthas' Tears",m=1448,x=45.5,y=37.6},{n="Arthas' Tears",m=1423,x=25.3,y=67.7},{n="Arthas' Tears",m=1422,x=47.2,y=68.9},{n="Arthas' Tears",m=1422,x=34.1,y=62.7},{n="Arthas' Tears",m=1448,x=37.4,y=61.3},{n="Arthas' Tears",m=1448,x=41.2,y=21.3},{n="Arthas' Tears",m=1448,x=43.9,y=67.2},{n="Arthas' Tears",m=1423,x=26.1,y=67.1},{n="Arthas' Tears",m=1423,x=30.8,y=63.7},{n="Arthas' Tears",m=1422,x=49.3,y=69.4},{n="Arthas' Tears",m=1448,x=38.3,y=60.4}}}
+t[8846]={n="Gromsblood",d={{6511,0.013},{6510,0.013},{6512,0.011}},o={{n="Gromsblood",m=1448,x=58.7,y=17.1},{n="Gromsblood",m=1448,x=57.5,y=15.2},{n="Gromsblood",m=1448,x=39.1,y=45},{n="Gromsblood",m=1443,x=52.6,y=83.2},{n="Gromsblood",m=1448,x=45,y=82.4},{n="Gromsblood",m=1448,x=44.7,y=85.1},{n="Gromsblood",m=1448,x=44,y=81.4},{n="Gromsblood",m=1443,x=49.8,y=73.9},{n="Gromsblood",m=1448,x=45.3,y=21.4},{n="Gromsblood",m=1448,x=55.9,y=9.2},{n="Gromsblood",m=1448,x=43.2,y=65},{n="Gromsblood",m=1448,x=41.6,y=65.3}}}
 t[8923]={n="Essence of Agony"}
-t[8932]={n="Alterac Swiss",d={{8477,1},{466,0.714},{4979,0.167}}}
+t[8932]={n="Alterac Swiss",d={{8477,1},{466,0.714},{4979,0.167}},o={{n="Alterac Swiss",m=1446,x=75.3,y=46.1},{n="Alterac Swiss",m=1446,x=71.6,y=43.9},{n="Alterac Swiss",m=1446,x=40,y=54.3},{n="Alterac Swiss",m=1425,x=60.9,y=64.5},{n="Alterac Swiss",m=1425,x=57.5,y=42.3},{n="Alterac Swiss",m=1425,x=67.5,y=79.9},{n="Alterac Swiss",m=1425,x=68.3,y=73.4},{n="Alterac Swiss",m=1425,x=53.1,y=38.6},{n="Alterac Swiss",m=1447,x=17.6,y=68.9},{n="Alterac Swiss",m=1447,x=38.4,y=47.8},{n="Alterac Swiss",m=1447,x=32.4,y=45.3},{n="Alterac Swiss",m=1447,x=32,y=51.5}}}
 t[8949]={n="Elixir of Agility"}
 t[8951]={n="Elixir of Defense"}
 t[8956]={n="Oil of Immolation"}
@@ -1317,7 +1319,7 @@ t[9365]={n="High Potency Radioactive Fallout"}
 t[9366]={n="Golden Scale Gauntlets"}
 t[9368]={n="Jer'kai's Signet Ring"}
 t[9369]={n="Iridescent Sprite Darter Wing",d={{5278,0.19},{7997,0.19}}}
-t[9370]={n="Gordunni Scroll"}
+t[9370]={n="Gordunni Scroll",o={{n="Gordunni Scroll",m=1444,x=75.1,y=29.7},{n="Gordunni Scroll",m=1444,x=74.5,y=27.9},{n="Gordunni Scroll",m=1444,x=80.6,y=34.3}}}
 t[9371]={n="Gordunni Orb",d={{5239,1}}}
 t[9436]={n="Faranell's Parcel"}
 t[9438]={n="Acceptable Scorpid Sample"}
@@ -1458,7 +1460,7 @@ t[10599]={d={{6140,1}}}
 t[10600]={d={{6140,1}}}
 t[10610]={n="Hetaera's Blood"}
 t[10621]={d={{5797,1}}}
-t[10639]={d={{1989,0.8}}}
+t[10639]={n="Hyacinth Mushroom",d={{1989,0.8}}}
 t[10640]={d={{1986,0.8}}}
 t[10641]={n="Moonpetal Lily"}
 t[10642]={n="Iverron's Antidote"}
@@ -1479,7 +1481,7 @@ t[10693]={n="Filled Vial Labeled #3"}
 t[10694]={n="Filled Vial Labeled #4"}
 t[10699]={n="Yeh'kinya's Bramble"}
 t[10712]={n="Cuely's Elixir"}
-t[10714]={n="Crystallized Azsharite"}
+t[10714]={n="Crystallized Azsharite",o={{n="Azsharite Formation",m=1447,x=50,y=70.1},{n="Azsharite Formation",m=1447,x=52.6,y=78.3},{n="Azsharite Formation",m=1447,x=60.7,y=86.5}}}
 t[10715]={n="Kim'Jael's Scope"}
 t[10717]={n="Kim'Jael's Compass"}
 t[10718]={n="Kim'Jael's Wizzlegoober"}
@@ -1495,7 +1497,7 @@ t[10789]={n="Manual of Engineering Disciplines"}
 t[10819]={n="Wildkin Feather"}
 t[10958]={n="Hilary's Necklace"}
 t[10999]={n="Ironfel",d={{9056,1}}}
-t[11018]={n="Un'Goro Soil",d={{6512,0.512},{6511,0.501},{6510,0.498}}}
+t[11018]={n="Un'Goro Soil",d={{6512,0.512},{6511,0.501},{6510,0.498}},o={{n="Un'Goro Soil",m=1449,x=30.5,y=70},{n="Un'Goro Soil",m=1449,x=28,y=62.7},{n="Un'Goro Soil",m=1449,x=31,y=78.9},{n="Un'Goro Soil",m=1449,x=33.1,y=65.4},{n="Un'Goro Soil",m=1449,x=25.6,y=46.3},{n="Un'Goro Soil",m=1449,x=30.6,y=56.7},{n="Un'Goro Soil",m=1449,x=73.4,y=58.3},{n="Un'Goro Soil",m=1449,x=44.1,y=33.8},{n="Un'Goro Soil",m=1449,x=31,y=34.1},{n="Un'Goro Soil",m=1449,x=44.7,y=54.4},{n="Un'Goro Soil",m=1449,x=50.5,y=90.1},{n="Un'Goro Soil",m=1449,x=56,y=56.9}}}
 t[11040]={n="Morrowgrain"}
 t[11058]={d={{8977,1}}}
 t[11080]={n="Gor'tesh's Lopped Off Head",d={{9176,1}}}
@@ -1530,10 +1532,10 @@ t[11173]={n="Irontree Heart",d={{7139,0.45},{7138,0.45}}}
 t[11174]={n="Lesser Nether Essence"}
 t[11178]={d={{7267,0.105}}}
 t[11179]={n="Golden Flame"}
-t[11184]={n="Blue Power Crystal"}
-t[11185]={n="Green Power Crystal"}
-t[11186]={n="Red Power Crystal"}
-t[11188]={n="Yellow Power Crystal"}
+t[11184]={n="Blue Power Crystal",o={{n="Blue Power Crystal",m=1449,x=20.6,y=50},{n="Blue Power Crystal",m=1449,x=62,y=85.3},{n="Blue Power Crystal",m=1449,x=56.2,y=60.6},{n="Blue Power Crystal",m=1449,x=67.7,y=40.4},{n="Blue Power Crystal",m=1449,x=30.8,y=63.3},{n="Blue Power Crystal",m=1449,x=59.5,y=60.2},{n="Blue Power Crystal",m=1449,x=56.9,y=76.1},{n="Blue Power Crystal",m=1449,x=51.3,y=61.6},{n="Blue Power Crystal",m=1449,x=63.1,y=75.3},{n="Blue Power Crystal",m=1449,x=45.8,y=92.6},{n="Blue Power Crystal",m=1449,x=45.4,y=38.7},{n="Blue Power Crystal",m=1449,x=25.8,y=53.8}}}
+t[11185]={n="Green Power Crystal",o={{n="Green Power Crystal",m=1449,x=30.3,y=70.5},{n="Green Power Crystal",m=1449,x=24,y=42.8},{n="Green Power Crystal",m=1449,x=32.7,y=73.5},{n="Green Power Crystal",m=1449,x=26.4,y=29.2},{n="Green Power Crystal",m=1446,x=32,y=35.2},{n="Green Power Crystal",m=1449,x=81.5,y=39},{n="Green Power Crystal",m=1449,x=31.3,y=18.5},{n="Green Power Crystal",m=1449,x=68,y=51.4},{n="Green Power Crystal",m=1449,x=78.9,y=28.9},{n="Green Power Crystal",m=1449,x=77,y=28.4},{n="Green Power Crystal",m=1449,x=25.1,y=67},{n="Green Power Crystal",m=1449,x=42.8,y=66}}}
+t[11186]={n="Red Power Crystal",o={{n="Red Power Crystal",m=1449,x=19.7,y=38.9},{n="Red Power Crystal",m=1449,x=38.1,y=41.9},{n="Red Power Crystal",m=1449,x=79.4,y=57.9},{n="Red Power Crystal",m=1449,x=43.9,y=74.7},{n="Red Power Crystal",m=1449,x=36.1,y=69},{n="Red Power Crystal",m=1449,x=58.3,y=10.8},{n="Red Power Crystal",m=1449,x=58.2,y=65.9},{n="Red Power Crystal",m=1449,x=72.8,y=51.9},{n="Red Power Crystal",m=1449,x=40.6,y=50},{n="Red Power Crystal",m=1449,x=78.2,y=40.1},{n="Red Power Crystal",m=1449,x=33.8,y=44.3},{n="Red Power Crystal",m=1449,x=46.8,y=15.1}}}
+t[11188]={n="Yellow Power Crystal",o={{n="Yellow Power Crystal",m=1449,x=27.5,y=70.2},{n="Yellow Power Crystal",m=1449,x=31.1,y=81.3},{n="Yellow Power Crystal",m=1449,x=72.2,y=21.2},{n="Yellow Power Crystal",m=1449,x=72.1,y=33.2},{n="Yellow Power Crystal",m=1449,x=37.8,y=20.6},{n="Yellow Power Crystal",m=1449,x=60.9,y=15.1},{n="Yellow Power Crystal",m=1449,x=58.1,y=49.9},{n="Yellow Power Crystal",m=1449,x=23.7,y=58.9},{n="Yellow Power Crystal",m=1449,x=58.2,y=8.8},{n="Yellow Power Crystal",m=1449,x=71.1,y=42.9},{n="Yellow Power Crystal",m=1449,x=74.4,y=57.1},{n="Yellow Power Crystal",m=1449,x=69.4,y=80}}}
 t[11227]={n="Piece of Krom'zar's Banner"}
 t[11230]={n="Encased Fiery Essence"}
 t[11242]={n="Evoroot"}
@@ -1549,17 +1551,17 @@ t[11286]={n="Thorium Shackles"}
 t[11309]={n="The Heart of the Mountain"}
 t[11312]={n="Lost Thunderbrew Recipe",d={{9537,1},{9541,1}}}
 t[11313]={n="Ribbly's Head",d={{9543,1}}}
-t[11315]={d={{6510,1},{9167,1},{9164,1}}}
+t[11315]={n="Bloodpetal Sprout",d={{6510,1},{9167,1},{9164,1}},o={{n="Bloodpetal Sprout",m=1449,x=32.1,y=66.9},{n="Bloodpetal Sprout",m=1449,x=34,y=68.2},{n="Bloodpetal Sprout",m=1449,x=28.8,y=59.2},{n="Bloodpetal Sprout",m=1449,x=41.5,y=35.1},{n="Bloodpetal Sprout",m=1449,x=41.5,y=80.5},{n="Bloodpetal Sprout",m=1449,x=29.7,y=71.7},{n="Bloodpetal Sprout",m=1449,x=53.3,y=70.4},{n="Bloodpetal Sprout",m=1449,x=41.7,y=73.8},{n="Bloodpetal Sprout",m=1449,x=44.6,y=42.4},{n="Bloodpetal Sprout",m=1449,x=35.9,y=78.7},{n="Bloodpetal Sprout",m=1449,x=51,y=31.5},{n="Bloodpetal Sprout",m=1449,x=27.8,y=67.1}}}
 t[11316]={n="Bloodpetal",d={{6510,0.8},{6512,0.8},{6511,0.8}}}
 t[11318]={n="Atal'ai Haze",d={{8384,0.8},{5226,0.4},{5228,0.4}}}
 t[11319]={n="Unloaded Zapper"}
-t[11325]={d={{275,1},{9547,0.006},{9545,0.003}}}
+t[11325]={n="Dark Iron Ale Mug",d={{275,1},{9547,0.006},{9545,0.003}}}
 t[11366]={n="Helendis Riverhorn's Letter"}
 t[11367]={n="Solomon's Plea to Bolvar"}
 t[11368]={n="Bolvar's Decree"}
-t[11370]={n="Dark Iron Ore",d={{8905,0.134},{8907,0.131},{8906,0.13}},o={{at={1427,39.1,25.1},at_zone="Searing Gorge",name="Dark Iron Deposit",object=165658}}}
+t[11370]={n="Dark Iron Ore",d={{8905,0.134},{8907,0.131},{8906,0.13}},o={{n="Dark Iron Deposit",m=1427,x=39.1,y=25.1},{n="Dark Iron Ore",m=1427,x=64.2,y=59.8},{n="Dark Iron Ore",m=1427,x=20.8,y=79},{n="Dark Iron Ore",m=1427,x=23,y=30.3},{n="Dark Iron Ore",m=1427,x=31.4,y=75.9},{n="Dark Iron Ore",m=1427,x=40.7,y=39.2},{n="Dark Iron Ore",m=1427,x=24.9,y=75.9},{n="Dark Iron Ore",m=1427,x=36.3,y=31.2},{n="Dark Iron Ore",m=1427,x=31.2,y=38.7},{n="Dark Iron Ore",m=1427,x=42.1,y=28.1},{n="Dark Iron Ore",m=1427,x=17.9,y=34.4},{n="Dark Iron Ore",m=1427,x=39.4,y=56.2}}}
 t[11371]={n="Dark Iron Bar"}
-t[11382]={d={{11659,0.071}},o={{at={1427,39.1,25.1},at_zone="Searing Gorge",name="Dark Iron Deposit",object=165658}}}
+t[11382]={d={{11659,0.071}},o={{n="Dark Iron Deposit",m=1427,x=39.1,y=25.1}}}
 t[11404]={d={{8602,0.284},{8600,0.276},{8601,0.267}}}
 t[11405]={d={{6148,0.8},{6146,0.8},{6147,0.8}}}
 t[11407]={d={{3811,0.303},{3810,0.194},{2356,0.185}}}
@@ -1585,8 +1587,8 @@ t[11504]={n="Piece of Threshadon Carcass"}
 t[11509]={n="Ravasaur Pheromone Gland",d={{9683,1}}}
 t[11510]={n="Lar'korwi's Head",d={{9684,1}}}
 t[11512]={n="Patch of Tainted Skin"}
-t[11513]={n="Tainted Vitriol"}
-t[11514]={n="Fel Creep"}
+t[11513]={n="Tainted Vitriol",o={{n="Tainted Vitriol",m=1419,x=54.4,y=5},{n="Tainted Vitriol",m=1435,x=41.3,y=60.9},{n="Tainted Vitriol",m=1419,x=57.5,y=13},{n="Tainted Vitriol",m=1435,x=57.8,y=59.5},{n="Tainted Vitriol",m=1435,x=62.4,y=65.7},{n="Tainted Vitriol",m=1435,x=53.6,y=57.7},{n="Tainted Vitriol",m=1419,x=55.4,y=6.8},{n="Tainted Vitriol",m=1435,x=48.2,y=64.9},{n="Tainted Vitriol",m=1435,x=58.5,y=68.9},{n="Tainted Vitriol",m=1419,x=60.7,y=7.4},{n="Tainted Vitriol",m=1435,x=55.7,y=60.4},{n="Tainted Vitriol",m=1419,x=68.8,y=9.4}}}
+t[11514]={n="Fel Creep",o={{n="Fel Creep",m=1448,x=54.8,y=16.4},{n="Fel Creep",m=1448,x=57.4,y=85.8},{n="Fel Creep",m=1448,x=38.1,y=54},{n="Fel Creep",m=1448,x=51.7,y=29.8},{n="Fel Creep",m=1448,x=40.7,y=77.9},{n="Fel Creep",m=1448,x=50.8,y=21.3},{n="Fel Creep",m=1448,x=57.5,y=18.9},{n="Fel Creep",m=1448,x=37.6,y=68.7},{n="Fel Creep",m=1448,x=42.2,y=18.7},{n="Fel Creep",m=1448,x=56.6,y=90.7},{n="Fel Creep",m=1448,x=46.9,y=23.5},{n="Fel Creep",m=1448,x=40.4,y=84.5}}}
 t[11515]={d={{8959,0.35},{8960,0.35},{8956,0.35}}}
 t[11516]={n="Cenarion Plant Salve"}
 t[11522]={n="Silver Totem of Aquementas"}
@@ -1665,9 +1667,9 @@ t[12356]={n="Highperch Wyvern Egg"}
 t[12358]={n="Darkstone Tablet"}
 t[12359]={n="Thorium Bar"}
 t[12360]={n="Arcanite Bar"}
-t[12361]={n="Blue Sapphire",o={{at={1452,61.2,80.4},at_zone="Winterspring",name="Small Thorium Vein",object=324},{at={1449,49.6,82.7},at_zone="Un'Goro Crater",name="Ooze Covered Thorium Vein",object=123848},{at={1419,54.4,5},at_zone="Blasted Lands",name="Small Thorium Vein",object=150082}}}
-t[12363]={n="Arcane Crystal",o={{at={1452,61.2,80.4},at_zone="Winterspring",name="Small Thorium Vein",object=324},{at={1449,49.6,82.7},at_zone="Un'Goro Crater",name="Ooze Covered Thorium Vein",object=123848},{at={1419,54.4,5},at_zone="Blasted Lands",name="Small Thorium Vein",object=150082}}}
-t[12364]={n="Huge Emerald",o={{at={1452,61.2,80.4},at_zone="Winterspring",name="Small Thorium Vein",object=324},{at={1449,49.6,82.7},at_zone="Un'Goro Crater",name="Ooze Covered Thorium Vein",object=123848},{at={1419,54.4,5},at_zone="Blasted Lands",name="Small Thorium Vein",object=150082}}}
+t[12361]={n="Blue Sapphire",o={{n="Small Thorium Vein",m=1452,x=61.2,y=80.4},{n="Ooze Covered Thorium Vein",m=1449,x=49.6,y=82.7},{n="Small Thorium Vein",m=1419,x=54.4,y=5},{n="Blue Sapphire",m=1435,x=41.3,y=60.9},{n="Blue Sapphire",m=1419,x=57.5,y=13},{n="Blue Sapphire",m=1435,x=57.8,y=59.5},{n="Blue Sapphire",m=1435,x=62.4,y=65.7},{n="Blue Sapphire",m=1435,x=53.6,y=57.7},{n="Blue Sapphire",m=1419,x=55.4,y=6.8},{n="Blue Sapphire",m=1435,x=48.2,y=64.9},{n="Blue Sapphire",m=1435,x=58.5,y=68.9},{n="Blue Sapphire",m=1419,x=60.7,y=7.4}}}
+t[12363]={n="Arcane Crystal",o={{n="Small Thorium Vein",m=1452,x=61.2,y=80.4},{n="Ooze Covered Thorium Vein",m=1449,x=49.6,y=82.7},{n="Small Thorium Vein",m=1419,x=54.4,y=5},{n="Arcane Crystal",m=1435,x=41.3,y=60.9},{n="Arcane Crystal",m=1419,x=57.5,y=13},{n="Arcane Crystal",m=1435,x=57.8,y=59.5},{n="Arcane Crystal",m=1435,x=62.4,y=65.7},{n="Arcane Crystal",m=1435,x=53.6,y=57.7},{n="Arcane Crystal",m=1419,x=55.4,y=6.8},{n="Arcane Crystal",m=1435,x=48.2,y=64.9},{n="Arcane Crystal",m=1435,x=58.5,y=68.9},{n="Arcane Crystal",m=1419,x=60.7,y=7.4}}}
+t[12364]={n="Huge Emerald",o={{n="Small Thorium Vein",m=1452,x=61.2,y=80.4},{n="Ooze Covered Thorium Vein",m=1449,x=49.6,y=82.7},{n="Small Thorium Vein",m=1419,x=54.4,y=5},{n="Huge Emerald",m=1435,x=41.3,y=60.9},{n="Huge Emerald",m=1419,x=57.5,y=13},{n="Huge Emerald",m=1435,x=57.8,y=59.5},{n="Huge Emerald",m=1435,x=62.4,y=65.7},{n="Huge Emerald",m=1435,x=53.6,y=57.7},{n="Huge Emerald",m=1419,x=55.4,y=6.8},{n="Huge Emerald",m=1435,x=48.2,y=64.9},{n="Huge Emerald",m=1435,x=58.5,y=68.9},{n="Huge Emerald",m=1419,x=60.7,y=7.4}}}
 t[12366]={n="Thick Yeti Fur",d={{7458,0.33},{7457,0.33}}}
 t[12367]={n="Pristine Yeti Horn",d={{7459,0.1},{7460,0.1}}}
 t[12383]={n="Moontouched Feather"}
@@ -1695,7 +1697,7 @@ t[12524]={n="Blue-feathered Amulet",d={{7452,1},{7453,1},{7454,1}}}
 t[12525]={n="Jaron's Supplies"}
 t[12530]={n="Spire Spider Egg"}
 t[12558]={d={{7452,0.5},{7453,0.5},{7454,0.5}}}
-t[12562]={d={{335,1},{9197,1},{9198,1}}}
+t[12562]={n="Important Blackrock Documents",d={{335,1},{9197,1},{9198,1}}}
 t[12567]={n="Filled Flasket"}
 t[12607]={d={{10814,0.125},{10447,0.12},{10442,0.053}}}
 t[12622]={d={{7445,0.52},{7444,0.42},{7443,0.32}}}
@@ -1721,15 +1723,15 @@ t[12721]={n="Good Luck Half-Charm"}
 t[12723]={n="Good Luck Charm"}
 t[12724]={n="Janice's Parcel"}
 t[12732]={n="Incendia Agave"}
-t[12734]={o={{at={"i",1603,3614.6,-3124.9,137},name="Enchanted Scarlet Thread",object=175966}}}
+t[12734]={}
 t[12735]={d={{10439,1},{10414,0.15},{10416,0.15}}}
-t[12736]={n="Frostwhisper's Embalming Fluid",o={{at={"i",797,-17.8,124.6,85},name="Frostwhisper's Embalming Fluid",object=175965}}}
+t[12736]={n="Frostwhisper's Embalming Fluid"}
 t[12737]={n="Gloom Weed"}
 t[12738]={d={{10816,1}}}
 t[12739]={d={{10836,1}}}
 t[12740]={n="Fifth Mosh'aru Tablet"}
 t[12741]={n="Sixth Mosh'aru Tablet"}
-t[12753]={d={{10488,0.25},{10491,0.25},{10502,0.1}},o={{name="Skin of Shadow",object=175964}}}
+t[12753]={d={{10488,0.25},{10491,0.25},{10502,0.1}}}
 t[12765]={n="Secret Note #1"}
 t[12766]={n="Secret Note #2"}
 t[12768]={n="Secret Note #3"}
@@ -1739,7 +1741,7 @@ t[12775]={n="Huge Thorium Battleaxe"}
 t[12780]={d={{9568,1}}}
 t[12785]={n="Incendia Powder"}
 t[12792]={n="Volcanic Hammer"}
-t[12800]={d={{6146,0.005},{15355,0.002}},o={{at={1452,61.2,80.4},at_zone="Winterspring",name="Small Thorium Vein",object=324},{at={1449,49.6,82.7},at_zone="Un'Goro Crater",name="Ooze Covered Thorium Vein",object=123848},{at={1419,54.4,5},at_zone="Blasted Lands",name="Small Thorium Vein",object=150082}}}
+t[12800]={n="Azerothian Diamond",d={{6146,0.005},{15355,0.002}},o={{n="Small Thorium Vein",m=1452,x=61.2,y=80.4},{n="Ooze Covered Thorium Vein",m=1449,x=49.6,y=82.7},{n="Small Thorium Vein",m=1419,x=54.4,y=5},{n="Azerothian Diamond",m=1435,x=41.3,y=60.9},{n="Azerothian Diamond",m=1419,x=57.5,y=13},{n="Azerothian Diamond",m=1435,x=57.8,y=59.5},{n="Azerothian Diamond",m=1435,x=62.4,y=65.7},{n="Azerothian Diamond",m=1435,x=53.6,y=57.7},{n="Azerothian Diamond",m=1419,x=55.4,y=6.8},{n="Azerothian Diamond",m=1435,x=48.2,y=64.9},{n="Azerothian Diamond",m=1435,x=58.5,y=68.9},{n="Azerothian Diamond",m=1419,x=60.7,y=7.4}}}
 t[12804]={d={{14834,0.25},{11380,0.24},{11382,0.24}}}
 t[12806]={n="Unforged Rune Covered Breastplate"}
 t[12810]={n="Enchanted Leather"}
@@ -1769,7 +1771,7 @@ t[12907]={n="Corrupt Moonwell Water"}
 t[12923]={n="Awbee's Scale"}
 t[12925]={d={{10882,1}}}
 t[12928]={n="Umi's Mechanical Yeti"}
-t[12938]={n="Blood of Heroes"}
+t[12938]={n="Blood of Heroes",o={{n="Blood of Heroes",m=1423,x=29.4,y=19.5},{n="Blood of Heroes",m=1423,x=33.3,y=20.3},{n="Blood of Heroes",m=1423,x=28.6,y=25.6},{n="Blood of Heroes",m=1423,x=33,y=24.2},{n="Blood of Heroes",m=1423,x=31.4,y=30.5},{n="Blood of Heroes",m=1423,x=33.4,y=28.7},{n="Blood of Heroes",m=1423,x=38.8,y=25.8},{n="Blood of Heroes",m=1423,x=42.5,y=28.2},{n="Blood of Heroes",m=1423,x=41.1,y=33},{n="Blood of Heroes",m=1423,x=43.6,y=37.2},{n="Blood of Heroes",m=1423,x=46.5,y=41.9},{n="Blood of Heroes",m=1423,x=57.8,y=44}}}
 t[12942]={n="Panther Cage Key"}
 t[12946]={d={{10992,1}}}
 t[12954]={n="Davil's Libram"}
@@ -1808,10 +1810,10 @@ t[13352]={d={{9236,1}}}
 t[13354]={d={{1802,0.5},{1804,0.5},{4472,0.5}}}
 t[13356]={d={{1791,0.5},{1795,0.5},{1794,0.5}}}
 t[13357]={d={{1789,0.5},{1783,0.5},{1787,0.5}}}
-t[13422]={n="Stonescale Eel"}
+t[13422]={n="Stonescale Eel",o={{n="Stonescale Eel",m=1434,x=26.9,y=84.9},{n="Stonescale Eel",m=1434,x=27.7,y=84.2},{n="Stonescale Eel",m=1434,x=25.9,y=84.1},{n="Stonescale Eel",m=1434,x=30.4,y=83.6},{n="Stonescale Eel",m=1434,x=26.2,y=82.5},{n="Stonescale Eel",m=1434,x=31.7,y=82},{n="Stonescale Eel",m=1434,x=33.9,y=77.9},{n="Stonescale Eel",m=1434,x=34,y=74.7},{n="Stonescale Eel",m=1434,x=34.5,y=73.3},{n="Stonescale Eel",m=1434,x=35.5,y=72.6},{n="Stonescale Eel",m=1434,x=36.1,y=71.5},{n="Stonescale Eel",m=1434,x=36.4,y=70}}}
 t[13423]={n="Stonescale Oil"}
-t[13444]={d={{9736,1},{15743,0.3},{15744,0.3}},o={{name="Felsteel Chest",object=181804},{name="Solid Fel Iron Chest",object=184930},{name="Solid Fel Iron Chest",object=184933}}}
-t[13446]={d={{9736,1},{15743,0.3},{15744,0.3}},o={{at={1427,35.9,45.2},at_zone="Searing Gorge",name="Dented Footlocker",object=179494},{at={1427,45.8,28.3},at_zone="Searing Gorge",name="Dented Footlocker",object=179496},{at={1447,57.9,56.7},at_zone="Azshara",name="Mossy Footlocker",object=179497}}}
+t[13444]={n="Major Mana Potion",d={{9736,1},{15743,0.3},{15744,0.3}}}
+t[13446]={n="Major Healing Potion",d={{9736,1},{15743,0.3},{15744,0.3}},o={{n="Dented Footlocker",m=1427,x=35.9,y=45.2},{n="Dented Footlocker",m=1427,x=45.8,y=28.3},{n="Mossy Footlocker",m=1447,x=57.9,y=56.7},{n="Major Healing Potion",m=1427,x=42.3,y=29.5},{n="Major Healing Potion",m=1427,x=39.1,y=24.4},{n="Major Healing Potion",m=1427,x=38.4,y=50.8},{n="Major Healing Potion",m=1427,x=40.4,y=38.2},{n="Major Healing Potion",m=1427,x=40.6,y=52.8},{n="Major Healing Potion",m=1427,x=38,y=45.9},{n="Major Healing Potion",m=1427,x=40.7,y=31.2},{n="Major Healing Potion",m=1427,x=44.6,y=54.1},{n="Major Healing Potion",m=1427,x=42.3,y=54.1}}}
 t[13448]={n="The Deed to Caer Darrow",d={{10504,0.5}}}
 t[13450]={n="The Deed to Southshore"}
 t[13451]={n="The Deed to Tarren Mill",d={{10503,0.429},{11622,0.111}}}
@@ -1827,7 +1829,7 @@ t[13512]={n="Flask of Supreme Power"}
 t[13513]={n="Flask of Chromatic Resistance"}
 t[13536]={n="Horn of Awakening"}
 t[13542]={d={{11876,1}}}
-t[13545]={n="Shellfish"}
+t[13545]={n="Shellfish",o={{n="Shellfish Trap",m=1443,x=20.3,y=71.3},{n="Shellfish Trap",m=1443,x=23.4,y=77.1},{n="Shellfish Trap",m=1443,x=18.1,y=86.5}}}
 t[13546]={n="Bloodbelly Fish"}
 t[13562]={n="Remains of Trey Lightforge"}
 t[13585]={n="Keepsake of Remembrance"}
@@ -1853,14 +1855,14 @@ t[13920]={d={{10678,0.2}}}
 t[13935]={n="Baked Salmon"}
 t[13965]={n="Blackhand's Breadth"}
 t[14046]={n="Runecloth Bag"}
-t[14047]={d={{1756,1},{68,0.664},{11880,0.343}},o={{name="Jinxed Hoodoo Pile",object=180228},{name="Jinxed Hoodoo Pile",object=180229},{name="Heavy Fel Iron Chest",object=181800}}}
-t[14048]={n="Bolt of Runecloth",o={{name="Felsteel Chest",object=181804}}}
+t[14047]={n="Runecloth",d={{1756,1},{68,0.664},{11880,0.343}}}
+t[14048]={n="Bolt of Runecloth"}
 t[14104]={n="Brightcloth Pants"}
 t[14108]={n="Felcloth Boots"}
 t[14130]={n="Wizardweave Turban"}
 t[14141]={n="Ghostweave Vest"}
 t[14227]={d={{1824,0.139},{11738,0.134},{11739,0.129}}}
-t[14256]={d={{14502,0.348},{12396,0.086},{7461,0.049}}}
+t[14256]={n="Felcloth",d={{14502,0.348},{12396,0.086},{7461,0.049}}}
 t[14339]={n="Moonwell Water Tube"}
 t[14341]={n="Rune Thread"}
 t[14342]={n="Mooncloth"}
@@ -1907,8 +1909,8 @@ t[15095]={n="Runic Leather Pants"}
 t[15314]={n="Bundle of Relics"}
 t[15328]={n="Joseph's Key"}
 t[15407]={n="Cured Rugged Hide"}
-t[15408]={d={{11736,0.515},{9701,0.5},{11737,0.462}}}
-t[15416]={d={{12464,0.008},{7044,0.007},{7043,0.002}}}
+t[15408]={n="Heavy Scorpid Scale",d={{11736,0.515},{9701,0.5},{11737,0.462}}}
+t[15416]={n="Black Dragonscale",d={{12464,0.008},{7044,0.007},{7043,0.002}}}
 t[15448]={n="Coagulated Rot"}
 t[15564]={d={{9118,0.1}}}
 t[15722]={n="Spraggle's Canteen"}
@@ -2073,7 +2075,7 @@ t[16743]={d={{3924,0.1},{3925,0.1},{3743,0.1}}}
 t[16744]={n="Warsong Oil"}
 t[16745]={n="Warsong Axe Shipment"}
 t[16746]={n="Warsong Report"}
-t[16762]={d={{4830,0.214},{4829,0.118}}}
+t[16762]={n="Fathom Core",d={{4830,0.214},{4829,0.118}}}
 t[16763]={n="Warsong Runner Update"}
 t[16764]={n="Warsong Scout Update"}
 t[16765]={n="Warsong Outrider Update"}
@@ -2093,7 +2095,7 @@ t[16968]={n="Sar'theris Striker"}
 t[16969]={n="Savage Coast Blue Sailfin"}
 t[16970]={n="Misty Reed Mahi Mahi"}
 t[16973]={n="Vial of Dire Water"}
-t[16976]={d={{12918,1}}}
+t[16976]={n="Murgut's Totem",d={{12918,1}}}
 t[17008]={d={{4421,1}}}
 t[17009]={d={{12865,1}}}
 t[17010]={d={{11666,0.422},{11667,0.347},{11668,0.234}}}
@@ -2179,17 +2181,17 @@ t[18333]={d={{11486,0.02},{11487,0.02},{11488,0.02}}}
 t[18334]={d={{11486,0.02},{11487,0.02},{11488,0.02}}}
 t[18335]={d={{13526,0.023},{11388,0.01},{8717,0.008}}}
 t[18336]={n="Gauntlet of Gordok Might"}
-t[18356]={d={{11467,0.004},{11486,0.004},{11487,0.004}}}
-t[18357]={d={{11467,0.004},{11486,0.004},{11487,0.004}}}
-t[18358]={d={{11467,0.004},{11486,0.004},{11487,0.004}}}
-t[18359]={d={{11467,0.004},{11486,0.004},{11487,0.004}}}
-t[18360]={d={{11467,0.004},{11486,0.004},{11487,0.004}}}
-t[18361]={d={{11467,0.004},{11486,0.004},{11487,0.004}}}
-t[18362]={d={{11467,0.004},{11486,0.004},{11487,0.004}}}
-t[18363]={d={{11467,0.004},{11486,0.004},{11487,0.004}}}
-t[18364]={d={{11467,0.004},{11486,0.004},{11487,0.004}}}
-t[18401]={d={{11467,0.002},{11486,0.002},{11487,0.002}}}
-t[18412]={n="Core Fragment",o={{at={"i",811,1128,-471.8,-104},name="Core Fragment",object=179553}}}
+t[18356]={n="Garona: A Study on Stealth and Treachery",d={{11467,0.004},{11486,0.004},{11487,0.004}}}
+t[18357]={n="Codex of Defense",d={{11467,0.004},{11486,0.004},{11487,0.004}}}
+t[18358]={n="The Arcanist's Cookbook",d={{11467,0.004},{11486,0.004},{11487,0.004}}}
+t[18359]={n="The Light and How to Swing It",d={{11467,0.004},{11486,0.004},{11487,0.004}}}
+t[18360]={n="Harnessing Shadows",d={{11467,0.004},{11486,0.004},{11487,0.004}}}
+t[18361]={n="The Greatest Race of Hunters",d={{11467,0.004},{11486,0.004},{11487,0.004}}}
+t[18362]={n="Holy Bologna: What the Light Won't Tell You",d={{11467,0.004},{11486,0.004},{11487,0.004}}}
+t[18363]={n="Frost Shock and You",d={{11467,0.004},{11486,0.004},{11487,0.004}}}
+t[18364]={n="The Emerald Dream",d={{11467,0.004},{11486,0.004},{11487,0.004}}}
+t[18401]={n="Nostro's Compendium of Dragon Slaying",d={{11467,0.002},{11486,0.002},{11487,0.002}}}
+t[18412]={n="Core Fragment"}
 t[18422]={d={{10184,1}}}
 t[18423]={d={{10184,1}}}
 t[18426]={n="Lethtendris's Web",d={{14327,1}}}
@@ -2330,16 +2332,16 @@ t[19802]={d={{14834,1}}}
 t[19803]={n="Brownell's Blue Striped Racer"}
 t[19805]={n="Keefer's Angelfish"}
 t[19806]={n="Dezian Queenfish"}
-t[19807]={n="Speckled Tastyfish"}
-t[19813]={n="Punctured Voodoo Doll",o={{name="Jinxed Hoodoo Pile",object=180228},{name="Jinxed Hoodoo Pile",object=180229}}}
-t[19814]={n="Punctured Voodoo Doll",o={{name="Jinxed Hoodoo Pile",object=180228},{name="Jinxed Hoodoo Pile",object=180229}}}
-t[19815]={n="Punctured Voodoo Doll",o={{name="Jinxed Hoodoo Pile",object=180228},{name="Jinxed Hoodoo Pile",object=180229}}}
-t[19816]={n="Punctured Voodoo Doll",o={{name="Jinxed Hoodoo Pile",object=180228},{name="Jinxed Hoodoo Pile",object=180229}}}
-t[19817]={n="Punctured Voodoo Doll",o={{name="Jinxed Hoodoo Pile",object=180228},{name="Jinxed Hoodoo Pile",object=180229}}}
-t[19818]={n="Punctured Voodoo Doll",o={{name="Jinxed Hoodoo Pile",object=180228},{name="Jinxed Hoodoo Pile",object=180229}}}
-t[19819]={n="Punctured Voodoo Doll",o={{name="Jinxed Hoodoo Pile",object=180228},{name="Jinxed Hoodoo Pile",object=180229}}}
-t[19820]={n="Punctured Voodoo Doll",o={{name="Jinxed Hoodoo Pile",object=180228},{name="Jinxed Hoodoo Pile",object=180229}}}
-t[19821]={n="Punctured Voodoo Doll",o={{name="Jinxed Hoodoo Pile",object=180228},{name="Jinxed Hoodoo Pile",object=180229}}}
+t[19807]={n="Speckled Tastyfish",o={{n="Speckled Tastyfish",m=1434,x=26.9,y=84.9},{n="Speckled Tastyfish",m=1434,x=27.7,y=84.2},{n="Speckled Tastyfish",m=1434,x=25.9,y=84.1},{n="Speckled Tastyfish",m=1434,x=30.4,y=83.6},{n="Speckled Tastyfish",m=1434,x=26.2,y=82.5},{n="Speckled Tastyfish",m=1434,x=31.7,y=82},{n="Speckled Tastyfish",m=1434,x=33.9,y=77.9},{n="Speckled Tastyfish",m=1434,x=34,y=74.7},{n="Speckled Tastyfish",m=1434,x=34.5,y=73.3},{n="Speckled Tastyfish",m=1434,x=35.5,y=72.6},{n="Speckled Tastyfish",m=1434,x=36.1,y=71.5},{n="Speckled Tastyfish",m=1434,x=36.4,y=70}}}
+t[19813]={n="Punctured Voodoo Doll"}
+t[19814]={n="Punctured Voodoo Doll"}
+t[19815]={n="Punctured Voodoo Doll"}
+t[19816]={n="Punctured Voodoo Doll"}
+t[19817]={n="Punctured Voodoo Doll"}
+t[19818]={n="Punctured Voodoo Doll"}
+t[19819]={n="Punctured Voodoo Doll"}
+t[19820]={n="Punctured Voodoo Doll"}
+t[19821]={n="Punctured Voodoo Doll"}
 t[19858]={n="Zandalar Honor Token"}
 t[19880]={n="Gurubashi Head Collection"}
 t[19933]={d={{11736,0.294},{11737,0.282},{11735,0.175}}}
@@ -2394,9 +2396,9 @@ t[20494]={n="Gnomeregan Gumdrop"}
 t[20495]={n="Darkspear Gumdrop"}
 t[20496]={n="Darnassus Marzipan"}
 t[20497]={n="Thunder Bluff Marzipan"}
-t[20513]={d={{15209,1},{15211,1},{15212,1}}}
-t[20514]={d={{15206,1},{15207,1},{15208,1}}}
-t[20515]={d={{15203,1},{15204,1},{15205,1}}}
+t[20513]={n="Abyssal Crest",d={{15209,1},{15211,1},{15212,1}},o={{n="Lesser Wind Stone",m=1451,x=20.5,y=86.2},{n="Lesser Wind Stone",m=1451,x=18.2,y=81.1},{n="Lesser Wind Stone",m=1451,x=39,y=42.4},{n="Lesser Wind Stone",m=1451,x=38.3,y=46.5},{n="Lesser Wind Stone",m=1451,x=27.9,y=30.6},{n="Lesser Wind Stone",m=1451,x=24.4,y=36}}}
+t[20514]={n="Abyssal Signet",d={{15206,1},{15207,1},{15208,1}},o={{n="Wind Stone",m=1451,x=17.2,y=84.8},{n="Wind Stone",m=1451,x=37.6,y=44.8},{n="Wind Stone",m=1451,x=24.7,y=32.7}}}
+t[20515]={n="Abyssal Scepter",d={{15203,1},{15204,1},{15205,1}},o={{n="Greater Wind Stone",m=1451,x=18.6,y=83.5},{n="Greater Wind Stone",m=1451,x=39.6,y=45.1},{n="Greater Wind Stone",m=1451,x=25.6,y=34}}}
 t[20519]={n="Southsea Pirate Hat",d={{7857,0.1},{7858,0.1},{7856,0.1}}}
 t[20520]={d={{10477,0.2},{10502,0.2},{10505,0.2}}}
 t[20549]={n="Darkrune Gauntlets"}
@@ -2432,22 +2434,22 @@ t[20862]={d={{15229,0.01},{15230,0.01},{15233,0.01}}}
 t[20863]={d={{15229,0.01},{15230,0.01},{15233,0.01}}}
 t[20864]={d={{15229,0.01},{15230,0.01},{15233,0.01}}}
 t[20865]={d={{15229,0.01},{15230,0.01},{15233,0.01}}}
-t[20866]={d={{15335,0.1},{15318,0.005},{15319,0.005}}}
-t[20867]={d={{15318,0.005},{15319,0.005},{15320,0.005}}}
-t[20868]={d={{15335,0.1},{15318,0.005},{15319,0.005}}}
-t[20869]={d={{15335,0.1},{15318,0.005},{15319,0.005}}}
-t[20870]={d={{15335,0.1},{15318,0.005},{15319,0.005}}}
-t[20871]={d={{15335,0.1},{15318,0.005},{15319,0.005}}}
-t[20872]={d={{15335,0.1},{15318,0.005},{15319,0.005}}}
-t[20873]={d={{15335,0.1},{15318,0.005},{15319,0.005}}}
-t[20874]={d={{15229,0.005},{15230,0.005},{15233,0.005}}}
-t[20875]={d={{15229,0.005},{15230,0.005},{15233,0.005}}}
-t[20876]={d={{15229,0.005},{15230,0.005},{15233,0.005}}}
-t[20877]={d={{15229,0.005},{15230,0.005},{15233,0.005}}}
-t[20878]={d={{15229,0.005},{15230,0.005},{15233,0.005}}}
-t[20879]={d={{15229,0.005},{15230,0.005},{15233,0.005}}}
-t[20881]={d={{15229,0.005},{15230,0.005},{15233,0.005}}}
-t[20882]={d={{15229,0.005},{15230,0.005},{15233,0.005}}}
+t[20866]={n="Azure Idol",d={{15335,0.1},{15318,0.005},{15319,0.005}}}
+t[20867]={n="Onyx Idol",d={{15318,0.005},{15319,0.005},{15320,0.005}}}
+t[20868]={n="Lambent Idol",d={{15335,0.1},{15318,0.005},{15319,0.005}}}
+t[20869]={n="Amber Idol",d={{15335,0.1},{15318,0.005},{15319,0.005}}}
+t[20870]={n="Jasper Idol",d={{15335,0.1},{15318,0.005},{15319,0.005}}}
+t[20871]={n="Obsidian Idol",d={{15335,0.1},{15318,0.005},{15319,0.005}}}
+t[20872]={n="Vermillion Idol",d={{15335,0.1},{15318,0.005},{15319,0.005}}}
+t[20873]={n="Alabaster Idol",d={{15335,0.1},{15318,0.005},{15319,0.005}}}
+t[20874]={n="Idol of the Sun",d={{15229,0.005},{15230,0.005},{15233,0.005}}}
+t[20875]={n="Idol of Night",d={{15229,0.005},{15230,0.005},{15233,0.005}}}
+t[20876]={n="Idol of Death",d={{15229,0.005},{15230,0.005},{15233,0.005}}}
+t[20877]={n="Idol of the Sage",d={{15229,0.005},{15230,0.005},{15233,0.005}}}
+t[20878]={n="Idol of Rebirth",d={{15229,0.005},{15230,0.005},{15233,0.005}}}
+t[20879]={n="Idol of Life",d={{15229,0.005},{15230,0.005},{15233,0.005}}}
+t[20881]={n="Idol of Strife",d={{15229,0.005},{15230,0.005},{15233,0.005}}}
+t[20882]={n="Idol of War",d={{15229,0.005},{15230,0.005},{15233,0.005}}}
 t[20884]={d={{15369,0.3},{15339,0.1},{15340,0.1}}}
 t[20885]={d={{15341,0.4},{15348,0.4},{15369,0.1}}}
 t[20886]={d={{15339,0.4},{15340,0.4},{15369,0.1}}}
@@ -2675,7 +2677,7 @@ t[22622]={n="Craftsman's Writ - Stonescale Eel"}
 t[22623]={n="Craftsman's Writ - Plated Armorfish"}
 t[22624]={n="Craftsman's Writ - Lightning Eel"}
 t[22637]={d={{11380,1},{11382,1}}}
-t[22682]={n="Frozen Rune",o={{at={"i",841,3233.9,-3439,288},name="Frozen Rune",object=181287}}}
+t[22682]={n="Frozen Rune"}
 t[22708]={d={{15974,1},{15975,1},{15976,1}}}
 t[22719]={n="Omarion's Handbook"}
 t[22723]={n="A Letter from the Keeper of the Rolls"}
@@ -2707,34 +2709,34 @@ t[190186]={n="Wooden Figurine"}
 t[190187]={n="Withered Scarf"}
 t[190232]={d={{3782,1}}}
 t[190309]={n="Wooden Figurine"}
-t[203754]={n="Archmage Antonidas: The Unabridged Autobiography"}
-t[203755]={n="Archmage Theocritus' Research Journal"}
+t[203754]={n="Archmage Antonidas: The Unabridged Autobiography",o={{n="Library Book",m=1455,x=75.7,y=10.5}}}
+t[203755]={n="Archmage Theocritus' Research Journal",o={{n="Library Book",m=1429,x=65.4,y=70.1}}}
 t[206157]={n="Seaforium Mining Charge"}
 t[206159]={n="Venture Co Disguise"}
 t[206175]={n="Pine Salve"}
 t[206345]={n="Fish Chunks"}
-t[207972]={n="The Lessons of Ta'zo"}
-t[208185]={n="The Apothecary's Metaphysical Primer"}
-t[208800]={n="Baxtan: On Destructive Magics"}
-t[208860]={n="Rumi of Gnomeregan: The Collected Works"}
+t[207972]={n="The Lessons of Ta'zo",o={{n="Mural of Ta'zo",m=1454,x=38.7,y=78.4}}}
+t[208185]={n="The Apothecary's Metaphysical Primer",o={{n="Apothecary Society Primer",m=1420,x=59.4,y=52.3}}}
+t[208800]={n="Baxtan: On Destructive Magics",o={{n="Goblin Tome",m=1413,x=62.7,y=36.3}}}
+t[208860]={n="Rumi of Gnomeregan: The Collected Works",o={{n="Gnomish Tome",m=1432,x=35.5,y=48.3},{n="Gnomish Tome",m=1436,x=52.6,y=53.8}}}
 t[209748]={n="Althalaxx Orb"}
 t[209778]={d={{4463,0.25}}}
 t[209779]={d={{6073,0.433},{6115,0.161},{11697,nil}}}
 t[209800]={n="Orb Fragments"}
 t[209836]={n="Althalaxx Orb"}
-t[209843]={n="Nar'thalas Almanac, Vol. 74"}
-t[209844]={n="The Dalaran Digest, Vol. 23"}
-t[209845]={n="Bewitchments and Glamours"}
-t[209846]={n="Secrets of the Dreamers"}
-t[209847]={n="Arcanic Systems Manual"}
-t[209848]={n="Goaz Scrolls"}
-t[209849]={n="Crimes Against Anatomy"}
-t[209850]={n="Runes of the Sorcerer-Kings"}
-t[209851]={n="Fury of the Land"}
+t[209843]={n="Nar'thalas Almanac, Vol. 74",o={{n="Scrolls",m=1439,x=59.6,y=22.2}}}
+t[209844]={n="The Dalaran Digest, Vol. 23",o={{n="Dalaran Digest",m=1421,x=63.4,y=63.1}}}
+t[209845]={n="Bewitchments and Glamours",o={{n="Spellbook",m=1436,x=45.4,y=70.4}}}
+t[209846]={n="Secrets of the Dreamers",o={{n="Scrolls",m=1414,x=52.8,y=54.7}}}
+t[209847]={n="Arcanic Systems Manual",o={{n="Manual",m=1413,x=56.3,y=8.8}}}
+t[209848]={n="Goaz Scrolls",o={{n="Scrolls",m=1437,x=33.6,y=47.9}}}
+t[209849]={n="Crimes Against Anatomy",o={{n="Spellbook",m=1431,x=16.4,y=28.4}}}
+t[209850]={n="Runes of the Sorcerer-Kings",o={{n="Scrolls",m=1432,x=77.4,y=14}}}
+t[209851]={n="Fury of the Land",o={{n="Scrolls",m=1442,x=74.4,y=85.7}}}
 t[209872]={n="Dragonslayer's Helm"}
 t[209873]={n="Dragonslayer's Shield"}
 t[209874]={n="Dragonslayer's Lance"}
-t[210177]={n="Ataeric: On Arcane Curiosities"}
+t[210177]={n="Ataeric: On Arcane Curiosities",o={{n="Arcane Secrets",m=1421,x=43.4,y=41.2}}}
 t[210183]={n="Horn of Xelthos"}
 t[210187]={d={{3989,nil}}}
 t[210953]={n="Eye of Bhossca"}
@@ -2744,7 +2746,7 @@ t[211813]={n="Silverwing Sentinel Charm"}
 t[211814]={n="Warsong Outrider Mark"}
 t[212347]={n="Illari's Key"}
 t[212792]={d={{216474,1}}}
-t[213165]={n="Basilisks: Should Petrification be Feared?"}
+t[213165]={n="Basilisks: Should Petrification be Feared?",o={{n="Research Notes",m=1434,x=41.4,y=50.9}}}
 t[213422]={n="Illegible Recipe",d={{2564,0.1},{2562,0.078},{2566,nil}}}
 t[213526]={n="Hybrid Haunch",d={{2347,1}}}
 t[213527]={n="Smuggler's Spice Blend"}
@@ -2752,12 +2754,12 @@ t[213566]={n="Arbor Tarantula Specimen"}
 t[213567]={n="Flesh Picker Specimen"}
 t[213568]={n="Hay Weevil Specimen"}
 t[215441]={n="Broken Hammer"}
-t[215683]={n="Geomancy: The Stone-Cold Truth"}
-t[215815]={n="Defensive Magics 101"}
-t[215816]={n="A Web of Lies: Debunking Myths and Legends"}
-t[215817]={n="Demons and You"}
-t[215820]={n="Mummies: A Guide to the Unsavory Undead"}
-t[215822]={n="RwlRwlRwlRwl!"}
+t[215683]={n="Geomancy: The Stone-Cold Truth",o={{n="Scrolls",m=1441,x=34.4,y=40.1}}}
+t[215815]={n="Defensive Magics 101",o={{n="Manual",m=1416,x=48.4,y=57.7}}}
+t[215816]={n="A Web of Lies: Debunking Myths and Legends",o={{n="Scrolls",m=1417,x=73.6,y=65.2}}}
+t[215817]={n="Demons and You",o={{n="Mysterious Book",m=1443,x=55.1,y=26.2}}}
+t[215820]={n="Mummies: A Guide to the Unsavory Undead",o={{n="Scrolls",m=1418,x=56.7,y=39.9}}}
+t[215822]={n="RwlRwlRwlRwl!",o={{n="Waterlogged Book",m=1445,x=57.2,y=20.8}}}
 t[216610]={n="Orders from the Grand Crusader"}
 t[216616]={n="Compound Cage Key",d={{939,0.216},{978,nil}}}
 t[216617]={n="Kurzen Fighter's Uniform"}
@@ -2809,13 +2811,13 @@ t[220169]={n="Symbol of Faith"}
 t[220213]={n="Fel Lifeblood"}
 t[220214]={d={{6004,nil},{6005,nil},{6006,nil}}}
 t[220216]={n="Infernal Lasso"}
-t[220345]={n="Sanguine Sorcery"}
-t[220346]={n="Legends of the Tidesages"}
-t[220348]={n="Everyday Etiquette"}
-t[220349]={n="Stonewrought Design"}
-t[220350]={n="Venomous Journeys"}
-t[220352]={n="A Mind of Metal"}
-t[220353]={n="Conjurer's Codex"}
+t[220345]={n="Sanguine Sorcery",o={{n="Book",m=1435,x=70.3,y=51.7}}}
+t[220346]={n="Legends of the Tidesages",o={{n="Book",m=1446,x=72.6,y=47.8}}}
+t[220348]={n="Everyday Etiquette",o={{n="Book",m=1447,x=20.8,y=62}}}
+t[220349]={n="Stonewrought Design",o={{n="Book",m=1428,x=29.1,y=28.9}}}
+t[220350]={n="Venomous Journeys",o={{n="Book",m=1425,x=36,y=72.8}}}
+t[220352]={n="A Mind of Metal",o={{n="Book",m=1427,x=37.8,y=49.3}}}
+t[220353]={n="Conjurer's Codex",o={{n="Book",m=1419,x=55.4,y=32.2}}}
 t[221359]={d={{2927,1},{2928,nil}}}
 t[221360]={d={{7286,0.615}}}
 t[221361]={d={{5245,1},{5246,0.667},{5247,nil}}}
@@ -2828,14 +2830,14 @@ t[227687]={n="Orthas' Favorite Gold Tooth"}
 t[227689]={n="Partially-Digested Plate Armor"}
 t[227690]={n="Necrotic Runestone"}
 t[227911]={d={{10429,nil}}}
-t[228132]={n="Undead Potatoes"}
-t[228133]={n="Magma or Lava?"}
-t[228134]={n="Northern Kalimdor - A Comprehensive Guide"}
-t[228135]={n="A Study of the Light"}
-t[228136]={n="Ka-Boom!"}
-t[228138]={n="The Knight and the Lady"}
-t[228140]={n="Scourge: Undead Menace or Misunderstood?"}
-t[228141]={n="Necromancy 101"}
+t[228132]={n="Undead Potatoes",o={{n="Book",m=1422,x=38.2,y=54.6}}}
+t[228133]={n="Magma or Lava?",o={{n="Book",m=1428,x=26.2,y=22.4}}}
+t[228134]={n="Northern Kalimdor - A Comprehensive Guide",o={{n="Book",m=1448,x=65.2,y=3.3}}}
+t[228135]={n="A Study of the Light",o={{n="Book",m=1423,x=71.8,y=48.3}}}
+t[228136]={n="Ka-Boom!",o={{n="Book",m=1452,x=60.7,y=37.7}}}
+t[228138]={n="The Knight and the Lady",o={{n="Book",m=1423,x=47.2,y=42.3}}}
+t[228140]={n="Scourge: Undead Menace or Misunderstood?",o={{n="Book",m=1423,x=26.4,y=15.1}}}
+t[228141]={n="Necromancy 101",o={{n="Book",m=1422,x=69.2,y=72.4}}}
 t[235256]={d={{6200,0.3},{6201,nil},{6202,nil}}}
 t[235334]={d={{236496,nil}}}
 t[235470]={n="Satyrweed"}
@@ -2913,12 +2915,12 @@ t[251983]={n="Fel Infused Blossom"}
 t[252661]={d={{251966,0.697}}}
 t[252665]={d={{251115,0.66}}}
 t[252670]={d={{251245,0.582}}}
-t[252760]={d={{252068,0.317},{259398,0.02}}}
+t[252760]={n="Stolen Shen'dar Supplies",d={{252068,0.317},{259398,0.02}}}
 t[253152]={n="Aonda's Written Report"}
 t[253239]={n="Azgalor's Ashes"}
 t[253247]={n="Banner of Ironforge"}
 t[253249]={n="Horde Flag"}
-t[253341]={d={{249053,0.412}}}
+t[253341]={n="Hyjal Owl Feather",d={{249053,0.412}}}
 t[253591]={n="Ripe Stormapple"}
 t[253595]={n="Flutterfly Dust"}
 t[253596]={d={{252820,0.354}}}
@@ -2966,7 +2968,7 @@ t[257809]={n="Parcel of Mail"}
 t[257941]={d={{254588,0.342}}}
 t[257942]={d={{254589,1}}}
 t[257945]={d={{251918,0.267},{255534,nil}}}
-t[258296]={d={{13596,0.3},{12225,nil}}}
+t[258296]={n="Vial of Earth Song Water",d={{13596,0.3},{12225,nil}}}
 t[258323]={d={{7458,0.277}}}
 t[258530]={d={{757,0.362}}}
 t[258735]={n="Phantasmal Blade"}
@@ -3157,7 +3159,7 @@ t[264160]={n="Craftsman's Writ: Soul Pouch"}
 t[264356]={d={{706,0.171}}}
 t[264360]={n="Diemetradon Meat"}
 t[264361]={n="Pterrordax Meat"}
-t[264501]={n="Ancient Skyborne Blade"}
+t[264501]={n="Ancient Skyborne Blade",o={{n="Ancient Sword",m=2521,x=48.9,y=72.7},{n="Ancient Sword",m=2521,x=50.4,y=44.3},{n="Ancient Sword",m=2521,x=59.9,y=82.2}}}
 t[264693]={d={{1537,0.294},{1538,nil}}}
 t[265105]={n="Lady's Tear Moss"}
 t[265140]={d={{256092,0.311}}}
@@ -3207,7 +3209,7 @@ t[267244]={n="Care Package"}
 t[267263]={n="Bundle of Lion Pelts"}
 t[267266]={n="Fresh Manure",d={{258574,0.417},{258573,0.384}}}
 t[267289]={n="Scarlet Dart Tuber"}
-t[267361]={d={{4275,0.056}}}
+t[267361]={n="Enchanted Silver Ingot",d={{4275,0.056}}}
 t[267412]={d={{1942,0.156},{1943,0.114}}}
 t[267413]={n="Gnomeregan Archival Data"}
 t[267414]={d={{260157,0.233}}}
@@ -3330,7 +3332,7 @@ t[272027]={n="Mark of Xavius",d={{247234,1}}}
 t[272028]={n="Freya's Sigil"}
 t[272126]={n="Makeshift Bandages"}
 t[272190]={n="Gronok's Key",d={{263749,nil}}}
-t[272313]={n="Ancient Hilt"}
+t[272313]={n="Ancient Hilt",o={{n="Ancient Hilt",m=2521,x=58.1,y=24.1}}}
 t[272448]={n="Purified Kor Gem"}
 t[272925]={n="Ketharas' Note"}
 t[272936]={d={{259874,nil}}}
@@ -3406,7 +3408,7 @@ t[275719]={d={{3130,nil}}}
 t[275720]={d={{3130,0.313},{3131,0.237}}}
 t[275722]={d={{266851,1}}}
 t[275723]={d={{266852,1}}}
-t[275851]={d={{275437,0.165},{267006,0.158}}}
+t[275851]={n="Necrotic Crystal Fragment",d={{275437,0.165},{267006,0.158}}}
 t[275882]={n="Intercepted Shipment"}
 t[275903]={n="Hol'anyee's Big Book of Big Lizards"}
 t[275927]={n="Sun-Bleached Bone"}
@@ -3414,7 +3416,7 @@ t[275958]={n="Abandoned Supplies"}
 t[275985]={n="Unsullied Owl Statuette"}
 t[275991]={n="Galvinquam's Drinking Gourd"}
 t[275996]={n="The Founding of Dalaran"}
-t[275997]={d={{246664,0.2},{246017,nil}}}
+t[275997]={n="Cracked Sentry Core",d={{246664,0.2},{246017,nil}}}
 t[275998]={n="Galvinquam's Belongings"}
 t[276064]={n="War Paint Wrap"}
 t[276070]={d={{267307,1}}}
@@ -3520,7 +3522,7 @@ t[279822]={n="Khaz Modan Iron"}
 t[279913]={n="Witch Doctor Ti'ik's Head",d={{270772,1}}}
 t[279915]={n="Nord'el"}
 t[279924]={n="Nord'el"}
-t[279934]={d={{4323,0.581},{4324,0.387},{4329,nil}}}
+t[279934]={n="Shed Dark Dragonscale",d={{4323,0.581},{4324,0.387},{4329,nil}}}
 t[279991]={n="Dry Branch"}
 t[279993]={n="Titanic Keystone",d={{270892,1}}}
 t[280042]={n="Tattered Spellbook"}
@@ -3635,4 +3637,4 @@ t[286415]={d={{247209,nil}}}
 t[286647]={d={{252711,1}}}
 t[287958]={n="Titan Relic"}
 t[287959]={n="Titan Relic"}
-t[287992]={n="Old Key"}
+t[287992]={n="Old Key",o={{n="Old Crate",m=1444,x=76.6,y=48}}}

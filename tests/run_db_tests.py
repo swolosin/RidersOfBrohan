@@ -50,6 +50,21 @@ if ns.services and len(list(ns.services.keys())) > 1000:
 if ns.nodes:
     elwynn = ns.nodes.herb[1429]
     check("Elwynn has Peacebloom spots", elwynn is not None and any(n[1] == "Peacebloom" for n in elwynn.values()))
+# recipes
+lvl = list(DB.LevelingRecipes("Alchemy", 1, None, 5).values())
+check("alchemy at 1 has orange recipes", len(lvl) > 0 and lvl[0].color == "orange", [r.rec.n for r in lvl])
+fa = list(DB.LevelingRecipes("First Aid", 1, None, 10).values())
+check("Forever: Minor Healing Potion is First Aid", any(r.rec.n == "Minor Healing Potion" for r in fa))
+check("orange before yellow", all(lvl[i].color == "orange" or lvl[i + 1].color != "orange" for i in range(len(lvl) - 1)))
+mhp = ns.recipes["First Aid"][1244431]
+check("recipe colours", DB.RecipeColor(mhp, 1) == "orange" and DB.RecipeColor(mhp, 200) == "gray")
+check("reagent names", DB.ItemName(2447) == "Peacebloom")
+cook = [r for r in ns.recipes["Cooking"].values() if r.ri]
+check("recipe items carry a source", len(cook) > 20 and any(r.rv for r in cook))
+check("recipe source text", isinstance(DB.RecipeSource(cook[0]), str))
+# objects
+with_obj = [i for i in ns["items"].values() if i.o]
+check("quest items picked from objects", len(with_obj) > 100, len(with_obj))
 print(f"meta: {dict(ns.meta)}")
 print("All DB tests passed." if not fails else f"{len(fails)} failed")
 sys.exit(1 if fails else 0)

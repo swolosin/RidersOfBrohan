@@ -81,6 +81,43 @@ def loc(entry) -> list | None:
     return None
 
 
+def _pt3(p):
+    if isinstance(p, list) and len(p) == 3 and all(isinstance(v, (int, float)) for v in p):
+        return [int(p[0]), round(float(p[1]), 1), round(float(p[2]), 1)]
+
+
+def object_spots(cdb: dict, qd: dict | None, fallback: str | None = None) -> list:
+    """Where an item is picked up from objects (chests, crates, plants): [{name, map, x, y}], max 12.
+    Sources: item node_spots {objId: [[map,x,y]..]}, att_found_in [{name, at:[[map,x,y]..]}],
+    and the quest record's need.objects [{name, at:[map,x,y]}]."""
+    out, seen = [], set()
+
+    def add(name, p):
+        p = _pt3(p)
+        if not p:
+            return
+        key = (p[0], round(p[1]), round(p[2]))
+        if key in seen:
+            return
+        seen.add(key)
+        out.append({"n": name or "Object", "m": p[0], "x": p[1], "y": p[2]})
+
+    for ob in (qd or {}).get("o") or []:
+        at = ob.get("at")
+        for p in (at if at and isinstance(at[0], list) else [at]):
+            add(ob.get("name"), p)
+    for ob in cdb.get("att_found_in") or []:
+        if isinstance(ob, dict):
+            for p in ob.get("at") or []:
+                add(ob.get("name"), p)
+    spots = cdb.get("node_spots")
+    if isinstance(spots, dict):
+        for pts in spots.values():
+            for p in pts or []:
+                add(fallback, p)
+    return out[:12]
+
+
 def main() -> int:
     cache = json.load(open(CACHE / "everlook_cache.json", encoding="utf-8"))
     bulk = json.load(open(CACHE / "quests_bulk.json", encoding="utf-8"))["data"]
@@ -152,8 +189,8 @@ def main() -> int:
                         if isinstance(dr, dict) and dr.get("npc"):
                             qd["d"][dr["npc"]] = dr.get("chance")
                             want_npcs.add(dr["npc"])
-                    if it.get("objects"):
-                        qd["o"] = it["objects"][:6] if isinstance(it["objects"], list) else None
+                    if isinstance(it.get("objects"), list):
+                        qd["o"] = (qd["o"] or []) + [{"name": ob.get("name"), "at": ob.get("at")} for ob in it["objects"] if isinstance(ob, dict)]
             q["it"] = need or None
             q["g"] = cdb.get("goal") or None
             q["min"] = q["r"] or cdb.get("min")
@@ -213,8 +250,7 @@ def main() -> int:
                        if isinstance(p, list) and len(p) == 3 and isinstance(p[1], (int, float))]
                 c = camp(pts)
                 npcs[dr[0]] = {"n": rn.get("name"), "c": list(c) if c else None, "sp": pts[:MAX_SPAWNS] or None}
-        objs = (cdb.get("objects") or [])[:6] if isinstance(cdb.get("objects"), list) else None
-        items[iid] = {"n": raw.get("name") or cdb.get("name") or (qd and qd["n"]), "d": drops or None, "o": objs or (qd and qd["o"]) or None}
+        items[iid] = {"n": raw.get("name") or cdb.get("name") or (qd and qd["n"]), "d": drops or None, "o": object_spots(cdb, qd, raw.get("name")) or None}
         stats["item"] += 1
 
     OUT.mkdir(exist_ok=True)
@@ -264,6 +300,49 @@ def main() -> int:
                     continue
                 lst.append([name, x, y])
                 stats["node_" + kind] += 1
+    names_for_reagents: dict = {}
+    # profession recipes (spells_bulk.json + items_bulk.json from everlookdb.com/downloads/)
+    recipes: dict = {}
+    sp_path, it_path = CACHE / "spells_bulk.json", CACHE / "items_bulk.json"
+    if sp_path.exists() and it_path.exists():
+        bulk_items = {r["id"]: r for r in json.load(open(it_path, encoding="utf-8"))["data"]}
+        profs = {"Alchemy", "Blacksmithing", "Cooking", "Enchanting", "Engineering", "Leatherworking", "Tailoring",
+                 "First Aid", "Mining", "Poisons"}
+        for r in json.load(open(sp_path, encoding="utf-8"))["data"]:
+            if r.get("internal") or r.get("skill") not in profs or not (r.get("creates") or r.get("reagent_ids")):
+                continue
+            reag = []
+            for part in str(r.get("reagent_ids") or "").split(","):
+                if ":" in part:
+                    a, b = part.split(":", 1)
+                    if a.strip().isdigit():
+                        reag.append([int(a), int(b) if b.strip().isdigit() else 1])
+            rec = {"n": r["name"], "cr": r.get("creates") or None, "re": reag or None,
+                   "s": [r.get("skillrank") or 0, r.get("yellow") or 0, r.get("green") or 0, r.get("gray") or 0],
+                   "src": r.get("source") or None, "tc": r.get("train_cost") or None}
+            ri = r.get("recipe") or 0
+            if ri and ri in bulk_items:
+                bi = bulk_items[ri]
+                vend = [int(x.split(":")[1]) for x in str(bi.get("source_ids") or "").split(",") if x.strip().startswith("vendor:")]
+                rec["ri"] = ri
+                rec["rs"] = bi.get("source") or None
+                rec["rv"] = vend[:6] or None
+                rec["rp"] = bi.get("buy") or None
+            for rid, _ in reag:
+                if rid not in names_for_reagents and rid in bulk_items:
+                    names_for_reagents[rid] = bulk_items[rid]["name"]
+            if rec["cr"] and rec["cr"] in bulk_items:
+                names_for_reagents[rec["cr"]] = bulk_items[rec["cr"]]["name"]
+            recipes.setdefault(r["skill"], {})[r["id"]] = rec
+            stats["recipe"] += 1
+    with open(OUT / "Recipes.lua", "w", encoding="utf-8", newline="\n") as f:
+        f.write(header + "local _, ns = ...\nlocal t = {}\nns.recipes = t\nns.itemNames = {}\n")
+        for prof in sorted(recipes):
+            f.write(f"t[{lval(prof)}]={{}}\n")
+            for sid in sorted(recipes[prof]):
+                f.write(f"t[{lval(prof)}][{sid}]={lval(recipes[prof][sid])}\n")
+        for iid in sorted(names_for_reagents):
+            f.write(f"ns.itemNames[{iid}]={lval(names_for_reagents[iid])}\n")
     with open(OUT / "Nodes.lua", "w", encoding="utf-8", newline="\n") as f:
         f.write(header + "local _, ns = ...\nlocal t = { herb = {}, mine = {} }\nns.nodes = t\n")
         for kind in ("herb", "mine"):

@@ -307,6 +307,38 @@ def main():
         lua.execute("WOW.quests[1].done = true")
         lines = [l.text for l in ns.Tracker.Lines().values()]
         check("tracker shows turn-in NPC", any("turn in to Commander Althea Ebonlocke" in t for t in lines), lines)
+        # /cg recipes
+        lua.execute("WOW.keepPrinted = WOW.printed WOW.printed = {} WOW.realSkill = ns_State_Skill")
+        realSkill = ns.State.Skill
+        ns.State.Skill = lua.eval("function(n) if n == 'Alchemy' then return 60, 75 end end")
+        ns.QuestData.Recipes("alch")
+        out = lua.eval("table.concat(WOW.printed, '\\n')")
+        check("/cg recipes alchemy lists recipes with reagents", "Alchemy 60/75" in out and "x " in out and "Empty Vial" in out, out[:300])
+        lua.execute("WOW.printed = {}")
+        ns.QuestData.Recipes("")
+        check("/cg recipes with no arg uses your professions", "Alchemy 60/75" in lua.eval("table.concat(WOW.printed, ' ')"))
+        ns.State.Skill = realSkill
+        # /cg find
+        lua.execute("WOW.printed = {}")
+        hits = ns.QuestData.Find("innkeeper")
+        check("/cg find innkeeper", hits is not None and "1." in lua.eval("table.concat(WOW.printed, ' ')"))
+        lua.execute("WOW.printed = WOW.keepPrinted")
+        # object pins: a quest whose item comes from chests/books
+        import itertools
+        dbq = dbns.quests
+        target = None
+        for qid, q in dbq.items():
+            for it in (q.it.values() if q.it else []):
+                item = dbns["items"][it[1]]
+                if item and item.o:
+                    target = (qid, item.o[1].m, q.n)
+                    break
+            if target:
+                break
+        lua.execute(f"WOW.quests = {{ {{ title = {target[2]!r}, questID = {target[0]}, level = 24, isHeader = false }} }}".replace("'", '"') if '"' not in target[2] else "WOW.quests = {}")
+        ns.QuestData.Invalidate()
+        pins = list(ns.Pins.Collect(target[1]).values())
+        check("object pins for quest items", any(p.kind == "objective" and p.questID == target[0] and p.npc is None for p in pins), target)
         lua.execute("WOW.quests = {} CGDB = nil")
         ns.QuestData.db = None
 
