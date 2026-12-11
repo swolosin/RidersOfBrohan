@@ -93,6 +93,17 @@ def flush() -> None:
         _dirty = 0
 
 
+def _lst(v, n=None) -> list:
+    """Lists come back as lists, dicts or scalars depending on the record; always give a list."""
+    if v is None:
+        return []
+    if isinstance(v, dict):
+        v = list(v.values())
+    elif not isinstance(v, list):
+        v = [v]
+    return v[:n] if n else v
+
+
 def _pt(at, zone=None) -> dict | None:
     if not at:
         return None
@@ -114,7 +125,7 @@ def npc(npc_id: int) -> dict | None:
     c = j.get("classic_db") or {}
     zones = c.get("at_zones") or []
     spawns = [_pt(a, zones[i] if i < len(zones) else None) for i, a in enumerate(c.get("at") or [])]
-    drops = [{"item": d[0], "chance": d[1]} for d in (c.get("drops") or [])[:15]]
+    drops = [{"item": d[0], "chance": d[1]} for d in _lst(c.get("drops"), 15)]
     return {"id": int(npc_id), "name": j.get("name"), "spawns": [s for s in spawns if s], "drops": drops,
             "level": c.get("level"), "url": j.get("url")}
 
@@ -128,8 +139,8 @@ def item(item_id: int) -> dict | None:
     by = c.get("eg_dropped_by") or c.get("dropped_by") or []
     return {"id": int(item_id), "name": j.get("name"),
             "dropped_by": [{"name": d.get("name"), "npc": d.get("npc"), "chance": d.get("chance"),
-                            "level": d.get("level"), "zone": d.get("map_name")} for d in by[:8]],
-            "objects": (c.get("node_spots") or [])[:10], "sold_by": (c.get("sold_by") or [])[:5],
+                            "level": d.get("level"), "zone": d.get("map_name")} for d in _lst(by, 8)],
+            "objects": _lst(c.get("node_spots"), 10), "sold_by": _lst(c.get("sold_by"), 5),
             "url": j.get("url")}
 
 
@@ -199,7 +210,7 @@ def quest(qid: int, with_spawns: bool = True) -> dict | None:
             out.append(dd)
         e["dropped_by"] = out
         if it.get("objects"):
-            e["objects"] = it["objects"][:6]
+            e["objects"] = _lst(it["objects"], 6)
         get.append(e)
     names: dict = {}
     # player-recorded objectives ('item|10|Ghoul Fang') give the names, in the order of p['needs']
@@ -216,7 +227,7 @@ def quest(qid: int, with_spawns: bool = True) -> dict | None:
                                      "step": g.get("step"), "steps": g.get("steps")},
         "giver": ends(c.get("from"), p.get("from_at")),
         "turn_in": ends(c.get("to"), p.get("to_at")),
-        "kill": kill, "collect": get, "provided_items": provided, "spots": c.get("spots") or [],
+        "kill": kill, "collect": get, "provided_items": provided, "spots": _lst(c.get("spots")),
         "objectives_text": c.get("goal"), "source": c.get("source"), "build": j.get("build"),
         "url": j.get("url"),
     }
