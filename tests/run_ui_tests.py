@@ -17,8 +17,8 @@ def toc():
     out = []
     for line in open(os.path.join(ADDON, "RidersOfBrohan_UI.toc"), encoding="utf-8"):
         line = line.strip()
-        if line and not line.startswith("#") and os.path.exists(os.path.join(ADDON, line.replace("\\", os.sep))):
-            out.append(line.replace("\\", os.sep))  # Data/UIPlan.lua is per player and may be absent
+        if line and not line.startswith("#"):
+            out.append(line.replace("\\", os.sep))
     return out
 
 
@@ -130,9 +130,10 @@ def boot(plan=None, cls="PRIEST", pre=""):
     lua.execute(pre)
     ns = lua.table()
     for rel in toc():
-        code = open(os.path.join(ADDON, rel), encoding="utf-8").read()
-        if rel.endswith("UIPlan.lua") and plan:
-            code = "local _, ns = ...\nns.UIPlan = " + plan
+        if rel.endswith("UIPlan.lua"):  # per-player file: the test supplies its own (or none)
+            code = "local _, ns = ...\nns.UIPlan = " + (plan or "nil")
+        else:
+            code = open(os.path.join(ADDON, rel), encoding="utf-8").read()
         fn = lua.execute("return function(...) " + code + "\nend")
         fn("RidersOfBrohan_UI", ns)
     lua.globals().ROBUI_NS = ns
