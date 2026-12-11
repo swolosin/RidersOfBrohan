@@ -23,7 +23,8 @@ ns.defaults = {
 	arrow = { shown = true, locked = false, point = "CENTER", x = 0, y = 280, scale = 1 }, -- above your head, out of the way
 	arriveYards   = 12,
 	autoRanks     = true,      -- swap action-bar spells to the newest rank you learn
-	autoQuest     = true,      -- accept / turn in quests once you open the NPC (Shift = manual)
+	autoQuest     = true,      -- turn in quests once you open the NPC (Shift = manual)
+	autoAccept    = false,     -- also auto-accept? off: you read the quest and click Accept
 	autoSell      = true,      -- sell greys + sell-plan "vendor" items when you open a vendor
 	autoRepair    = true,      -- repair at vendors that can
 	nodes         = { herb = {}, mine = {} }, -- account-wide gathered node memory

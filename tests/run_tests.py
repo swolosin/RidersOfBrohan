@@ -160,6 +160,26 @@ def main():
     lua.execute("WOW.quests[1].done = true")
     ns.Guide.Recompute(ns.Guide)
     check("complete quest advances to turn-in step", ns.Guide.current.title == "Turn in gnolls", ns.Guide.current.title)
+    # pickup steps wait until the quest is in the log (arriving isn't enough)
+    lua.execute("""
+        WOW.quests = {}
+        ClaudeGuide.ClaudeNotes.updated = 'test-pickup'
+        ClaudeGuide.ClaudeNotes.waypoints = {
+            { title = 'Take gnolls + wolves', zone = 'Westfall', x = 50, y = 50, pickup = { 124, 125 } },
+            { title = 'Kill gnolls', zone = 'Westfall', x = 60, y = 60, done = 124 },
+        }
+    """)
+    ns.Guide.Recompute(ns.Guide)
+    ns.Arrow.Update()
+    ns.Guide.Recompute(ns.Guide)
+    check("arrival doesn't end a pickup step", ns.Guide.current.title == "Take gnolls + wolves", ns.Guide.current.title)
+    lua.execute("WOW.quests = { { title = 'Gnolls', questID = 124, level = 20, isHeader = false, done = false } }")
+    ns.Guide.Recompute(ns.Guide)
+    check("pickup waits for every quest", ns.Guide.current.title == "Take gnolls + wolves", ns.Guide.current.title)
+    lua.execute("WOW.flagged = { [125] = true }")
+    ns.Guide.Recompute(ns.Guide)
+    check("pickup done once accepted (or already turned in)", ns.Guide.current.title == "Kill gnolls", ns.Guide.current.title)
+    lua.execute("WOW.flagged = nil")
     # /cg cleanup: preview keeps everything; "yes" drops only off-plan, unfinished quests
     lua.execute("""
         WOW.quests = {
@@ -239,12 +259,16 @@ def main():
     check("ranks leave max-rank spells alone", lua.eval("WOW.actions[2]") == 2050)
     check("ranks leave cursor empty", lua.eval("WOW.cursor") is None)
 
-    # auto quest: accepts plan quests, refuses skip-list quests
+    # quest accept is the player's by default: the dialog stays open to read
     lua.execute("WOW.questDialog = { id = 98386, title = \"Alther's Mill\", xp = 1650 } ClaudeGuide:Fire('QUEST_DETAIL')")
-    check("auto-accept quest", lua.eval("WOW.questDialog.accepted") is True)
+    check("no auto-accept by default", lua.eval("WOW.questDialog.accepted") is None)
+    lua.execute("SlashCmdList.CLAUDEGUIDE('autoaccept on')")
+    lua.execute("WOW.questDialog = { id = 98386, title = \"Alther's Mill\", xp = 1650 } ClaudeGuide:Fire('QUEST_DETAIL')")
+    check("auto-accept when turned on", lua.eval("WOW.questDialog.accepted") is True)
     lua.execute("ClaudeGuide.SkipQuests = ClaudeGuide.SkipQuests or {} ClaudeGuide.SkipQuests[999] = true")
     lua.execute("WOW.questDialog = { id = 999, title = 'Slow quest' } ClaudeGuide:Fire('QUEST_DETAIL')")
     check("skip-list quest not accepted", lua.eval("WOW.questDialog.accepted") is None)
+    lua.execute("SlashCmdList.CLAUDEGUIDE('autoaccept off')")
 
     # auto sell: greys and plan 'vendor' items go; whites and AH items stay
     lua.execute("""

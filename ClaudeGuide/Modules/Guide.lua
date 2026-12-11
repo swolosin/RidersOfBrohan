@@ -42,8 +42,21 @@ end
 --   done = questID  -> step finished when that quest is complete or gone from the log
 --   turnin = questID -> step finished when that quest is gone from the log (turned in)
 --   minLevel = n    -> step finished once you reach level n
--- Steps without a condition finish when you arrive.
+--   pickup = questID or {ids} -> step finished once every quest is in your log (or already
+--                     turned in) - you read and accept it yourself, the arrow waits for you
+-- Steps without a condition finish when you arrive (pure travel).
+local function Flagged(id)
+	return C_QuestLog and C_QuestLog.IsQuestFlaggedCompleted and C_QuestLog.IsQuestFlaggedCompleted(id)
+end
+
 local function StepDone(w, inLog)
+	if w.pickup then
+		local ids = type(w.pickup) == "table" and w.pickup or { w.pickup }
+		for _, id in ipairs(ids) do
+			if not inLog[id] and not Flagged(id) then return false end
+		end
+		return true
+	end
 	if w.done then
 		local q = inLog[w.done]
 		return (not q) or q.complete
@@ -68,7 +81,8 @@ local function NotesWaypoint()
 	return {
 		kind = "claude", key = "claude:" .. i, mapID = mapID, x = w.x and w.x / 100, y = w.y and w.y / 100,
 		title = w.title or ("Claude step " .. i), note = w.note, radius = w.radius,
-		conditional = (w.done or w.turnin or w.minLevel) and true or nil,
+		conditional = (w.done or w.turnin or w.minLevel or w.pickup) and true or nil,
+		pickup = w.pickup and true or nil,
 	}, ("Claude's plan, step %d/%d: %s%s%s"):format(i, #notes.waypoints, w.title or "", w.note and (" - " .. w.note) or "", w.zone and (" in " .. w.zone) or "")
 end
 
@@ -263,7 +277,8 @@ function Guide:Arrived(t)
 	elseif t.kind == "claude" then
 		if t.conditional then
 			-- you're in the area; the step ends when its quest condition is met
-			ns.Say("You're there. " .. (t.note or t.title or ""), "here:" .. t.key)
+			ns.Say((t.pickup and "You're there - talk to the quest giver and accept when you're ready. " or "You're there. ")
+				.. (t.note or t.title or ""), "here:" .. t.key)
 			return
 		end
 		ns.char.noteIndex = (ns.char.noteIndex or 1) + 1

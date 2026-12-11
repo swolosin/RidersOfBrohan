@@ -84,6 +84,7 @@ C_Map = {
 C_QuestLog = {
 	GetNumQuestLogEntries = function() return #WOW.quests end,
 	GetInfo = function(i) return WOW.quests[i] end,
+	IsQuestFlaggedCompleted = function(id) return WOW.flagged and WOW.flagged[id] or false end,
 	IsComplete = function(id) for _, q in ipairs(WOW.quests) do if q.questID == id then return q.done end end end,
 	GetQuestObjectives = function() return { { text = "Defias Thug slain: 3/8", finished = false, numFulfilled = 3, numRequired = 8 } } end,
 	SetSelectedQuest = function(id) WOW.selectedQuest = id end,

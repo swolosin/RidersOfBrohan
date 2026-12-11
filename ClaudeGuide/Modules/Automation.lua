@@ -1,7 +1,8 @@
 -- ClaudeGuide: the window chores Blizzard allows addons to do (same pattern as Leatrix Plus
 -- and Questie): only after YOU open an NPC or vendor window. Never moves, targets, casts,
 -- buys or posts. Hold Shift while opening a window to do it by hand.
---   quests: accept (unless on the skip list), turn in, take the reward when there's no choice
+--   quests: turn in, take the reward when there's no choice. Accepting is YOURS by default
+--           (read the quest, click Accept); /cg autoaccept on brings back auto-accept.
 --   vendor: sell grey items + items Claude's sell plan marks "vendor", then repair
 local _, ns = ...
 local Auto = {}
@@ -10,6 +11,7 @@ ns.Automation = Auto
 local function On(key) return ns.db.enabled and ns.db[key] end
 local function Manual() return IsShiftKeyDown and IsShiftKeyDown() end
 local function Skip(id) return id and ns.SkipQuests and ns.SkipQuests[id] end
+local function AutoAccept() return On("autoQuest") and ns.db.autoAccept end
 
 local function XPText(xp) return (xp and xp > 0) and (" |cff00ff00+%s XP|r"):format(BreakUpLargeNumbers and BreakUpLargeNumbers(xp) or xp) or "" end
 
@@ -18,7 +20,7 @@ ns:On("QUEST_DETAIL", function()
 	local id = GetQuestID and GetQuestID()
 	local xp = GetRewardXP and GetRewardXP() or 0
 	if Skip(id) then ns.Print(("Not on your plan (skip list): %s - accept by hand if you want it."):format(GetTitleText and GetTitleText() or id)) return end
-	if not On("autoQuest") or Manual() then return end
+	if not AutoAccept() or Manual() then return end
 	ns.Print(("Accepted: %s%s"):format(GetTitleText and GetTitleText() or "?", XPText(xp)))
 	AcceptQuest()
 end)
@@ -53,6 +55,7 @@ ns:On("GOSSIP_SHOW", function()
 	for _, q in ipairs(C_GossipInfo.GetActiveQuests and C_GossipInfo.GetActiveQuests() or {}) do
 		if q.isComplete then return C_GossipInfo.SelectActiveQuest(q.questID) end
 	end
+	if not AutoAccept() then return end -- you pick which quest to read
 	for _, q in ipairs(C_GossipInfo.GetAvailableQuests and C_GossipInfo.GetAvailableQuests() or {}) do
 		if not Skip(q.questID) and not q.isTrivial then return C_GossipInfo.SelectAvailableQuest(q.questID) end
 	end
@@ -64,6 +67,7 @@ ns:On("QUEST_GREETING", function()
 		local _, complete = GetActiveTitle(i)
 		if complete then return SelectActiveQuest(i) end
 	end
+	if not AutoAccept() then return end
 	for i = 1, (GetNumAvailableQuests and GetNumAvailableQuests() or 0) do
 		local isTrivial, _, _, _, questID = GetAvailableQuestInfo(i)
 		if not isTrivial and not Skip(questID) then return SelectAvailableQuest(i) end

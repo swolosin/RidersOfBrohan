@@ -41,8 +41,10 @@ The loop:
    bags, spells, talents, recent events, addon errors) - check synced_minutes_ago.
 3. You decide the fastest next steps and call set_plan with ordered waypoints. Each waypoint:
    {title, zone (exact in-game zone name), x, y (map %), note, and ONE finish condition:
+    pickup=<questID or [ids]> (the player has accepted it - ALWAYS use this for "take quest X"
+    steps; the player reads and accepts quests by hand, arriving must not advance them),
     done=<questID> (objectives complete), turnin=<questID> (quest handed in), minLevel=<n>,
-    or none (finishes on arrival)}.
+    or none (pure travel: finishes on arrival)}.
    Also skip_quests {questID: reason} for slow/low-XP/elite quests, sell_plan for items, tips.
 4. Tell the player to /reload. The arrow walks them through the waypoints; chat explains each step.
 
@@ -102,11 +104,13 @@ def set_plan(message: str, waypoints: list[dict], tips: list[str] | None = None,
              keep_existing_lists: bool = True, max_level: int | None = None) -> str:
     """Write the plan the in-game arrow follows (player must /reload after).
 
-    waypoints: ordered list of {title, zone, x, y, note?, done?|turnin?|minLevel?}.
+    waypoints: ordered list of {title, zone, x, y, note?, pickup?|done?|turnin?|minLevel?}.
       zone = exact in-game zone name ("Redridge Mountains"), x/y = map percent 0-100.
       done=<questID> finishes when that quest's objectives are complete (or it leaves the log);
       turnin=<questID> finishes when it's handed in; minLevel=<n> when the player reaches n;
-      no condition = finishes when they arrive.
+      pickup=<questID or [ids]> finishes once every listed quest is in the log (or already
+      turned in) - use it for every quest pick-up step; the player accepts quests by hand.
+      no condition = finishes when they arrive (pure travel only).
     skip_quests: {"<questID>": "reason"} - never routed to; /cg cleanup offers to abandon them.
     sell_plan: {"<itemID>": {"post": copper_each} | {"vendor": true} | {"keep": true}, "note": "..."}.
     keep_existing_lists: merge skip_quests/sell_plan/tips into the current ones instead of replacing.

@@ -11,7 +11,7 @@ local function Help()
 		"|cffffff00/cg plan|r - ask the companion app for a new plan (syncs; /reload when it's ready)",
 		"|cffffff00/cg questing on|off|r - questing mode (off hides the arrow; on re-syncs and finds your place in the plan)",
 		"|cffffff00/cg quests|r - your quests ranked by XP   |cffffff00/cg ranks|r - put newest spell ranks on your bars",
-		"|cffffff00/cg auto on|off|r - quest accept/turn-in, vendor selling, repair, spell ranks (|cffffff00/cg autoquest|autosell|autorepair on|off|r)",
+		"|cffffff00/cg auto on|off|r - quest turn-in, vendor selling, repair, spell ranks (|cffffff00/cg autoquest|autoaccept|autosell|autorepair on|off|r)",
 		"|cffffff00/cg cleanup|r - list quests not on your plan   |cffffff00/cg cleanup yes|r - abandon them",
 		"|cffffff00/cg route|r - leveling route   |cffffff00/cg dungeons|r - dungeons for your level",
 		"|cffffff00/cg ah|r - what's worth selling (Auctionator prices)",
@@ -141,7 +141,7 @@ local function Auto(rest)
 	if rest == "on" or rest == "off" then
 		for _, k in ipairs({ "autoQuest", "autoSell", "autoRepair", "autoRanks" }) do ns.db[k] = rest == "on" end
 	end
-	ns.Print(("Auto - quests %s, sell %s, repair %s, spell ranks %s. Hold Shift at an NPC to do it by hand."):format(
+	ns.Print(("Auto - quest turn-in %s (accept: " .. (ns.db.autoAccept and "auto" or "you") .. "), sell %s, repair %s, spell ranks %s. Hold Shift at an NPC to do it by hand."):format(
 		ns.db.autoQuest and "on" or "off", ns.db.autoSell and "on" or "off", ns.db.autoRepair and "on" or "off", ns.db.autoRanks and "on" or "off"))
 end
 
@@ -250,7 +250,8 @@ Handle = function(msg)
 	elseif cmd == "quests" then Quests()
 	elseif cmd == "ranks" then RanksCmd(rest:lower())
 	elseif cmd == "auto" then Auto(rest:lower())
-	elseif cmd == "autoquest" then Toggle("autoQuest", "Auto quest accept/turn-in", rest:lower())
+	elseif cmd == "autoquest" then Toggle("autoQuest", "Auto quest turn-in", rest:lower())
+	elseif cmd == "autoaccept" then Toggle("autoAccept", "Auto quest accept", rest:lower())
 	elseif cmd == "autosell" then Toggle("autoSell", "Auto sell greys + plan 'vendor' items", rest:lower())
 	elseif cmd == "autorepair" then Toggle("autoRepair", "Auto repair", rest:lower())
 	elseif cmd == "cleanup" then Cleanup(rest:lower())

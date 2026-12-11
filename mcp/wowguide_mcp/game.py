@@ -128,7 +128,7 @@ def read_plan() -> dict:
     }
 
 
-WAYPOINT_KEYS = {"title", "zone", "x", "y", "note", "done", "turnin", "minLevel", "radius"}
+WAYPOINT_KEYS = {"title", "zone", "x", "y", "note", "done", "turnin", "minLevel", "radius", "pickup"}
 
 
 def validate_waypoints(wps: list[dict]) -> list[dict]:
@@ -146,6 +146,9 @@ def validate_waypoints(wps: list[dict]) -> list[dict]:
         for k in ("done", "turnin", "minLevel"):
             if k in w and w[k] is not None:
                 w[k] = int(w[k])
+        if w.get("pickup") is not None:
+            pk = w["pickup"]
+            w["pickup"] = [int(x) for x in pk] if isinstance(pk, (list, tuple)) else int(pk)
         clean.append({k: v for k, v in w.items() if v is not None})
     return clean
 
