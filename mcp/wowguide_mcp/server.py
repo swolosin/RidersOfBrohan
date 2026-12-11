@@ -17,7 +17,7 @@ from pathlib import Path
 
 from mcp.server.mcpserver import Image, MCPServer
 
-from . import game
+from . import bnet, game
 
 ROOT = Path(__file__).resolve().parents[2]          # repo / package root (has docs/, tools/)
 RESEARCH = ROOT / "docs" / "research"
@@ -103,7 +103,8 @@ def get_plan() -> dict:
 @mcp.tool()
 def set_plan(message: str, waypoints: list[dict], tips: list[str] | None = None,
              skip_quests: dict[str, str] | None = None, sell_plan: dict[str, dict] | None = None,
-             keep_existing_lists: bool = True, max_level: int | None = None) -> str:
+             keep_existing_lists: bool = True, max_level: int | None = None,
+             allow_unverified_quests: bool = False) -> str:
     """Write the plan the in-game arrow follows (player must /reload after).
 
     waypoints: ordered list of {title, zone, x, y, note?, pickup?|done?|turnin?|minLevel?|travel?}.
@@ -117,7 +118,16 @@ def set_plan(message: str, waypoints: list[dict], tips: list[str] | None = None,
     skip_quests: {"<questID>": "reason"} - never routed to; /cg cleanup offers to abandon them.
     sell_plan: {"<itemID>": {"post": copper_each} | {"vendor": true} | {"keep": true}, "note": "..."}.
     keep_existing_lists: merge skip_quests/sell_plan/tips into the current ones instead of replacing.
-    max_level: when the player passes this level the addon says the plan is outleveled and asks for a new one."""
+    max_level: when the player passes this level the addon says the plan is outleveled and asks for a new one.
+    Every quest ID is checked against Blizzard's official Forever data when API keys are set up:
+    unknown IDs are refused (allow_unverified_quests=True overrides), mismatched titles are warned."""
+    warns: list[str] = []
+    if bnet.available():
+        game.validate_waypoints([dict(w) for w in waypoints])
+        errs, warns = bnet.check_waypoints(waypoints)
+        if errs and not allow_unverified_quests:
+            raise ValueError("Plan refused - fix these quest IDs (use blizzard_zone_quests / blizzard_quests):\n" + "\n".join(errs))
+        warns = errs + warns
     cur = game.read_plan()
     skip = dict(cur["skip_quests"]) if keep_existing_lists else {}
     sell = dict(cur["sell_plan"]) if keep_existing_lists else {}
@@ -127,7 +137,10 @@ def set_plan(message: str, waypoints: list[dict], tips: list[str] | None = None,
     path = game.write_plan({"bars": cur.get("bars"), "macros": cur.get("macros"), "max_level": max_level, "message": message, "waypoints": waypoints, "tips": new_tips,
                             "skip_quests": {k: (v if isinstance(v, str) else "skip") for k, v in skip.items()},
                             "sell_plan": sell})
-    return f"Plan written to {path} ({len(waypoints)} waypoints). Tell the player to type /reload in game."
+    out = f"Plan written to {path} ({len(waypoints)} waypoints). Tell the player to type /reload in game."
+    if warns:
+        out += "\nCheck these (Blizzard data):\n" + "\n".join(warns)
+    return out
 
 
 @mcp.tool()
@@ -149,6 +162,21 @@ def set_bars(bars: list[dict] | None = None, macros: list[dict] | None = None) -
         cur["macros"] = macros
     path = game.write_plan(cur)
     return f"Bar plan written to {path}. Tell the player: /reload, then /cg bars to preview, /cg bars yes to apply."
+
+
+@mcp.tool()
+def blizzard_quests(quest_ids: list[int]) -> dict:
+    """Blizzard's official WoW Forever data for quest IDs (Battle.net API): title, zone, faction,
+    level and prerequisite requirements, XP, money, reputation, reward items, quest text.
+    null = Blizzard doesn't know that ID in Forever. No NPC/mob locations - use Questie for those."""
+    return {str(q): bnet.quest(q) for q in quest_ids}
+
+
+@mcp.tool()
+def blizzard_zone_quests(zone: str) -> list[dict]:
+    """Every quest Blizzard lists for a zone in WoW Forever (id + title), e.g. "Duskwood".
+    Use it to find the right quest IDs before set_plan."""
+    return bnet.zone_quests(zone)
 
 
 @mcp.tool()
