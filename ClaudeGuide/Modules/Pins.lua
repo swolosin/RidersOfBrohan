@@ -75,6 +75,13 @@ function Pins.Collect(mapID)
 	return out
 end
 
+-- What the map actually shows: Collect() trimmed by the focus mode, plus gathering spots.
+function Pins.Visible(mapID)
+	local out = ns.Focus and ns.Focus.Filter(Pins.Collect(mapID), mapID) or Pins.Collect(mapID)
+	if ns.Focus then for _, g in ipairs(ns.Focus.GatherPins(mapID)) do out[#out + 1] = g end end
+	return out
+end
+
 -- objective text from the quest log ("Skeletal Warrior slain: 8/8") marked done?
 function Pins.ObjectiveDone(questID, name)
 	if not name then return false end
@@ -94,12 +101,20 @@ local ICONS = {
 	available = { atlas = "QuestNormal", tex = "Interface\\GossipFrame\\AvailableQuestIcon", size = 18 },
 	turnin = { atlas = "QuestTurnin", tex = "Interface\\GossipFrame\\ActiveQuestIcon", size = 18 },
 	objective = { tex = "Interface\\Buttons\\WHITE8X8", size = 9 },
+	gather = { tex = "Interface\\Icons\\INV_Misc_Flower_02", size = 16 },
 }
 
 local function Tooltip(pin)
 	local p = pin.data
-	local q = ns.QuestData.Quest(p.questID)
 	GameTooltip:SetOwner(pin, "ANCHOR_RIGHT")
+	if p.kind == "gather" then
+		GameTooltip:AddLine("Gathering spot", 0.3, 0.9, 0.4)
+		GameTooltip:AddLine(p.label, 1, 1, 1, true)
+		GameTooltip:AddLine("Click to set the arrow. /cg map herbs off to hide.", 0.6, 0.6, 0.6)
+		GameTooltip:Show()
+		return
+	end
+	local q = ns.QuestData.Quest(p.questID)
 	GameTooltip:AddLine(q and q.n or ("Quest " .. p.questID), 1, 0.82, 0.1)
 	if q and q.l then GameTooltip:AddLine(("Level %d%s"):format(q.l, q.c and (" - " .. table.concat(q.c, "/") .. " quest") or ""), 0.8, 0.8, 0.8) end
 	local npc = p.npc and ns.QuestData.NPC(p.npc)
@@ -121,7 +136,7 @@ local function Acquire(canvas)
 		pin:SetScript("OnClick", function(self)
 			local d = self.data
 			local mapID = WorldMapFrame and WorldMapFrame:GetMapID()
-			ns.Guide:SetManual({ mapID = mapID, x = d.x, y = d.y, title = (ns.QuestData.Quest(d.questID) or {}).n or "Quest" })
+			ns.Guide:SetManual({ mapID = mapID, x = d.x, y = d.y, title = d.kind == "gather" and d.label or (ns.QuestData.Quest(d.questID) or {}).n or "Quest" })
 		end)
 	end
 	pin:SetParent(canvas)
@@ -140,7 +155,7 @@ local function Place(map)
 	local canvas = map:GetCanvas()
 	local w, h = canvas:GetWidth(), canvas:GetHeight()
 	local scale = 1 / (map:GetCanvasScale() or 1)
-	for _, p in ipairs(Pins.Collect(map:GetMapID())) do
+	for _, p in ipairs(Pins.Visible(map:GetMapID())) do
 		local pin = Acquire(canvas)
 		pin.data = p
 		local icon = ICONS[p.kind]
@@ -152,7 +167,7 @@ local function Place(map)
 		else
 			pin.icon:SetTexture(icon.tex)
 		end
-		pin.icon:SetVertexColor(p.color[1], p.color[2], p.color[3])
+		if p.kind == "gather" then pin.icon:SetVertexColor(1, 1, 1) else pin.icon:SetVertexColor(p.color[1], p.color[2], p.color[3]) end
 		pin:SetFrameLevel(canvas:GetFrameLevel() + (p.kind == "objective" and 2000 or 2100))
 		pin:ClearAllPoints()
 		pin:SetPoint("CENTER", canvas, "TOPLEFT", p.x * w / scale, -p.y * h / scale)

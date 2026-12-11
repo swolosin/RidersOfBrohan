@@ -148,7 +148,7 @@ def set_plan(message: str, waypoints: list[dict], tips: list[str] | None = None,
     skip.update({int(k): v for k, v in (skip_quests or {}).items()})
     sell.update({int(k): v for k, v in (sell_plan or {}).items()})
     new_tips = list(tips or [])
-    path = game.write_plan({"bars": cur.get("bars"), "macros": cur.get("macros"), "max_level": max_level, "message": message, "waypoints": waypoints, "tips": new_tips,
+    path = game.write_plan({"bars": cur.get("bars"), "macros": cur.get("macros"), "focus": cur.get("focus"), "max_level": max_level, "message": message, "waypoints": waypoints, "tips": new_tips,
                             "skip_quests": {k: (v if isinstance(v, str) else "skip") for k, v in skip.items()},
                             "sell_plan": sell})
     out = f"Plan written to {path} ({len(waypoints)} waypoints). Tell the player to type /reload in game."
@@ -176,6 +176,28 @@ def set_bars(bars: list[dict] | None = None, macros: list[dict] | None = None) -
         cur["macros"] = macros
     path = game.write_plan(cur)
     return f"Bar plan written to {path}. Tell the player: /reload, then /cg bars to preview, /cg bars yes to apply."
+
+
+@mcp.tool()
+def set_focus(map: str | None = None, gather: bool | None = None, opportunities: bool | None = None,
+              min_xp_pct: float | None = None) -> str:
+    """How busy the in-game map is and what pops up. Keeps the current plan (player must /reload).
+    map: "focus" = only quests in your plan + the quest log (best for max-level efficiency),
+         "nearby" = focus + quests within ~400 yards, "all" = every quest (the old Questie view).
+    gather: show herb/ore hotspots for the player's skill on the map.
+    opportunities: pop-up when an off-plan quest is right next to the player, with a do/skip call.
+    min_xp_pct: an off-plan quest is "worth it" from this % of a level (default 4; 2x it = worth a detour).
+    The player can override in game (/cg map ..., /cg popups ...) until they type /cg map ai.
+    Player answers to pop-ups show up in the event log (kinds opportunity / opportunity_answer)."""
+    cur = game.read_plan()
+    focus = dict(cur.get("focus") or {})
+    for k, v in {"map": map, "gather": gather, "opportunities": opportunities, "min_xp_pct": min_xp_pct}.items():
+        if v is not None:
+            focus[k] = v
+    cur["focus"] = game.validate_focus(focus)
+    cur["updated"] = None
+    game.write_plan(cur)
+    return f"Focus set to {cur['focus']}. Tell the player to /reload."
 
 
 @mcp.tool()

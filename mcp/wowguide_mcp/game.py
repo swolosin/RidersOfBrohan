@@ -108,7 +108,7 @@ def load_character(name: str | None = None) -> dict:
 
 
 # ---------------------------------------------------------------- the plan file (Data/ClaudeNotes.lua)
-EMPTY_PLAN = {"updated": "", "message": "", "waypoints": [], "tips": [], "skip_quests": {}, "sell_plan": {}}
+EMPTY_PLAN = {"updated": "", "message": "", "waypoints": [], "tips": [], "skip_quests": {}, "sell_plan": {}, "focus": {}}
 
 
 def read_plan() -> dict:
@@ -122,7 +122,7 @@ def read_plan() -> dict:
     notes = ns.get("ClaudeNotes") or {}
     return {
         "updated": notes.get("updated", ""), "message": notes.get("message", ""), "max_level": notes.get("maxLevel"),
-        "bars": notes.get("bars") or [], "macros": notes.get("macros") or [],
+        "bars": notes.get("bars") or [], "macros": notes.get("macros") or [], "focus": notes.get("focus") or {},
         "waypoints": notes.get("waypoints") or [], "tips": notes.get("tips") or [],
         "skip_quests": ns.get("SkipQuests") or {}, "sell_plan": ns.get("SellPlan") or {},
     }
@@ -194,6 +194,26 @@ def validate_macros(macros: list[dict]) -> list[dict]:
     return out
 
 
+FOCUS_MAP = {"focus", "nearby", "all"}
+
+
+def validate_focus(f: dict) -> dict:
+    """Map/pop-up focus written by the AI: {map, gather, opportunities, min_xp_pct}."""
+    out: dict = {}
+    for k, v in f.items():
+        if k == "map":
+            if v not in FOCUS_MAP:
+                raise ValueError(f"focus.map must be one of {sorted(FOCUS_MAP)}")
+            out[k] = v
+        elif k in ("gather", "opportunities"):
+            out[k] = bool(v)
+        elif k == "min_xp_pct":
+            out[k] = max(0.5, min(25.0, float(v)))
+        else:
+            raise ValueError(f"unknown focus key {k!r} (allowed: map, gather, opportunities, min_xp_pct)")
+    return out
+
+
 def write_plan(plan: dict) -> Path:
     """Write Data/ClaudeNotes.lua. The player picks it up with /reload."""
     skip = {int(k): str(v) for k, v in (plan.get("skip_quests") or {}).items()}
@@ -210,6 +230,8 @@ def write_plan(plan: dict) -> Path:
         notes["bars"] = validate_bars(plan["bars"])
     if plan.get("macros"):
         notes["macros"] = validate_macros(plan["macros"])
+    if plan.get("focus"):
+        notes["focus"] = validate_focus(plan["focus"])
     lines = [
         "-- Plan written by an AI assistant through the wow-forever-guide MCP server.",
         "-- /reload in game to load it. Format: see the MCP tool 'set_plan'.",

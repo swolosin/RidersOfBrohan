@@ -339,6 +339,55 @@ def main():
         ns.QuestData.Invalidate()
         pins = list(ns.Pins.Collect(target[1]).values())
         check("object pins for quest items", any(p.kind == "objective" and p.questID == target[0] and p.npc is None for p in pins), target)
+        # focus: map modes, gathering hotspots, off-plan pop-ups
+        F, O = ns.Focus, ns.Opportunity
+        plan = lua.eval("{ [56] = true }")
+        avail = lua.eval("function(id) return { kind = 'available', questID = id } end")
+        check("focus hides off-plan quests", not F.Keep(avail(1), "focus", plan, 10))
+        check("focus keeps plan quests", F.Keep(avail(56), "focus", plan, None))
+        check("nearby shows close quests only", F.Keep(avail(1), "nearby", plan, 100) and not F.Keep(avail(1), "nearby", plan, 2000))
+        check("all shows everything", F.Keep(avail(1), "all", plan, None))
+        check("quest-log pins always shown", F.Keep(lua.eval("{ kind = 'turnin', questID = 1 }"), "focus", plan, None))
+        nodes = lua.eval("{ {'Peacebloom',10,10}, {'Peacebloom',11,12}, {'Silverleaf',12,11}, {'Peacebloom',13,13}, {'Mageroyal',14,14}, {'Copper Vein',60,60}, {'Copper Vein',61,61}, {'Copper Vein',62,60} }")
+        hs = list(F.Hotspots(nodes, lua.eval("{ herb = 20 }"), 5).values())
+        check("herb hotspot found, mageroyal (50) skipped", len(hs) == 1 and hs[0].count == 4 and "Peacebloom" in hs[0].label, [(h.label, h.count) for h in hs])
+        hs = list(F.Hotspots(nodes, lua.eval("{ herb = 20, mine = 1 }"), 5).values())
+        check("ore hotspot too with mining", len(hs) == 2)
+        lua.execute("ns_q = { l = 6, xp = 450, k = { { 1, 8 } } }")
+        v, why, _ = O.Judge(lua.eval("ns_q"), lua.eval("{ level = 6, xpMax = 2800, turninNear = true }"))
+        check("judge: 16% of a level -> do it", v == "do", why)
+        v, why, _ = O.Judge(lua.eval("{ l = 6, xp = 120, it = { { 1, 10 } } }"), lua.eval("{ level = 6, xpMax = 2800, turninNear = true, dropChance = 0.3 }"))
+        check("judge: little XP, lots of loot -> skip", v == "skip" and "too much work" in why, why)
+        v, why, _ = O.Judge(lua.eval("{ l = 12, xp = 900 }"), lua.eval("{ level = 6, xpMax = 2800 }"))
+        check("judge: too high -> skip", v == "skip" and "too dangerous" in why)
+        v, why, _ = O.Judge(lua.eval("{ l = 6, xp = 200, k = { { 1, 6 } } }"), lua.eval("{ level = 6, xpMax = 2800, turninNear = false }"))
+        check("judge: turn-in far -> skip", v == "skip" and "far" in why, why)
+        # pop-up: stand on a quest giver in Elwynn at level 5, no plan
+        lua.execute("WOW.level = 5 WOW.quests = {} WOW.keepNotes = ns_notes")
+        keepNotes = ns.ClaudeNotes
+        ns.ClaudeNotes = None
+        ns.QuestData.Invalidate()
+        giver = None
+        for qid in ns.QuestData.Available().values():
+            q = ns.QuestData.Quest(qid)
+            if q.sl and q.sl[1] == 1429:
+                giver = (qid, q.sl[2], q.sl[3])
+                break
+        lua.execute(f"WOW.zoneMap = 1429 WOW.px = {giver[1] / 100} WOW.py = {giver[2] / 100}")
+        fid, fq, how = O.Find()
+        check("pop-up finds the quest giver you're standing at", fid is not None and how == "giver", (fid, how))
+        O.Show(fid, fq, how)
+        check("pop-up shown with advice", O.current is not None and O.current.verdict in ("do", "skip"))
+        O.Answer("do")
+        check("'Do it' adds quest to focus", F.PlanQuests()[fid] is True and ns.char.extraQuests[fid])
+        check("answered quest not offered again", O.Find()[0] != fid)
+        lua.execute("WOW.printed = {}")
+        F.Command("all")
+        check("/cg map all", F.Mode() == "all" and "all" in lua.eval("table.concat(WOW.printed, ' ')"))
+        F.Command("ai")
+        check("/cg map ai -> default (nearby without a plan)", F.Mode() == "nearby")
+        ns.ClaudeNotes = keepNotes
+        lua.execute("WOW.level = 24")
         lua.execute("WOW.quests = {} CGDB = nil")
         ns.QuestData.db = None
 

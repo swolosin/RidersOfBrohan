@@ -37,7 +37,7 @@ STATE_FILE = Path(os.environ.get("LOCALAPPDATA", tempfile.gettempdir())) / "WoWF
 # Planning tools only: no screenshots in the background (the player didn't ask for one).
 PLAN_TOOLS = ["get_character", "get_plan", "set_plan", "get_quest_xp", "best_xp_quests",
               "blizzard_quests", "blizzard_zone_quests", "quest_locations", "npc_info", "item_sources",
-              "get_prices", "list_research", "read_research", "set_bars", "ui_presets", "ui_schema", "get_ui", "set_ui"]
+              "get_prices", "list_research", "read_research", "set_bars", "ui_presets", "ui_schema", "get_ui", "set_ui", "set_focus"]
 
 
 LAST: dict = {"state": "watching"}   # last result, re-sent with every heartbeat
