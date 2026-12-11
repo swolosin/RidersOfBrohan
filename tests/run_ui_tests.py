@@ -22,7 +22,7 @@ def toc():
     return out
 
 
-def boot(plan=None, cls="PRIEST"):
+def boot(plan=None, cls="PRIEST", pre=""):
     lua = lua51.LuaRuntime(unpack_returned_tuples=True)
     lua.execute(open(os.path.join(ROOT, "tests", "wow_stub.lua"), encoding="utf-8").read())
     lua.execute('function UnitClass() return "X", "%s" end' % cls)
@@ -80,6 +80,7 @@ def boot(plan=None, cls="PRIEST"):
         end
         WOW.Obj = Obj
         function CreateFrame(kind, name, parent, template)
+            if kind == "AuraContainer" and not WOW.auraWidget then error("Unknown frame type 'AuraContainer'") end
             local f = Obj(name)
             f._kind, f._template = kind, template
             if name then _G[name] = f end
@@ -105,6 +106,7 @@ def boot(plan=None, cls="PRIEST"):
         function UnitChannelInfo() return nil end
         RAID_CLASS_COLORS = { PRIEST = { r = 1, g = 1, b = 1 }, WARRIOR = { r = 0.78, g = 0.61, b = 0.43 } }
     """)
+    lua.execute(pre)
     ns = lua.table()
     for rel in toc():
         code = open(os.path.join(ADDON, rel), encoding="utf-8").read()
@@ -125,8 +127,9 @@ lua, ns = boot()
 fire(lua, "ADDON_LOADED", "ClaudeGuideUI")
 fire(lua, "PLAYER_LOGIN")
 check("loads and starts", ns.ready)
-for e in ns.errors.values(): print("  err:", e.where, e.err[:300])
-check("no module errors", len(list(ns.errors.values())) == 0)
+errs = [e for e in ns.errors.values() if "AuraContainer" not in e.err]
+for e in errs: print("  err:", e.where, e.err[:300])
+check("no module errors", len(errs) == 0)
 check("profile keyed by First Last", ns.Settings.charKey == "Tester")
 check("priest defaults to healer preset", ns.Settings.profile.preset == "HEALER")
 check("pixel-perfect scale at 1440p", abs(ns.Scale.scale - 768 / 1440) < 1e-6 or abs(ns.Scale.scale - 2 * 768 / 1440) < 1e-6)
@@ -219,11 +222,15 @@ ns.Settings.RefreshDirty()
 check("sort by role", raid._attr["groupBy"] == "ASSIGNEDROLE")
 check("raid 21+ keeps 8 groups", raid._attr["groupFilter"] == "1,2,3,4,5,6,7,8")
 
+# ---- auras: without the widget the module must step aside (Blizzard buffs stay)
+check("auras fall back without AuraContainer", len(list(ns.Auras.containers.keys())) == 0 and any("AuraContainer" in e.err for e in ns.errors.values()))
+
 # ---- AI plan preview + apply
 plan = '{ id = "t1", why = "you heal in dungeons", preset = "TANK", changes = { ["general.fontSize"] = 14, ["bogus.path"] = 1 }, movers = { raid = "LEFT,30,0" } }'
-lua, ns = boot(plan, "WARRIOR")
+lua, ns = boot(plan, "WARRIOR", pre="WOW.auraWidget = true")
 fire(lua, "ADDON_LOADED", "ClaudeGuideUI")
 fire(lua, "PLAYER_LOGIN")
+check("auras built with the widget", ns.Auras.containers["buffs"] is not None and ns.Movers["items"]["buffs"] is not None)
 diff = list(ns.AIBridge.Diff().values())
 check("warrior defaults to melee", ns.Settings.profile.preset == "MELEE")
 check("diff shows layout change", any("Layout" in d and "Tank" in d for d in diff))
