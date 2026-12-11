@@ -123,7 +123,9 @@ function UF.UpdateHealPrediction(f)
 	if not Settings.Get("unitframes.healPrediction") then f.Heal:Hide() return end
 	f.Heal:Show()
 	f.Heal:SetMinMaxValues(0, UnitHealthMax(f.unit))
-	f.Heal:SetValue(UnitGetIncomingHeals and UnitGetIncomingHeals(f.unit) or 0)
+	local v = UnitGetIncomingHeals and UnitGetIncomingHeals(f.unit)
+	if Safe.CanUse(v) then v = v or 0 end -- only test it when it isn't secret
+	f.Heal:SetValue(v)
 end
 
 function UF.UpdateRange(f)
