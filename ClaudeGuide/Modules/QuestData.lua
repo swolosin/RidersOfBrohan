@@ -102,3 +102,21 @@ end
 
 ns:On("CG_READY", function() C_Timer.After(8, function() ns.Safe("class quests", QD.AnnounceClassQuests) end) end)
 ns:On("PLAYER_LEVEL_UP", function() C_Timer.After(3, function() ns.Safe("class quests", QD.AnnounceClassQuests) end) end)
+
+-- /cg find <what>: nearest friendly service NPC (trainer, vendor, flight master...) -> arrow.
+function QD.Find(query)
+	if not QD.Ready() or not QD.db.DB.FindService then
+		ns.Print("Needs the ClaudeGuide data addon (ClaudeGuideDB).")
+		return
+	end
+	local mapID, x, y = ns.Map.PlayerPos()
+	local hits = QD.db.DB.FindService(query, QD.Who().faction, mapID, x and x * 100, y and y * 100)
+	if #hits == 0 then ns.Print("Nothing found for '" .. query .. "'. Try e.g. herbalism trainer, flight master, innkeeper, mage trainer.") return end
+	for i = 1, math.min(3, #hits) do
+		local n = hits[i].npc
+		ns.Print(("%d. %s%s - %s %.0f, %.0f"):format(i, n.n, n.t and (" <" .. n.t .. ">") or "", ns.Map.Name(n.c[1]) or "?", n.c[2], n.c[3]))
+	end
+	local best = hits[1].npc
+	ns.Guide:SetManual({ mapID = best.c[1], x = best.c[2] / 100, y = best.c[3] / 100, title = best.n })
+	return hits
+end

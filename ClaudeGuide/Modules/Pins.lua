@@ -114,10 +114,8 @@ local function Acquire(canvas)
 		pin:SetScript("OnLeave", function() GameTooltip:Hide() end)
 		pin:SetScript("OnClick", function(self)
 			local d = self.data
-			if ns.Arrow and ns.Arrow.SetTarget then
-				local mapID = WorldMapFrame and WorldMapFrame:GetMapID()
-				ns.Arrow.SetTarget({ mapID = mapID, x = d.x, y = d.y, title = (ns.QuestData.Quest(d.questID) or {}).n or "Quest" })
-			end
+			local mapID = WorldMapFrame and WorldMapFrame:GetMapID()
+			ns.Guide:SetManual({ mapID = mapID, x = d.x, y = d.y, title = (ns.QuestData.Quest(d.questID) or {}).n or "Quest" })
 		end)
 	end
 	pin:SetParent(canvas)

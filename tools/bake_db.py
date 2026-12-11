@@ -226,6 +226,27 @@ def main() -> int:
             f.write(header + "local _, ns = ...\nlocal t = {}\nns." + var + " = t\n")
             for k in sorted(table):
                 f.write(f"t[{k}]={lval(table[k])}\n")
+    # service NPCs: trainers, vendors, flight masters, innkeepers, bankers... (tools/crawl_services.py)
+    services = {}
+    bulk_npcs_path = CACHE / "npcs_bulk.json"
+    if bulk_npcs_path.exists():
+        for r in json.load(open(bulk_npcs_path, encoding="utf-8"))["data"]:
+            sv = [x.strip() for x in str(r.get("services") or "").split(",") if x.strip() and x.strip() != "quests"]
+            if r.get("internal") or not sv:
+                continue
+            raw = raw_npcs.get(str(r["id"]))
+            cdb = (raw or {}).get("classic_db") or {}
+            pts = [[int(p[0]), round(float(p[1]), 1), round(float(p[2]), 1)] for p in (cdb.get("at") or [])
+                   if isinstance(p, list) and len(p) == 3 and isinstance(p[1], (int, float))]
+            if not pts:
+                stats["service_no_location"] += 1
+                continue
+            react = cdb.get("react") or []
+            friendly = [f for f, rr in zip(("A", "H"), react) if rr == "friendly"]
+            services[r["id"]] = {"n": r["name"], "t": r.get("title") or None, "sv": sv, "tr": r.get("trains") or None,
+                                 "se": r.get("sells") or None, "f": friendly or None, "c": pts[0]}
+            stats["service"] += 1
+    write("Services.lua", "services", services)
     write("Quests.lua", "quests", quests)
     write("NPCs.lua", "npcs", npcs)
     write("Items.lua", "items", items)

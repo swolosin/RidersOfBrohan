@@ -63,3 +63,28 @@ end
 function DB.Quest(id) return ns.quests and ns.quests[id] end
 function DB.NPC(id) return ns.npcs and ns.npcs[id] end
 function DB.Item(id) return ns.items and ns.items[id] end
+
+-- Service NPCs. query = words like "herbalism trainer", "flight master", "innkeeper", "mage trainer".
+-- Matches services, trainer specialty, title and name; only NPCs friendly to your faction.
+-- Returns a list of { id, npc, dist } sorted by distance on the given map (other maps after).
+function DB.FindService(query, faction, mapID, x, y)
+	local words = {}
+	for w in tostring(query or ""):lower():gmatch("%S+") do words[#words + 1] = w end
+	local out = {}
+	for id, n in pairs(ns.services or {}) do
+		local friendly = not n.f
+		if n.f then for _, f in ipairs(n.f) do if f == faction then friendly = true end end end
+		if friendly then
+			local hay = (table.concat(n.sv, " ") .. " " .. (n.tr or "") .. " " .. (n.t or "") .. " " .. (n.n or "")):lower()
+			local ok = #words > 0
+			for _, w in ipairs(words) do if not hay:find(w, 1, true) then ok = false break end end
+			if ok then
+				local d = math.huge
+				if n.c and n.c[1] == mapID and x then d = math.sqrt((n.c[2] - x) ^ 2 + (n.c[3] - y) ^ 2) end
+				out[#out + 1] = { id = id, npc = n, dist = d }
+			end
+		end
+	end
+	table.sort(out, function(a, b) if a.dist ~= b.dist then return a.dist < b.dist end return a.id < b.id end)
+	return out
+end

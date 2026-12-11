@@ -59,7 +59,7 @@ local function Target(questID, kind)
 		local k = dq.k and dq.k[1] and ns.QuestData.NPC(dq.k[1][1])
 		if k and k.c then at = k.c end
 	end
-	if at and ns.Arrow then ns.Arrow.SetTarget({ mapID = at[1], x = at[2] / 100, y = at[3] / 100, title = dq.n }) end
+	if at then ns.Guide:SetManual({ mapID = at[1], x = at[2] / 100, y = at[3] / 100, title = dq.n }) end
 end
 
 local function Build()

@@ -11,6 +11,7 @@ local function Help()
 		"|cffffff00/cg plan|r - ask the companion app for a new plan (syncs; /reload when it's ready)",
 		"|cffffff00/cg questing on|off|r - questing mode (off hides the arrow; on re-syncs and finds your place in the plan)",
 		"|cffffff00/cg quests|r - your quests ranked by XP   |cffffff00/cg ranks|r - put newest spell ranks on your bars",
+		"|cffffff00/cg find <what>|r - nearest trainer, vendor, flight master, innkeeper...",
 		"|cffffff00/cg ask <question>|r - ask your AI (answer after the next /reload)",
 		"|cffffff00/cg tracker on|off|r - our quest tracker  |  |cffffff00/cg pins on|off|r - map pins",
 		"|cffffff00/cg auto on|off|r - quest turn-in, vendor selling, repair, spell ranks (|cffffff00/cg autoquest|autoaccept|autosell|autorepair on|off|r)",
@@ -290,6 +291,7 @@ Handle = function(msg)
 	elseif cmd == "questing" then Questing(rest:lower())
 	elseif cmd == "plan" then PlanRequest()
 	elseif cmd == "ask" then Ask(rest)
+	elseif cmd == "find" then if rest == "" then ns.Print("Usage: /cg find herbalism trainer | flight master | innkeeper | ...") else ns.QuestData.Find(rest) end
 	elseif cmd == "bars" then ns.Bars.Apply(rest:lower() == "yes")
 	elseif cmd == "status" then
 		local s = ns.State.Snapshot()
