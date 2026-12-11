@@ -1,0 +1,21 @@
+## Interface: 16001
+## Title: |cff4fc3f7ClaudeGuide|r UI
+## Notes: Clean, modern UI for WoW Forever, set up by your AI. Part of ClaudeGuide.
+## Author: ClaudeGuide
+## Version: 0.1.0
+## OptionalDeps: ClaudeGuide
+## SavedVariables: CGUI_DB
+## SavedVariablesPerCharacter: CGUI_Char
+
+Core\Init.lua
+Data\UIPlan.lua
+Core\Forever.lua
+Core\Safe.lua
+Core\SecureQueue.lua
+Core\Settings.lua
+Core\Presets.lua
+Core\Scale.lua
+Core\Style.lua
+Core\Movers.lua
+Core\AIBridge.lua
+Core\Commands.lua
