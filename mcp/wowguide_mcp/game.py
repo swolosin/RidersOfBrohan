@@ -1,0 +1,251 @@
+"""Read/write the WoW: Forever files the guide uses. No network, no game input.
+
+Paths:
+  WOW_FOREVER_DIR  env var, default C:\\Program Files (x86)\\World of Warcraft\\_forever_
+  addon            <WOW>\\Interface\\AddOns\\ClaudeGuide
+  saved data       <WOW>\\WTF\\Account\\*\\...\\SavedVariables\\ClaudeGuide.lua (written on /reload or logout)
+"""
+from __future__ import annotations
+
+import glob
+import os
+import re
+import time
+from pathlib import Path
+
+WOW = Path(os.environ.get("WOW_FOREVER_DIR", r"C:\Program Files (x86)\World of Warcraft\_forever_"))
+ADDONS = WOW / "Interface" / "AddOns"
+ADDON = ADDONS / "ClaudeGuide"
+NOTES = Path(os.environ["CG_PLAN_FILE"]) if os.environ.get("CG_PLAN_FILE") else ADDON / "Data" / "ClaudeNotes.lua"
+COMPANION = NOTES.parent / "Companion.lua"
+XP_DIR = ADDONS / "QuestieDB" / "support" / "Forever" / "QuestXP"
+TSM_APPDATA = ADDONS / "TradeSkillMaster_AppHelper" / "AppData.lua"
+
+
+# ---------------------------------------------------------------- Lua <-> Python
+def _runtime():
+    from lupa import lua51
+    return lua51.LuaRuntime(unpack_returned_tuples=True, register_eval=False)
+
+
+def lua_to_py(obj):
+    if hasattr(obj, "items"):
+        items = list(obj.items())
+        keys = [k for k, _ in items]
+        if keys and all(isinstance(k, int) for k in keys) and sorted(keys) == list(range(1, len(keys) + 1)):
+            return [lua_to_py(obj[i]) for i in range(1, len(keys) + 1)]
+        return {(k if isinstance(k, int) else str(k)): lua_to_py(v) for k, v in items}
+    return obj
+
+
+def load_saved_vars(path: str | Path) -> dict:
+    """Run a SavedVariables file in an empty sandbox and return its globals."""
+    rt = _runtime()
+    src = Path(path).read_text(encoding="utf-8", errors="replace")
+    env = rt.eval("{}")
+    loader = rt.eval("function(src, env) local fn = assert(loadstring(src)); setfenv(fn, env); fn(); return env end")
+    return lua_to_py(loader(src, env))
+
+
+def lua_str(s) -> str:
+    s = str(s).replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n").replace("\r", "")
+    return f'"{s}"'
+
+
+def lua_value(v, indent="\t") -> str:
+    if isinstance(v, bool):
+        return "true" if v else "false"
+    if isinstance(v, (int, float)):
+        return repr(v)
+    if isinstance(v, str):
+        return lua_str(v)
+    if isinstance(v, list):
+        inner = ",\n".join(indent + "\t" + lua_value(x, indent + "\t") for x in v)
+        return "{\n" + inner + (",\n" if v else "") + indent + "}"
+    if isinstance(v, dict):
+        parts = []
+        for k, x in v.items():
+            key = f"[{k}]" if isinstance(k, int) else (k if re.fullmatch(r"[A-Za-z_]\w*", str(k)) else f"[{lua_str(k)}]")
+            parts.append(f"{indent}\t{key} = {lua_value(x, indent + chr(9))}")
+        return "{\n" + ",\n".join(parts) + (",\n" if parts else "") + indent + "}"
+    if v is None:
+        return "nil"
+    raise TypeError(f"can't write {type(v)} to Lua")
+
+
+# ---------------------------------------------------------------- characters
+def character_files() -> list[dict]:
+    out = []
+    for p in glob.glob(str(WOW / "WTF" / "Account" / "*" / "*" / "*" / "SavedVariables" / "ClaudeGuide.lua")):
+        parts = Path(p).parts
+        out.append({"file": p, "account": parts[-5], "realm": parts[-4], "character": parts[-3], "mtime": os.path.getmtime(p)})
+    out.sort(key=lambda c: c["mtime"], reverse=True)
+    return out
+
+
+def load_character(name: str | None = None) -> dict:
+    files = character_files()
+    if not files:
+        raise FileNotFoundError("No ClaudeGuide data yet. Log in with the addon enabled and type /cg sync in game.")
+    pick = files[0]
+    if name:
+        match = [f for f in files if f["character"].lower().startswith(name.lower())]
+        if not match:
+            raise FileNotFoundError(f"No character '{name}'. Known: {', '.join(f['character'] for f in files)}")
+        pick = match[0]
+    data = load_saved_vars(pick["file"]).get("ClaudeGuideCharDB", {})
+    errors = data.get("errors") or {}
+    return {
+        "character": pick["character"], "account": pick["account"],
+        "synced_minutes_ago": round((time.time() - pick["mtime"]) / 60, 1),
+        "snapshot": data.get("snapshot") or {},
+        "log": (data.get("log") or [])[-40:],
+        "errors": list(errors.values()) if isinstance(errors, dict) else errors,
+        "selftest": data.get("selftest") or {},
+        "plan_step": data.get("noteIndex"), "plan_version_seen": data.get("notesVersion"),
+        "plan_request": data.get("planRequest"), "file_mtime": pick["mtime"],
+    }
+
+
+# ---------------------------------------------------------------- the plan file (Data/ClaudeNotes.lua)
+EMPTY_PLAN = {"updated": "", "message": "", "waypoints": [], "tips": [], "skip_quests": {}, "sell_plan": {}}
+
+
+def read_plan() -> dict:
+    if not NOTES.exists():
+        return dict(EMPTY_PLAN)
+    rt = _runtime()
+    ns = rt.eval("{}")
+    chunk = rt.eval("function(src) return assert(loadstring(src)) end")(NOTES.read_text(encoding="utf-8"))
+    chunk("ClaudeGuide", ns)
+    ns = lua_to_py(ns)
+    notes = ns.get("ClaudeNotes") or {}
+    return {
+        "updated": notes.get("updated", ""), "message": notes.get("message", ""), "max_level": notes.get("maxLevel"),
+        "waypoints": notes.get("waypoints") or [], "tips": notes.get("tips") or [],
+        "skip_quests": ns.get("SkipQuests") or {}, "sell_plan": ns.get("SellPlan") or {},
+    }
+
+
+WAYPOINT_KEYS = {"title", "zone", "x", "y", "note", "done", "turnin", "minLevel", "radius"}
+
+
+def validate_waypoints(wps: list[dict]) -> list[dict]:
+    clean = []
+    for i, w in enumerate(wps, 1):
+        bad = set(w) - WAYPOINT_KEYS
+        if bad:
+            raise ValueError(f"waypoint {i}: unknown keys {sorted(bad)} (allowed: {sorted(WAYPOINT_KEYS)})")
+        if not w.get("title"):
+            raise ValueError(f"waypoint {i}: needs a title")
+        if not w.get("zone") or w.get("x") is None or w.get("y") is None:
+            raise ValueError(f"waypoint {i}: needs zone, x and y (map percent 0-100)")
+        if not (0 <= float(w["x"]) <= 100 and 0 <= float(w["y"]) <= 100):
+            raise ValueError(f"waypoint {i}: x/y are map percentages 0-100")
+        for k in ("done", "turnin", "minLevel"):
+            if k in w and w[k] is not None:
+                w[k] = int(w[k])
+        clean.append({k: v for k, v in w.items() if v is not None})
+    return clean
+
+
+def write_plan(plan: dict) -> Path:
+    """Write Data/ClaudeNotes.lua. The player picks it up with /reload."""
+    skip = {int(k): str(v) for k, v in (plan.get("skip_quests") or {}).items()}
+    sell = {int(k): v for k, v in (plan.get("sell_plan") or {}).items()}
+    notes = {
+        "updated": plan.get("updated") or time.strftime("%Y-%m-%d %H:%M:%S"),
+        "message": plan.get("message") or "",
+        "waypoints": validate_waypoints(list(plan.get("waypoints") or [])),
+        "tips": [str(t) for t in (plan.get("tips") or [])],
+    }
+    if plan.get("max_level"):
+        notes["maxLevel"] = int(plan["max_level"])
+    lines = [
+        "-- Plan written by an AI assistant through the wow-forever-guide MCP server.",
+        "-- /reload in game to load it. Format: see the MCP tool 'set_plan'.",
+        "local _, ns = ...",
+        "",
+        "ns.ClaudeNotes = " + lua_value(notes, ""),
+        "",
+        "-- Quests the guide never routes to (and /cg cleanup offers to abandon). Value = reason.",
+        "ns.SkipQuests = {",
+        *[f"\t[{k}] = true, -- {str(v).replace(chr(10), ' ')}" for k, v in sorted(skip.items())],
+        "}",
+        "",
+        "-- itemID -> { post = copper each } (post on AH) | { vendor = true } (auto-sold) | { keep = true }",
+        "ns.SellPlan = " + lua_value(sell, ""),
+        "",
+    ]
+    text = "\n".join(lines)
+    # prove it loads before replacing the live file
+    rt = _runtime()
+    rt.eval("function(src) return assert(loadstring(src)) end")(text)(None, rt.eval("{}"))
+    NOTES.parent.mkdir(parents=True, exist_ok=True)
+    if NOTES.exists():
+        NOTES.with_suffix(".lua.bak").write_text(NOTES.read_text(encoding="utf-8"), encoding="utf-8")
+    NOTES.write_text(text, encoding="utf-8")
+    return NOTES
+
+
+# ---------------------------------------------------------------- quest XP (QuestieDB Forever traces)
+_xp_cache: dict | None = None
+
+
+def quest_xp_db() -> dict[int, tuple[int, int]]:
+    global _xp_cache
+    if _xp_cache is None:
+        db = {}
+        for name in ("xpDB-classic.lua", "xpDB-traces.lua"):  # traces (real Forever players) override
+            f = XP_DIR / name
+            if f.exists():
+                for m in re.finditer(r"\[(\d+)\]\s*=\s*\{\s*(\d+)\s*,\s*(\d+)\s*\}", f.read_text(encoding="utf-8", errors="ignore")):
+                    db[int(m.group(1))] = (int(m.group(2)), int(m.group(3)))
+        _xp_cache = db
+    return _xp_cache
+
+
+# ---------------------------------------------------------------- TSM desktop-app prices
+def tsm_prices() -> tuple[dict, dict]:
+    if not TSM_APPDATA.exists():
+        return {}, {}
+    s = TSM_APPDATA.read_text(encoding="utf-8", errors="ignore")
+    items, meta = {}, {}
+    for m in re.finditer(r'LoadData\("([^"]+)","([^"]+)",\[\[(.*?)\]\]\)', s, re.S):
+        tag, scope, body = m.groups()
+        fm = re.search(r"fields=\{([^}]*)\}", body)
+        if not fm:
+            continue
+        fields = [x.strip().strip('"') for x in fm.group(1).split(",")]
+        dt = re.search(r"downloadTime=(\d+)", body)
+        meta[tag] = {"scope": scope, "downloaded": int(dt.group(1)) if dt else None}
+        d = body.find("data={")
+        for row in re.findall(r"\{([^{}]*)\}", body[d + 6:]):
+            parts = row.split(",")
+            if len(parts) != len(fields):
+                continue
+            rec = items.setdefault(parts[0].strip('"'), {})
+            for name, val in zip(fields[1:], parts[1:]):
+                rec[name] = int(val, 32) if val not in ("", None) else None
+    return items, meta
+
+
+def money(c) -> str:
+    if c is None:
+        return "-"
+    g, s, cc = c // 10000, (c // 100) % 100, c % 100
+    return f"{g}g{s:02d}s{cc:02d}c" if g else (f"{s}s{cc:02d}c" if s else f"{cc}c")
+
+
+# ---------------------------------------------------------------- companion status (Data/Companion.lua)
+def write_companion_status(**fields) -> None:
+    """state: watching | working | ready | error. The addon reads it on the next login / reload."""
+    fields.setdefault("heartbeat", int(time.time()))
+    fields.setdefault("at", int(time.time()))
+    body = lua_value({k: v for k, v in fields.items() if v is not None}, "")
+    text = ("-- Written by the ClaudeGuide companion app (outside the game). Read on login / reload.\n"
+            "local _, ns = ...\nns.Companion = " + body + "\n")
+    COMPANION.parent.mkdir(parents=True, exist_ok=True)
+    tmp = COMPANION.with_suffix(".tmp")
+    tmp.write_text(text, encoding="utf-8")
+    os.replace(tmp, COMPANION)

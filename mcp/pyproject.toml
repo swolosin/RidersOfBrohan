@@ -1,0 +1,17 @@
+[project]
+name = "wow-forever-guide-mcp"
+version = "0.1.0"
+description = "MCP server that lets any AI assistant (ChatGPT desktop, Claude, Codex, Cursor...) read your WoW: Forever character and write the in-game ClaudeGuide plan."
+requires-python = ">=3.11"
+dependencies = ["mcp>=2.3,<3", "lupa>=2.0"]
+
+[project.scripts]
+wow-forever-guide-mcp = "wowguide_mcp.server:main"
+wow-forever-guide-companion = "wowguide_mcp.companion:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["wowguide_mcp"]
