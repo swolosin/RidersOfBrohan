@@ -17,7 +17,7 @@ from pathlib import Path
 
 from mcp.server.mcpserver import Image, MCPServer
 
-from . import bnet, everlook, game
+from . import bnet, everlook, game, ui
 
 ROOT = Path(__file__).resolve().parents[2]          # repo / package root (has docs/, tools/)
 RESEARCH = ROOT / "docs" / "research"
@@ -170,6 +170,47 @@ def set_bars(bars: list[dict] | None = None, macros: list[dict] | None = None) -
         cur["macros"] = macros
     path = game.write_plan(cur)
     return f"Bar plan written to {path}. Tell the player: /reload, then /cg bars to preview, /cg bars yes to apply."
+
+
+@mcp.tool()
+def ui_presets() -> dict:
+    """ClaudeGuide UI layouts (MELEE, RANGED, CASTER, TANK, HEALER): what each sets and where frames
+    go, plus class extras and which roles each class can play. Start every UI setup here."""
+    return ui.presets()
+
+
+@mcp.tool()
+def ui_schema(module: str | None = None) -> dict:
+    """Every UI setting: type, default, range/choices, label, description, module. Filter by module."""
+    return ui.schema(module)
+
+
+@mcp.tool()
+def get_ui() -> dict:
+    """The player's current UI state (profiles, chosen layout, their own changes, frame positions).
+    Combine with get_character for class, level, screen and keybinds."""
+    return ui.current()
+
+
+@mcp.tool()
+def set_ui(why: str, preset: str | None = None, changes: dict | None = None,
+           movers: dict | None = None, notes: list[str] | None = None) -> str:
+    """Propose a UI setup. Nothing changes until the player types /cgui setup (preview) and
+    /cgui setup yes (applies out of combat; /cgui reset undoes it).
+
+    Pick the layout from class + what the player does (ui_presets): healer -> HEALER, tank -> TANK,
+    casters -> CASTER, hunters -> RANGED, melee -> MELEE. Only change settings/positions the player
+    asked about or that clearly fit their screen and role; keep their keybind logic.
+    why: one line for the player. changes: {setting path: value} (see ui_schema).
+    movers: {frame key: "POINT,x,y"}. notes: short reasons, one per change."""
+    plan, errors = ui.validate(preset, changes, movers)
+    if not plan:
+        return "Nothing to write: " + "; ".join(errors or ["empty proposal"])
+    path = ui.write_plan(plan, why, notes)
+    out = f"UI setup written to {path}. Tell the player: /reload, then /cgui setup to preview, /cgui setup yes to apply."
+    if errors:
+        out += "\nSkipped: " + "; ".join(errors)
+    return out
 
 
 @mcp.tool()
