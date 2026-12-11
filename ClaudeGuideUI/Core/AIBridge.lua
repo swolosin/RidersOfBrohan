@@ -86,6 +86,9 @@ function A.Apply()
 end
 
 function A:Init()
+	-- what the AI sees next time (SavedVariables are written on reload/logout)
+	ns:On("CGUI_READY", function() CGUI_DB.snapshot = A.Snapshot() end)
+	ns:On("PLAYER_LOGOUT", function() CGUI_DB.snapshot = A.Snapshot() end)
 	local plan = A.Plan()
 	if plan and plan.id and CGUI_DB.appliedPlan ~= plan.id and #A.Diff(plan) > 0 then
 		C_Timer.After(3, function() ns.Print("Your AI suggested a UI setup. |cff4fc3f7/cgui setup|r to see it.") end)
@@ -101,6 +104,9 @@ function A.Snapshot()
 	s.scale = ns.Scale.scale
 	s.modules = {}
 	for _, m in ipairs(ns.order) do s.modules[m.name] = m.enabled end
-	s.errors = #ns.errors
+	s.errors = {}
+	for i = math.max(1, #ns.errors - 9), #ns.errors do s.errors[#s.errors + 1] = ns.errors[i].where .. ": " .. ns.errors[i].err:sub(1, 160) end
+	local _, class = UnitClass("player")
+	s.class, s.character = class, ns.Settings.charKey
 	return s
 end

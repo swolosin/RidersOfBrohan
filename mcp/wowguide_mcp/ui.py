@@ -95,7 +95,8 @@ def current() -> dict:
     db = game.load_saved_vars(f).get("CGUI_DB") or {}
     return {"installed": True, "saved_minutes_ago": round((time.time() - os.path.getmtime(f)) / 60, 1),
             "characters": db.get("chars"), "profiles": db.get("profiles"), "account": db.get("account"),
-            "applied_plan": db.get("appliedPlan")}
+            "applied_plan": db.get("appliedPlan"),
+            "snapshot": db.get("snapshot")}  # screen size, UI scale, enabled modules, recent UI errors
 
 
 POINTS = {"TOPLEFT", "TOP", "TOPRIGHT", "LEFT", "CENTER", "RIGHT", "BOTTOMLEFT", "BOTTOM", "BOTTOMRIGHT"}
