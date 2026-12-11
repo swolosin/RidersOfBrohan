@@ -52,10 +52,24 @@ function ns:NewModule(name, order)
 	return m
 end
 
+-- Another full UI suite owns the same frames: stay in standby (core + settings only) so the two
+-- never fight. Turn the other one off on the AddOns list to switch.
+ns.RIVALS = { "ElvUI", "Tukui" }
+function ns.Rival()
+	local loaded = (C_AddOns and C_AddOns.IsAddOnLoaded) or IsAddOnLoaded
+	for _, n in ipairs(ns.RIVALS) do
+		if loaded and loaded(n) then return n end
+	end
+end
+
 local function StartModules()
 	table.sort(ns.order, function(a, b) return a.order < b.order end)
+	ns.standby = ns.Rival()
+	if ns.standby then
+		print(("|cff33ccffClaudeGuideUI|r is on standby because %s is running. To try it, turn %s off on the AddOns list (character select) and reload."):format(ns.standby, ns.standby))
+	end
 	for _, m in ipairs(ns.order) do
-		local want = (not m.Enabled) or m:Enabled()
+		local want = ((not m.Enabled) or m:Enabled()) and not (ns.standby and m.order >= 10)
 		if want and m.Init then
 			local ok, err = xpcall(function() m:Init() end, tostring)
 			m.enabled = ok

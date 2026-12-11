@@ -341,5 +341,10 @@ snap = ns.AIBridge.Snapshot()
 check("snapshot has screen + preset", snap.screen[1] == 2560 and snap.preset == "HEALER" and snap["class"] == "WARRIOR")
 
 print()
+# standby next to ElvUI
+lua2, ns2 = boot(None, "PRIEST", "C_AddOns.IsAddOnLoaded = function(n) return n == 'ElvUI' end")
+fire(lua2, "ADDON_LOADED", "ClaudeGuideUI")
+fire(lua2, "PLAYER_LOGIN")
+check("standby when ElvUI loaded", ns2.standby == "ElvUI" and ns2.UnitFrames.enabled is False and ns2.Chat.enabled is False and ns.Chat.enabled is True)
 print("All UI tests passed." if not fails else f"{len(fails)} failed")
 sys.exit(1 if fails else 0)
