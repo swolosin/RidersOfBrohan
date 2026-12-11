@@ -44,7 +44,8 @@ end
 --   minLevel = n    -> step finished once you reach level n
 --   pickup = questID or {ids} -> step finished once every quest is in your log (or already
 --                     turned in) - you read and accept it yourself, the arrow waits for you
--- Steps without a condition finish when you arrive (pure travel).
+--   travel = true   -> pure travel stop: finishes when you arrive
+-- Steps without a condition (older plans) also finish on arrival.
 local function Flagged(id)
 	return C_QuestLog and C_QuestLog.IsQuestFlaggedCompleted and C_QuestLog.IsQuestFlaggedCompleted(id)
 end
@@ -81,7 +82,7 @@ local function NotesWaypoint()
 	return {
 		kind = "claude", key = "claude:" .. i, mapID = mapID, x = w.x and w.x / 100, y = w.y and w.y / 100,
 		title = w.title or ("Claude step " .. i), note = w.note, radius = w.radius,
-		conditional = (w.done or w.turnin or w.minLevel or w.pickup) and true or nil,
+		conditional = (w.done or w.turnin or w.minLevel or w.pickup) and true or nil, -- travel/none: ends on arrival
 		pickup = w.pickup and true or nil,
 	}, ("Claude's plan, step %d/%d: %s%s%s"):format(i, #notes.waypoints, w.title or "", w.note and (" - " .. w.note) or "", w.zone and (" in " .. w.zone) or "")
 end

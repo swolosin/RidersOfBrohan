@@ -128,7 +128,7 @@ def read_plan() -> dict:
     }
 
 
-WAYPOINT_KEYS = {"title", "zone", "x", "y", "note", "done", "turnin", "minLevel", "radius", "pickup"}
+WAYPOINT_KEYS = {"title", "zone", "x", "y", "note", "done", "turnin", "minLevel", "radius", "pickup", "travel"}
 
 
 def validate_waypoints(wps: list[dict]) -> list[dict]:
@@ -146,6 +146,16 @@ def validate_waypoints(wps: list[dict]) -> list[dict]:
         for k in ("done", "turnin", "minLevel"):
             if k in w and w[k] is not None:
                 w[k] = int(w[k])
+        conds = [k for k in ("pickup", "done", "turnin", "minLevel") if w.get(k) is not None]
+        if len(conds) > 1:
+            raise ValueError(f"waypoint {i}: give ONE finish condition, not {conds}")
+        if not conds and not w.get("travel"):
+            raise ValueError(
+                f"waypoint {i} ({w['title']!r}): needs a finish condition - pickup=<questID> to take a quest, "
+                "done=<questID> for kill/collect/loot objectives (finishes when the quest reads complete), "
+                "turnin=<questID>, minLevel=<n>, or travel=true for a pure travel stop that ends on arrival")
+        if w.get("travel") and conds:
+            raise ValueError(f"waypoint {i}: travel=true can't be combined with {conds}")
         if w.get("pickup") is not None:
             pk = w["pickup"]
             w["pickup"] = [int(x) for x in pk] if isinstance(pk, (list, tuple)) else int(pk)

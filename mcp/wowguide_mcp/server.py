@@ -44,7 +44,9 @@ The loop:
     pickup=<questID or [ids]> (the player has accepted it - ALWAYS use this for "take quest X"
     steps; the player reads and accepts quests by hand, arriving must not advance them),
     done=<questID> (objectives complete), turnin=<questID> (quest handed in), minLevel=<n>,
-    or none (pure travel: finishes on arrival)}.
+    or travel=true (pure travel stop, finishes on arrival)}. Every waypoint needs one of these:
+    any kill / collect / loot / use-item step MUST be done=<questID> so the arrow only moves on
+    when the quest reads complete - never leave an objective step without a condition.
    Also skip_quests {questID: reason} for slow/low-XP/elite quests, sell_plan for items, tips.
 4. Tell the player to /reload. The arrow walks them through the waypoints; chat explains each step.
 
@@ -104,13 +106,14 @@ def set_plan(message: str, waypoints: list[dict], tips: list[str] | None = None,
              keep_existing_lists: bool = True, max_level: int | None = None) -> str:
     """Write the plan the in-game arrow follows (player must /reload after).
 
-    waypoints: ordered list of {title, zone, x, y, note?, pickup?|done?|turnin?|minLevel?}.
+    waypoints: ordered list of {title, zone, x, y, note?, pickup?|done?|turnin?|minLevel?|travel?}.
       zone = exact in-game zone name ("Redridge Mountains"), x/y = map percent 0-100.
       done=<questID> finishes when that quest's objectives are complete (or it leaves the log);
       turnin=<questID> finishes when it's handed in; minLevel=<n> when the player reaches n;
       pickup=<questID or [ids]> finishes once every listed quest is in the log (or already
       turned in) - use it for every quest pick-up step; the player accepts quests by hand.
-      no condition = finishes when they arrive (pure travel only).
+      travel=true = finishes when they arrive (pure travel only). Exactly one condition is required;
+      kill/collect/loot steps must use done=<questID> so they end only when the quest reads complete.
     skip_quests: {"<questID>": "reason"} - never routed to; /cg cleanup offers to abandon them.
     sell_plan: {"<itemID>": {"post": copper_each} | {"vendor": true} | {"keep": true}, "note": "..."}.
     keep_existing_lists: merge skip_quests/sell_plan/tips into the current ones instead of replacing.
