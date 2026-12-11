@@ -28,6 +28,7 @@ Modules\QuestData.lua
 Modules\Focus.lua
 Modules\Pins.lua
 Modules\Opportunity.lua
+Modules\QuestLocations.lua
 Modules\Tracker.lua
 Modules\QuestTooltips.lua
 Modules\QuestieBridge.lua

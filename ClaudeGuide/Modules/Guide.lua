@@ -99,7 +99,7 @@ local function QuestGoal(quests, level)
 	local unlocated -- finished quest we can't place (no Questie data): text-only fallback
 	for _, q in ipairs(quests) do
 		if q.complete and not Skipped("q" .. q.id) and not (ns.SkipQuests and ns.SkipQuests[q.id]) then
-			local t = ns.Questie.FinisherForQuest(q.id) or ns.Questie.NearestForQuest(q.id)
+			local t = ns.QuestLoc.FinisherForQuest(q.id) or ns.QuestLoc.NearestForQuest(q.id)
 			local d = DistOf(t)
 			if not t then unlocated = unlocated or q end
 			if d and d <= FAR then
@@ -117,7 +117,7 @@ local function QuestGoal(quests, level)
 
 	for _, q in ipairs(quests) do
 		if not q.complete and not Skipped("q" .. q.id) and not (ns.SkipQuests and ns.SkipQuests[q.id]) then
-			local t = ns.Questie.NearestForQuest(q.id)
+			local t = ns.QuestLoc.NearestForQuest(q.id)
 			local d = DistOf(t)
 			-- quests well above your level are deprioritised, not ignored
 			local penalty = (q.level and q.level > level + 2) and 3 or 1
@@ -143,7 +143,7 @@ end
 
 local function AvailableGoal(level)
 	if GetTime() - availTime > 10 or not availCache then
-		availCache, availTime = ns.Questie.AvailableQuests(level, 80), GetTime()
+		availCache, availTime = ns.QuestLoc.AvailableQuests(level, 80), GetTime()
 	end
 	local best, bestD
 	for _, a in ipairs(availCache) do

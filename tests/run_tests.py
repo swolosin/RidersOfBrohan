@@ -307,6 +307,17 @@ def main():
         lua.execute("WOW.quests[1].done = true")
         lines = [l.text for l in ns.Tracker.Lines().values()]
         check("tracker shows turn-in NPC", any("turn in to Commander Althea Ebonlocke" in t for t in lines), lines)
+        # arrow locations come from our data now, not Questie
+        L = ns.QuestLoc
+        check("quest locations from ClaudeGuideDB", L.Source() == "ClaudeGuideDB")
+        fin = L.FinisherForQuest(56)
+        check("turn-in location for Night Watch", fin is not None and fin.mapID == 1431 and fin.npc == "Commander Althea Ebonlocke")
+        lua.execute("WOW.quests[1].done = false")
+        near = L.NearestForQuest(56)
+        check("nearest objective is a skeleton camp in Duskwood", near is not None and near.mapID == 1431 and "Skeletal" in (near.npc or ""), near and near.npc)
+        av = list(L.AvailableQuests(24, 20).values())
+        check("available quests with targets", len(av) > 0 and all(a.target and a.target.mapID for a in av))
+        check("no gray quests offered", all(a.level == 0 or a.level >= 19 for a in av))
         # /cg recipes
         lua.execute("WOW.keepPrinted = WOW.printed WOW.printed = {} WOW.realSkill = ns_State_Skill")
         realSkill = ns.State.Skill

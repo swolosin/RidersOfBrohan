@@ -30,5 +30,7 @@ managed elsewhere).
   keep the no-botting line.
 * Quest XP / levels: `python tools/quest_xp.py <ids>` (QuestieDB Forever traces). Research notes:
   `docs/research/2026-12-09_*`.
-* Run `C:\Dev\tools\luacheck\luacheck.exe ClaudeGuide` and `python tests/run_tests.py` after changes.
-* Questie internals are accessed read-only and pcall-guarded in `Modules/QuestieBridge.lua`.
+* After changes: `uv run --directory mcp python ../tests/run_all.py` (luacheck, lint, all suites) must pass.
+* Layout and where new code goes: `docs/ARCHITECTURE.md`.
+* Quest locations come from ClaudeGuideDB (`Modules/QuestLocations.lua`); Questie is only a fallback,
+  read-only and pcall-guarded in `Modules/QuestieBridge.lua`.

@@ -95,7 +95,7 @@ function T.Run()
 	-- Questie
 	local loader = _G.QuestieLoader
 	check("questie loaded", loader ~= nil)
-	check("questie ready", ns.Questie.Ready())
+	check("quest locations ready (" .. ns.QuestLoc.Source() .. ")", ns.QuestLoc.Ready())
 	if loader then
 		try("questie modules", function()
 			local missing = {}
@@ -114,13 +114,13 @@ function T.Run()
 			local set = loader:ImportModule("AvailableQuests").__availableQuests or {}
 			local n = 0
 			for _ in pairs(set) do n = n + 1 end
-			local list = ns.Questie.AvailableQuests(UnitLevel("player"))
+			local list = ns.QuestLoc.AvailableQuests(UnitLevel("player"))
 			return true, ("%d in Questie, %d usable for your level"):format(n, #list)
 		end)
 		try("questie locates log quests", function()
 			local found, missing = 0, {}
 			for _, q in ipairs(ns.State.Quests()) do
-				if ns.Questie.NearestForQuest(q.id) then found = found + 1 else missing[#missing + 1] = q.title end
+				if ns.QuestLoc.NearestForQuest(q.id) then found = found + 1 else missing[#missing + 1] = q.title end
 			end
 			return #missing == 0, ("%d located%s"):format(found, #missing > 0 and ("; no location: " .. table.concat(missing, ", ")) or "")
 		end)
