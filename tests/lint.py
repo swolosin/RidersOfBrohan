@@ -3,6 +3,10 @@
 Lua:    every addon file compiles; loading each addon (TOC order, stubbed client) creates no
         globals except the ones on its allow-list - leaked globals cause taint and clashes.
 Python: every file compiles; no unused imports.
+Portable (WoW runs on Windows, macOS, and Linux via Wine; macOS/Linux file systems can be
+        case-sensitive): every TOC entry and every Interface\\AddOns\\<ours>\\... path in Lua names
+        a file that exists with exactly that case; no two files differ only by case; shipped Python
+        has no drive-letter paths (only wowpaths.py knows OS locations).
 Exit code 1 on any finding.
 """
 import ast
@@ -17,7 +21,7 @@ ADDONS = {
     # addon -> globals it may create (exact names or patterns)
     "RidersOfBrohan": [r"RidersOfBrohanDB", r"RidersOfBrohanCharDB", r"SLASH_RIDERSOFBROHAN\d", r"RidersOfBrohan\w*", r"BINDING_\w+", r"CG_\w+"],
     "RidersOfBrohan_Data": [r"ROBDB"],
-    "RidersOfBrohan_UI": [r"ROBUI", r"ROBUI_\w+", r"SLASH_CGUI\d", r"BINDING_\w+"],
+    "RidersOfBrohan_UI": [r"ROBUI", r"ROBUI_\w+", r"SLASH_ROBUI\d", r"BINDING_\w+"],
 }
 problems: list[str] = []
 
@@ -85,8 +89,69 @@ def py_checks():
                     problems.append(f"{base}/{fn}:{line}: unused import '{name}'")
 
 
+def exact_case(base, rel):
+    """True if rel (with / or \\ separators) exists under base with exactly this case."""
+    cur = base
+    for part in re.split(r"[\\/]", rel):
+        if not part:
+            continue
+        try:
+            names = os.listdir(cur)
+        except OSError:
+            return False
+        if part not in names:
+            return False
+        cur = os.path.join(cur, part)
+    return True
+
+
+TEX = re.compile(r"Interface\\\\AddOns\\\\(RidersOfBrohan(?:_UI|_Data)?)\\\\([^\"']+)")
+DRIVE = re.compile(r"""["'][A-Za-z]:[\\/]""")
+
+
+def portability_checks():
+    for addon in ADDONS:
+        base = os.path.join(ROOT, addon)
+        for line in open(os.path.join(base, f"{addon}.toc"), encoding="utf-8"):
+            line = line.strip()
+            if line and not line.startswith("#") and not exact_case(base, line):
+                problems.append(f"{addon}.toc: '{line}' doesn't match a file exactly (case matters on Mac/Linux)")
+        seen = {}
+        for dirpath, dirs, files in os.walk(base):
+            dirs[:] = [d for d in dirs if d != "__pycache__"]
+            for n in dirs + files:
+                key = os.path.join(dirpath, n).lower()
+                if key in seen:
+                    problems.append(f"{addon}: '{n}' and '{seen[key]}' differ only by case")
+                seen[key] = n
+            for fn in files:
+                if not fn.endswith(".lua"):
+                    continue
+                src = open(os.path.join(dirpath, fn), encoding="utf-8").read()
+                for m in TEX.finditer(src):
+                    target, rel = m.group(1), m.group(2).replace("\\\\", "/")
+                    tb = os.path.join(ROOT, target)
+                    if not any(exact_case(tb, rel + ext) for ext in ("", ".tga", ".blp", ".png")):
+                        problems.append(f"{addon}/{fn}: path '{m.group(0)}' doesn't match a file exactly")
+        # WoW pairs SLASH_<KEY>1 with SlashCmdList.<KEY>; a mismatch silently kills the command
+        lua_src = "".join(open(os.path.join(dp, fn), encoding="utf-8").read()
+                          for dp, _, fs in os.walk(base) for fn in fs if fn.endswith(".lua"))
+        slashes = set(re.findall(r"\bSLASH_([A-Z0-9_]+?)\d+\b", lua_src))
+        handlers = set(re.findall(r"SlashCmdList\.([A-Z0-9_]+)\s*=", lua_src)) | \
+            set(re.findall(r"SlashCmdList\[\"([A-Z0-9_]+)\"\]\s*=", lua_src))
+        for k in slashes ^ handlers:
+            problems.append(f"{addon}: slash command key '{k}' has no matching SLASH_{k}1 / SlashCmdList.{k}")
+    shipped = [os.path.join("mcp", "wowguide_mcp", f) for f in os.listdir(os.path.join(ROOT, "mcp", "wowguide_mcp"))
+               if f.endswith(".py") and f != "wowpaths.py"] + [os.path.join("tools", "install.py"), os.path.join("tools", "migrate_names.py")]
+    for rel in shipped:
+        for i, line in enumerate(open(os.path.join(ROOT, rel), encoding="utf-8"), 1):
+            if DRIVE.search(line) and not line.lstrip().startswith("#"):
+                problems.append(f"{rel}:{i}: drive-letter path - use wowpaths instead")
+
+
 lua_checks()
 py_checks()
+portability_checks()
 for p in problems:
     print("LINT", p)
 print(f"{len(problems)} finding(s)" if problems else "Lint clean.")

@@ -6,7 +6,7 @@ and where they stand, objective mobs with every spawn point, items with drop cha
 levels. Data credits (shown by EverlookDB): game client, Blizzard API, EG Link (CC BY 4.0),
 classic-db / CMaNGOS (GPL-3.0; spawns + drop rates are Classic estimates), AllTheThings (MIT).
 
-Everything fetched is cached on disk (%LOCALAPPDATA%\\WoWForeverGuide\\everlook_cache.json) and
+Everything fetched is cached on disk (wowpaths.data_dir()/everlook_cache.json) and
 requests are throttled below the published limit.
 """
 from __future__ import annotations
@@ -18,9 +18,11 @@ import time
 import urllib.error
 import urllib.request
 
+from . import wowpaths
+
 BASE = "https://everlookdb.com"
 UA = "wow-forever-guide/0.1 (personal companion)"
-CACHE = os.path.join(os.environ.get("LOCALAPPDATA", os.path.expanduser("~")), "WoWForeverGuide", "everlook_cache.json")
+CACHE = str(wowpaths.data_dir() / "everlook_cache.json")
 MIN_GAP = 0.3  # seconds between requests (< 5/s)
 
 _lock = threading.Lock()

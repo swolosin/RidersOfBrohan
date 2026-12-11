@@ -1,0 +1,49 @@
+# Distribution and "bring your own AI" plan (researched 2026-12-11)
+
+## Where it lives
+- **GitHub (public, GPL-3.0)** is the home: addons, companion, MCP server, playbooks, AGENTS.md.
+- **BigWigs packager** GitHub Action builds one zip per version tag and uploads it to GitHub Releases,
+  CurseForge, Wago and WoWInterface. Project IDs go in the TOC (`X-Curse-Project-ID`, `X-Wago-ID`,
+  `X-WoWI-ID`); API tokens are repo secrets. Don't push workflow edits after tagging (re-uploads the tag).
+- Addon stores list only the three addons; the listing links to GitHub for the AI part.
+- Blizzard UI policy: free, no ads, no donation asks in game, code fully visible (no obfuscation). We comply.
+- Before going public: confirm EverlookDB is OK with its data shipped in a public addon (no published terms found).
+
+## The brain (companion)
+- One provider layer, two code paths:
+  1. **OpenAI-compatible chat + tools**: OpenAI, OpenRouter (any model, one key), Gemini (OpenAI endpoint),
+     Groq, local Ollama / LM Studio. Same request format, different base URL.
+  2. **Anthropic API** (native SDK).
+  3. Subscription CLIs: `claude -p` (exists), `codex exec`.
+- Write our own small tool loop over the MCP tools (we already own both ends). **No LiteLLM**: its PyPI
+  package was compromised twice in 2026 (March 1.82.7/1.82.8, October 1.107.0) with credential stealers,
+  and this app holds users' API keys. Pin and hash every dependency.
+- Keys in Windows Credential Manager (`keyring`), never in files.
+- Local models: Ollama does tool calls via its OpenAI endpoint but isn't an MCP client, so our loop does
+  the bridging. Warn that small models are weak at multi-step planning.
+
+## Plugging into AI apps the user already has
+- **Claude Desktop**: ship a `.mcpb` bundle (double-click install). Directory no longer takes MCPB, so
+  distribute it from GitHub Releases.
+- **Claude Code / Codex CLI / Cursor / Gemini CLI**: local stdio MCP; README gives the one-line config each.
+- **ChatGPT**: custom connectors are remote (HTTPS) only and plan-gated; local stdio servers don't load.
+  Not worth a tunnel. Point ChatGPT users at the companion with an OpenAI key instead.
+- **AGENTS.md** at repo root (Codex, Cursor, Copilot, Jules, Aider, Windsurf, Zed read it; Claude Code
+  behind a flag, so keep CLAUDE.md pointing at it). Tells any coding agent how to install, connect and
+  run the /rob sync loop.
+
+## Platforms
+- WoW Forever ships for **Windows and macOS** (Apple Silicon + Intel); Linux runs it through Wine/Proton.
+- `mcp/wowguide_mcp/wowpaths.py` detects the OS and the game: Windows registry (both views) + common folders on
+  every drive; macOS /Applications and ~/Applications; Linux Wine prefixes (Lutris, Proton, Bottles, ~/.wine).
+- `tools/install.py` (stdlib only) + launchers per OS; secrets in Credential Manager / Keychain / Secret Service;
+  notifications via PowerShell / osascript / notify-send; screenshots via window capture (Windows) or the game's
+  own Screenshots folder (others).
+
+## Packaging the companion
+- Windows exe via **Nuitka standalone (folder, not onefile)**, zipped in the GitHub release; fewer AV false
+  positives than PyInstaller onefile. Unsigned means a SmartScreen "More info > Run anyway" the first time;
+  signing costs ~$300+/yr, skip for now. Also keep `uv run` for people with Python.
+- Build per OS on GitHub Actions runners (windows-latest, macos-14 for Apple Silicon, macos-13 for Intel,
+  ubuntu-latest); Nuitka can't cross-compile. macOS without a $99/yr Apple Developer ID (notarization)
+  means right-click > Open the first time, same as the .command launchers today.

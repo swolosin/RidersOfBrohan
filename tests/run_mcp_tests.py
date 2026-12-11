@@ -55,6 +55,74 @@ try:
 except ValueError:
     check("bad focus refused", True)
 
+# ---------------------------------------------------------------- any platform Blizzard ships on
+import pathlib  # noqa: E402
+import shutil  # noqa: E402
+import subprocess  # noqa: E402
+import tempfile  # noqa: E402
+from unittest import mock  # noqa: E402
+
+from wowguide_mcp import wowpaths  # noqa: E402
+
+check("system_info tool registered", "system_info" in tools)
+REPO = pathlib.Path(__file__).resolve().parents[1]
+with tempfile.TemporaryDirectory() as tmp:
+    home = pathlib.Path(tmp)
+    clean_env = {k: v for k, v in os.environ.items() if k not in ("WOW_FOREVER_DIR", "XDG_DATA_HOME")}
+
+    def fake(os_name, make):
+        target = home / make / "_forever_"
+        target.mkdir(parents=True, exist_ok=True)
+        with mock.patch.object(wowpaths, "system", return_value=os_name), \
+             mock.patch.object(wowpaths.Path, "home", return_value=home), \
+             mock.patch.object(wowpaths, "_config", return_value={}), \
+             mock.patch.object(wowpaths, "_windows_registry", return_value=[]), \
+             mock.patch.dict(os.environ, clean_env, clear=True):
+            found = wowpaths.find_wow()
+        shutil.rmtree(home / make.split("/")[0])
+        return found, target
+
+    f, t = fake("mac", "Applications/World of Warcraft")
+    check("mac: finds ~/Applications/World of Warcraft/_forever_", f == t, f)
+    f, t = fake("linux", "Games/world-of-warcraft/drive_c/Program Files (x86)/World of Warcraft")
+    check("linux: finds WoW inside a Lutris Wine prefix", f == t, f)
+    f, t = fake("linux", ".local/share/Steam/steamapps/compatdata/123/pfx/drive_c/Program Files (x86)/World of Warcraft")
+    check("linux: finds WoW inside a Proton prefix", f == t, f)
+    with mock.patch.object(wowpaths, "system", return_value="mac"), mock.patch.object(wowpaths.Path, "home", return_value=home):
+        check("mac: data in ~/Library/Application Support", wowpaths.data_dir() == home / "Library" / "Application Support" / "RidersOfBrohan")
+        check("mac: default WoW location", str(wowpaths.default_root()) .replace("\\", "/") == "/Applications/World of Warcraft")
+    with mock.patch.object(wowpaths, "system", return_value="linux"), mock.patch.object(wowpaths.Path, "home", return_value=home), \
+         mock.patch.dict(os.environ, clean_env, clear=True):
+        check("linux: data in ~/.local/share", wowpaths.data_dir() == home / ".local" / "share" / "RidersOfBrohan")
+    with mock.patch.dict(os.environ, {"WOW_FOREVER_DIR": str(home / "W")}):
+        check("env override accepts the root folder", wowpaths.find_wow() == home / "W" / "_forever_")
+
+    # full install into a fake game folder, isolated from the real config
+    wow = home / "World of Warcraft" / "_forever_"
+    (wow / "Interface" / "AddOns" / "SomeoneElses").mkdir(parents=True)
+    (wow / "WTF" / "Account" / "ACC" / "SavedVariables").mkdir(parents=True)
+    (wow / "WTF" / "Account" / "ACC" / "SavedVariables" / "ClaudeGuide.lua").write_text("ClaudeGuideDB = {\n}\n", encoding="utf-8")
+    env = dict(clean_env, LOCALAPPDATA=str(home / "appdata"), XDG_DATA_HOME=str(home / "appdata"), HOME=str(home))
+    run = lambda *a: subprocess.run([sys.executable, str(REPO / "tools" / "install.py"), "--wow", str(wow.parent), "--no-ai-help", *a],
+                                    capture_output=True, text=True, env=env, timeout=120)
+    r = run()
+    addons = wow / "Interface" / "AddOns"
+    check("installer: exit 0", r.returncode == 0, (r.stdout + r.stderr)[-300:])
+    check("installer: three addons copied", all((addons / n / f"{n}.toc").exists() for n in wowpaths.OUR_ADDONS))
+    check("installer: never touches other addons", (addons / "SomeoneElses").is_dir())
+    check("installer: old settings carried over", "RidersOfBrohanDB" in (wow / "WTF" / "Account" / "ACC" / "SavedVariables" / "RidersOfBrohan.lua").read_text())
+    (addons / "RidersOfBrohan" / "Data" / "Plan.lua").write_text("-- my plan\n", encoding="utf-8")
+    r = run()
+    check("installer: update keeps the player's plan", (addons / "RidersOfBrohan" / "Data" / "Plan.lua").read_text() == "-- my plan\n", r.stdout[-200:])
+    shutil.rmtree(addons / "RidersOfBrohan_UI")
+    (addons / "RidersOfBrohan_UI").mkdir()
+    (addons / "RidersOfBrohan_UI" / "x.lua").write_text("", encoding="utf-8")
+    r = run()
+    check("installer: refuses to delete a folder that isn't ours", r.returncode != 0 and (addons / "RidersOfBrohan_UI" / "x.lua").exists())
+    check("installer: remembered the folder for the AI tools", any((home / "appdata").rglob("config.json")))
+    r = run("--check")
+    check("installer --check reports", r.returncode == 0 and "RidersOfBrohan:" in r.stdout, r.stdout[-200:])
+
 print()
 print(f"{failed} failed" if failed else "All MCP tests passed.")
 sys.exit(1 if failed else 0)

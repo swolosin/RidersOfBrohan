@@ -1,9 +1,10 @@
 """Read/write the WoW: Forever files the guide uses. No network, no game input.
 
 Paths:
-  WOW_FOREVER_DIR  env var, default C:\\Program Files (x86)\\World of Warcraft\\_forever_
-  addon            <WOW>\\Interface\\AddOns\\RidersOfBrohan
-  saved data       <WOW>\\WTF\\Account\\*\\...\\SavedVariables\\RidersOfBrohan.lua (written on /reload or logout)
+  WOW              the game's _forever_ folder, found by wowpaths (Windows, macOS, Linux/Wine);
+                   override with env WOW_FOREVER_DIR
+  addon            <WOW>/Interface/AddOns/RidersOfBrohan
+  saved data       <WOW>/WTF/Account/*/.../SavedVariables/RidersOfBrohan.lua (written on /reload or logout)
 """
 from __future__ import annotations
 
@@ -13,7 +14,9 @@ import re
 import time
 from pathlib import Path
 
-WOW = Path(os.environ.get("WOW_FOREVER_DIR", r"C:\Program Files (x86)\World of Warcraft\_forever_"))
+from . import wowpaths
+
+WOW = wowpaths.wow_dir()
 ADDONS = WOW / "Interface" / "AddOns"
 ADDON = ADDONS / "RidersOfBrohan"
 NOTES = Path(os.environ["CG_PLAN_FILE"]) if os.environ.get("CG_PLAN_FILE") else ADDON / "Data" / "Plan.lua"

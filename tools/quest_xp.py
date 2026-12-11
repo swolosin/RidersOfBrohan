@@ -9,7 +9,11 @@ Source: _forever_/Interface/AddOns/QuestieDB/support/Forever/QuestXP/xpDB-traces
 import argparse, re, sys
 from pathlib import Path
 
-ADDONS = Path(r"C:/Program Files (x86)/World of Warcraft/_forever_/Interface/AddOns")
+import sys as _sys
+from pathlib import Path as _P
+_sys.path.insert(0, str(_P(__file__).resolve().parents[1] / "mcp"))
+from wowguide_mcp import wowpaths  # noqa: E402
+ADDONS = wowpaths.wow_dir() / "Interface" / "AddOns"
 XP_DIR = ADDONS / "QuestieDB/support/Forever/QuestXP"
 
 

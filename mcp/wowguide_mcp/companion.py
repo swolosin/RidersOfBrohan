@@ -29,11 +29,11 @@ import time
 import traceback
 from pathlib import Path
 
-from . import game
+from . import game, wowpaths
 
 POLL = 3            # seconds between save-file checks
 HEARTBEAT = 60      # seconds between "companion is alive" writes
-STATE_FILE = Path(os.environ.get("LOCALAPPDATA", tempfile.gettempdir())) / "WoWForeverGuide" / "companion_state.json"
+STATE_FILE = wowpaths.data_dir() / "companion_state.json"
 # Planning tools only: no screenshots in the background (the player didn't ask for one).
 PLAN_TOOLS = ["get_character", "get_plan", "set_plan", "get_quest_xp", "best_xp_quests",
               "blizzard_quests", "blizzard_zone_quests", "quest_locations", "npc_info", "item_sources",
@@ -60,7 +60,19 @@ def log(msg: str) -> None:
 
 
 def notify(title: str, text: str) -> None:
-    """Windows tray balloon + chime. Best effort."""
+    """Desktop notification + chime on Windows, macOS or Linux. Best effort, never raises."""
+    try:
+        if wowpaths.system() == "mac":  # text passed as argv, never spliced into the script
+            subprocess.Popen(["osascript", "-e", "on run argv", "-e",
+                              'display notification (item 2 of argv) with title (item 1 of argv) sound name "Glass"',
+                              "-e", "end run", title, text])
+            return
+        if wowpaths.system() == "linux":
+            if shutil.which("notify-send"):
+                subprocess.Popen(["notify-send", "-a", "Riders of Brohan", title, text])
+            return
+    except OSError:
+        return
     env = dict(os.environ, CG_TITLE=title, CG_TEXT=text)
     ps = (
         "Add-Type -AssemblyName System.Windows.Forms; Add-Type -AssemblyName System.Drawing;"

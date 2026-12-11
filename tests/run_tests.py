@@ -29,8 +29,11 @@ def toc_files():
                 yield line.replace("\\", os.sep)
 
 
-QUESTIE = r"C:\Program Files (x86)\World of Warcraft\_forever_\Interface\AddOns\Questie"
-AUCTIONATOR = r"C:\Program Files (x86)\World of Warcraft\_forever_\Interface\AddOns\Auctionator"
+sys.path.insert(0, os.path.join(ROOT, "mcp"))
+from wowguide_mcp import wowpaths  # noqa: E402
+
+QUESTIE = str(wowpaths.wow_dir() / "Interface" / "AddOns" / "Questie")
+AUCTIONATOR = str(wowpaths.wow_dir() / "Interface" / "AddOns" / "Auctionator")
 
 
 def questie_contract():

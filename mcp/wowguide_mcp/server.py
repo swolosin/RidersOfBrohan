@@ -13,11 +13,12 @@ import argparse
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 from mcp.server.mcpserver import Image, MCPServer
 
-from . import bnet, db, everlook, game, ui
+from . import bnet, db, everlook, game, ui, wowpaths
 
 ROOT = Path(__file__).resolve().parents[2]          # repo / package root (has docs/, tools/)
 RESEARCH = ROOT / "docs" / "research"
@@ -60,6 +61,9 @@ Fast offline data (the same baked Forever data the addon uses - try these before
   (herb/ore hotspots for their skill).
 Shape the experience: set_focus (map = focus | nearby | all, gathering layer, off-plan quest pop-ups
   and the XP threshold behind their do/skip advice). Interface: ui_presets / ui_schema / get_ui / set_ui.
+Setup / install trouble: call system_info first (Windows / macOS / Linux+Wine, the WoW folder it found,
+  which of our three addons are installed). Fix with the installer: `python tools/install.py`
+  (`--wow <folder>` if WoW wasn't found). Give OS-specific steps; never assume Windows.
 Playbooks (how to reason; read the matching one first): list_research shows them as playbook_*.md -
   playbook_events.md (reacting to the event log), playbook_ui_setup.md (setting up the interface).
 
@@ -396,7 +400,10 @@ def get_prices(item_ids: list[int]) -> dict:
 @mcp.tool()
 def screenshot_game() -> Image:
     """Picture of the WoW window only (not the rest of the desktop). Ask the player first -
-    anything on top of the game window (chat apps) is captured too."""
+    anything on top of the game window (chat apps) is captured too. On macOS/Linux this returns the
+    newest in-game screenshot instead (the player presses the game's screenshot key, Print Screen)."""
+    if wowpaths.system() != "windows":
+        return _latest_game_screenshot()
     script = ROOT / "tools" / "screenshot.ps1"
     out = Path(tempfile.gettempdir()) / "wow_forever_guide_shot.png"
     r = subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(script), "-Out", str(out)],
@@ -406,6 +413,25 @@ def screenshot_game() -> Image:
     data = out.read_bytes()
     out.unlink(missing_ok=True)
     return Image(data=data, format="png")
+
+
+def _latest_game_screenshot(max_age_min: int = 15) -> Image:
+    """The game's own screenshot (WoW window only by definition), any OS."""
+    shots = sorted((p for p in (game.WOW / "Screenshots").glob("*") if p.suffix.lower() in (".jpg", ".jpeg", ".png", ".tga")),
+                   key=lambda p: p.stat().st_mtime) if (game.WOW / "Screenshots").exists() else []
+    if not shots or time.time() - shots[-1].stat().st_mtime > max_age_min * 60:
+        raise RuntimeError("No recent in-game screenshot. Ask the player to press the game's screenshot key "
+                           "(Print Screen) and try again.")
+    p = shots[-1]
+    fmt = "jpeg" if p.suffix.lower() in (".jpg", ".jpeg") else p.suffix.lower().lstrip(".")
+    return Image(data=p.read_bytes(), format=fmt)
+
+
+@mcp.tool()
+def system_info() -> dict:
+    """What this computer is (Windows / macOS / Linux+Wine), where WoW Forever is installed, whether
+    our three addons are there, and where our data lives. Call this first when helping someone set up."""
+    return wowpaths.describe()
 
 
 @mcp.tool()

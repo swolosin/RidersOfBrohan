@@ -32,8 +32,11 @@ mcp/wowguide_mcp/   MCP server + companion app
   server.py           tools (list in INSTRUCTIONS); game.py SavedVariables + plan file;
   db.py               baked data via the addon's own API.lua; ui.py UI schema/presets/proposals;
   everlook.py/bnet.py online sources; companion.py background AI (auto-plan, /rob ask)
+  wowpaths.py         the ONLY place that knows OS locations: Windows / macOS / Linux (Wine)
+                      game folder detection, our data folder, remembered choice
 ai/                 playbooks the AI reads (served as playbook_*.md by list_research)
-tools/              crawlers (crawl_everlook, crawl_services, crawl_nodes), bake_db, package, read_state
+tools/              install.py (any OS installer), migrate_names, crawlers, bake_db, package, read_state
+Install.* / Start Companion.* / *.sh   launchers: .cmd Windows, .command macOS, .sh Linux
 tests/              run_all.py runs everything: luacheck, lint, guide/UI/DB/MCP suites
 ```
 
@@ -47,6 +50,10 @@ tests/              run_all.py runs everything: luacheck, lint, guide/UI/DB/MCP 
   `SecureQueue.Run`, client API differences in `Core/Forever.lua`.
 * **New AI ability** = an MCP tool in server.py (+ PLAN_TOOLS in companion.py if the background AI
   may use it) + a line in INSTRUCTIONS + the playbook that says when to use it + run_mcp_tests.py.
+* **Every platform Blizzard ships on.** WoW Forever runs on Windows and macOS (Linux via Wine). Paths come
+  from `wowpaths` only (lint rejects drive letters); file names in TOCs/Lua must match case exactly
+  (lint checks); OS-specific behaviour (notifications, password store, screenshots) branches on
+  `wowpaths.system()` and needs a fallback for the other two.
 * **Forever first.** Check APIs against this client (ElvUI's code, Blizzard's) and data against
   Forever sources; Classic/retail memory is wrong often (e.g. Minor Healing Potion is First Aid).
 * Before committing: `uv run --directory mcp python ../tests/run_all.py` must say "All checks passed."

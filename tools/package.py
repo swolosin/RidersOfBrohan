@@ -2,8 +2,9 @@
 
 Contents: RidersOfBrohan/ (addon, with an EMPTY plan - no personal data), RidersOfBrohan_Data/ (quest data),
 RidersOfBrohan_UI/ (interface, with an empty AI proposal), mcp/ (server source), ai/ (AI playbooks),
-tests/wow_stub.lua (the MCP server reads addon settings through it), tools/screenshot.ps1,
-docs/research/ (public guide research only), SETUP.md.
+tests/wow_stub.lua (the MCP server reads addon settings through it), tools/install.py +
+migrate_names.py + screenshot.ps1, launchers for Windows (.cmd), macOS (.command) and Linux (.sh)
+with execute bits set, docs/research/ (public guide research only), SETUP.md.
 
     python tools/package.py
 """
@@ -41,6 +42,24 @@ def add_tree(z, src: Path, arc: str, skip=lambda p: False):
         z.write(p, f"{TOP}/{arc}/{rel.as_posix()}")
 
 
+LAUNCHERS = ["Install.cmd", "Start Companion.cmd", "Install.command", "Start Companion.command",
+             "install.sh", "start-companion.sh"]
+
+
+def add_launcher(z, name: str) -> None:
+    """Right line endings per OS, and execute permission for the macOS/Linux scripts."""
+    data = (ROOT / name).read_bytes().replace(b"\r\n", b"\n")
+    info = zipfile.ZipInfo(f"{TOP}/{name}", date_time=(2026, 1, 1, 0, 0, 0))
+    info.compress_type = zipfile.ZIP_DEFLATED
+    if name.endswith(".cmd"):
+        data = data.replace(b"\n", b"\r\n")
+        info.external_attr = 0o644 << 16
+    else:
+        info.external_attr = 0o755 << 16
+        info.create_system = 3  # unix, so unzip tools honour the mode
+    z.writestr(info, data)
+
+
 def main():
     OUT.parent.mkdir(exist_ok=True)
     with zipfile.ZipFile(OUT, "w", zipfile.ZIP_DEFLATED) as z:
@@ -57,9 +76,11 @@ def main():
                    "local _, ns = ...\nns.UIPlan = nil\n")
         add_tree(z, ROOT / "ai", "ai")
         z.write(ROOT / "tests" / "wow_stub.lua", f"{TOP}/tests/wow_stub.lua")
-        z.write(ROOT / "Start Companion.cmd", f"{TOP}/Start Companion.cmd")
-        add_tree(z, ROOT / "mcp", "mcp", skip=lambda r: r.name == "uv.lock")
-        z.write(ROOT / "tools" / "screenshot.ps1", f"{TOP}/tools/screenshot.ps1")
+        for name in LAUNCHERS:
+            add_launcher(z, name)
+        add_tree(z, ROOT / "mcp", "mcp")  # uv.lock included: everyone gets the same pinned dependencies
+        for t in ("install.py", "migrate_names.py", "screenshot.ps1"):
+            z.write(ROOT / "tools" / t, f"{TOP}/tools/{t}")
         add_tree(z, ROOT / "docs" / "research", "docs/research", skip=lambda r: r.name in SKIP_DOCS)
         z.write(ROOT / "SETUP.md", f"{TOP}/SETUP.md")
         z.writestr(f"{TOP}/README.txt", "Open SETUP.md for install steps.\n")

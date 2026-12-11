@@ -36,9 +36,9 @@ It never moves, targets, casts, buys or posts for you. It only does the chores B
 Arrow: left-click = repeat, right-click = skip, shift-drag = move.
 
 ## Companion app (AI backend) and MCP server
-* `Start Companion.cmd` runs `mcp/wowguide_mcp/companion.py`. It watches the save file, and when you
+* `Start Companion` (`.cmd` Windows, `.command` macOS, `.sh` Linux) runs `mcp/wowguide_mcp/companion.py`. It watches the save file, and when you
   `/rob plan` or your plan runs out, it has Claude Code (`claude -p`) or the OpenAI API (`OPENAI_API_KEY`)
-  write the next plan. It reports through `Data/Companion.lua` and a Windows notification.
+  write the next plan. It reports through `Data/Companion.lua` and a desktop notification (Windows, macOS, Linux).
 * `mcp/` is an MCP server for any AI app (ChatGPT desktop, Claude, Codex, Cursor). See `SETUP.md`.
 * `python tools/package.py` builds `dist/WoWForeverGuide.zip` for friends (blank plan, no personal data).
 

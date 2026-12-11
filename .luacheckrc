@@ -13,7 +13,7 @@ ignore = {
 -- Our globals (guide, data addon, UI suite)
 globals = {
 	"RidersOfBrohan", "RidersOfBrohanDB", "RidersOfBrohanCharDB", "RidersOfBrohan_RegisterDB", "ROBDB",
-	"ROBUI", "ROBUI_DB", "ROBUI_Char", "SLASH_CGUI1", "ROBUI_QuestLog",
+	"ROBUI", "ROBUI_DB", "ROBUI_Char", "SLASH_ROBUI1", "ROBUI_QuestLog",
 	"GetMinimapShape", -- minimap addons' convention: tells other addons the minimap is square
 	"SLASH_RIDERSOFBROHAN1", "SLASH_RIDERSOFBROHAN2", "SlashCmdList", "TomTom", "RidersOfBrohan_OnAddonCompartmentClick",
 }

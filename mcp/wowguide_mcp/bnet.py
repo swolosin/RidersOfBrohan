@@ -1,9 +1,11 @@
 """Battle.net Game Data API client for WoW Forever.
 
-Credentials live in Windows Credential Manager (generic credential
-"wow-forever-guide-battlenet": user = Client ID, password = Client Secret), created with
-    cmdkey /generic:wow-forever-guide-battlenet /user:<CLIENT_ID> /pass
-or in env vars BNET_CLIENT_ID / BNET_CLIENT_SECRET. The secret is never printed or written.
+Credentials live in the OS password store under "wow-forever-guide-battlenet"
+(account = Client ID, password = Client Secret). Create once (each prompts for the secret):
+    Windows  cmdkey /generic:wow-forever-guide-battlenet /user:<CLIENT_ID> /pass
+    macOS    security add-generic-password -s wow-forever-guide-battlenet -a <CLIENT_ID> -w
+    Linux    secret-tool store --label="WoW guide Battle.net" service wow-forever-guide-battlenet client_id <CLIENT_ID>
+or set env vars BNET_CLIENT_ID / BNET_CLIENT_SECRET. The secret is never printed or written.
 
 Forever namespaces are undocumented (community-probed): static-forever-<region>,
 dynamic-forever-<region>, profile-forever-<region>.
@@ -15,6 +17,8 @@ from __future__ import annotations
 import ctypes
 import ctypes.wintypes as wt
 import os
+import re
+import subprocess
 import sys
 import base64
 import json
@@ -22,6 +26,8 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+
+from . import wowpaths
 
 CRED_TARGET = "wow-forever-guide-battlenet"
 REGION = os.environ.get("BNET_REGION", "us")
@@ -53,13 +59,46 @@ def _cred_from_windows() -> tuple[str, str] | None:
         advapi.CredFree(pcred)
 
 
+def _run_quiet(cmd: list[str]) -> str | None:
+    """Output of a password-store command, or None. Output is never logged or echoed."""
+    try:
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=15)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return r.stdout if r.returncode == 0 else None
+
+
+def _cred_from_mac() -> tuple[str, str] | None:
+    attrs = _run_quiet(["security", "find-generic-password", "-s", CRED_TARGET])
+    secret = _run_quiet(["security", "find-generic-password", "-s", CRED_TARGET, "-w"])
+    m = re.search(r'"acct"<blob>="([^"]*)"', attrs or "")
+    return (m.group(1), secret.rstrip("\n")) if m and secret else None
+
+
+def _cred_from_linux() -> tuple[str, str] | None:
+    out = _run_quiet(["secret-tool", "search", "--unlock", "service", CRED_TARGET])
+    if not out:
+        return None
+    cid = re.search(r"^attribute\.client_id = (.+)$", out, re.M)
+    sec = re.search(r"^secret = (.+)$", out, re.M)
+    return (cid.group(1).strip(), sec.group(1).strip()) if cid and sec else None
+
+
+SETUP_HINT = {
+    "windows": f"cmdkey /generic:{CRED_TARGET} /user:<CLIENT_ID> /pass",
+    "mac": f"security add-generic-password -s {CRED_TARGET} -a <CLIENT_ID> -w",
+    "linux": f'secret-tool store --label="WoW guide Battle.net" service {CRED_TARGET} client_id <CLIENT_ID>',
+}
+
+
 def credentials() -> tuple[str, str]:
     cid, sec = os.environ.get("BNET_CLIENT_ID"), os.environ.get("BNET_CLIENT_SECRET")
     if cid and sec:
         return cid, sec
-    c = _cred_from_windows()
+    s = wowpaths.system()
+    c = _cred_from_windows() if s == "windows" else _cred_from_mac() if s == "mac" else _cred_from_linux()
     if not c:
-        raise RuntimeError(f"No Battle.net API credentials. Run: cmdkey /generic:{CRED_TARGET} /user:<CLIENT_ID> /pass")
+        raise RuntimeError(f"No Battle.net API credentials. Run: {SETUP_HINT[s]}")
     return c
 
 
@@ -97,7 +136,7 @@ def get(path: str, namespace: str = "static", **params) -> Resp:
 
 
 # Cached lookups (quest data is static per game build) -----------------------------------
-CACHE = os.path.join(os.environ.get("LOCALAPPDATA", os.path.expanduser("~")), "WoWForeverGuide", "bnet_cache.json")
+CACHE = str(wowpaths.data_dir() / "bnet_cache.json")
 _cache: dict | None = None
 
 

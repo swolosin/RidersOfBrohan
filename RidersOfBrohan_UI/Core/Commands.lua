@@ -7,7 +7,7 @@ local function Help()
 	ns.Print("/robui set <setting> <value>  |  /robui reset [module] - drop your changes  |  /robui profile <name>  |  /robui errors")
 end
 
-SLASH_CGUI1 = "/robui"
+SLASH_ROBUI1 = "/robui"
 SlashCmdList.ROBUI = function(msg)
 	local cmd, rest = strtrim(msg or ""):match("^(%S*)%s*(.-)$")
 	cmd = (cmd or ""):lower()

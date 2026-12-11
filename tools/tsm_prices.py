@@ -15,7 +15,11 @@ import re
 import subprocess
 import sys
 
-APPDATA = r"C:\Program Files (x86)\World of Warcraft\_forever_\Interface\AddOns\TradeSkillMaster_AppHelper\AppData.lua"
+import sys as _sys
+from pathlib import Path as _P
+_sys.path.insert(0, str(_P(__file__).resolve().parents[1] / "mcp"))
+from wowguide_mcp import wowpaths  # noqa: E402
+APPDATA = str(wowpaths.wow_dir() / "Interface" / "AddOns" / "TradeSkillMaster_AppHelper" / "AppData.lua")
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 

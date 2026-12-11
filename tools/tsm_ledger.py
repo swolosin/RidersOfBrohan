@@ -3,8 +3,12 @@
 TSM writes these on logout / reload. Usage: python tools/tsm_ledger.py
 """
 import re
+import sys as _sys
+from pathlib import Path as _P
+_sys.path.insert(0, str(_P(__file__).resolve().parents[1] / "mcp"))
+from wowguide_mcp import wowpaths  # noqa: E402
 
-SV = r"C:\Program Files (x86)\World of Warcraft\_forever_\WTF\Account\<ACCOUNT>\SavedVariables\TradeSkillMaster.lua"
+SV = next((str(p) for a in wowpaths.accounts() for p in [a / "SavedVariables" / "TradeSkillMaster.lua"] if p.exists()), "")
 
 
 def main():

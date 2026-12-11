@@ -2,7 +2,7 @@
 
     uv run --directory mcp python ../tools/bake_db.py
 
-Inputs (from tools/crawl_everlook.py): %LOCALAPPDATA%/WoWForeverGuide/everlook_cache.json and
+Inputs (from tools/crawl_everlook.py): <data_dir>/everlook_cache.json and
 quests_bulk.json. Output: RidersOfBrohan_Data/{Quests,NPCs,Items,Meta}.lua.
 
 Data credits (see RidersOfBrohan_Data/NOTICE.md): EverlookDB; WoW Forever game client / Blizzard API;
@@ -20,7 +20,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "RidersOfBrohan_Data"
-CACHE = Path(os.environ.get("LOCALAPPDATA", "")) / "WoWForeverGuide"
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "mcp"))
+from wowguide_mcp import wowpaths  # noqa: E402
+
+CACHE = wowpaths.data_dir()
 
 CLASS_TOKENS = {"Warrior": "WARRIOR", "Paladin": "PALADIN", "Hunter": "HUNTER", "Rogue": "ROGUE", "Priest": "PRIEST",
                 "Shaman": "SHAMAN", "Mage": "MAGE", "Warlock": "WARLOCK", "Druid": "DRUID"}

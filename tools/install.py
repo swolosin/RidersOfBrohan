@@ -1,0 +1,169 @@
+"""Install or update Riders of Brohan on this computer (Windows, macOS, or Linux running WoW in Wine).
+
+Finds WoW: Forever, copies the three addons into Interface/AddOns, keeps the player's current AI plan
+when updating, carries settings over from the old addon names, remembers the folder for the AI
+tools, and prints the exact settings to connect an AI app on this machine.
+
+    python tools/install.py               install / update (asks for the folder if WoW isn't found)
+    python tools/install.py --check       only report what it sees, change nothing
+    python tools/install.py --wow PATH    use this WoW folder (the root or its _forever_ folder)
+    python tools/install.py --link        developer mode: link to this folder instead of copying
+
+Standard library only. Close the game first (WoW only reads addons at startup).
+"""
+from __future__ import annotations
+
+import argparse
+import importlib.util
+import json
+import os
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+# Files the AI writes inside the addon folders; an update must not wipe the player's plan.
+PRESERVE = {"RidersOfBrohan": ["Data/Plan.lua", "Data/Companion.lua"], "RidersOfBrohan_UI": ["Data/UIPlan.lua"]}
+OLD_NAMES = ("ClaudeGuide", "ClaudeGuideDB", "ClaudeGuideUI")
+
+
+def _load(name: str, path: Path):
+    spec = importlib.util.spec_from_file_location(name, path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+wp = _load("wowpaths", ROOT / "mcp" / "wowguide_mcp" / "wowpaths.py")
+
+
+def say(msg: str = "") -> None:
+    print(msg, flush=True)
+
+
+def is_link(p: Path) -> bool:
+    return p.is_symlink() or (hasattr(os.path, "isjunction") and os.path.isjunction(p))
+
+
+def ours(p: Path) -> bool:
+    """Only ever replace a folder that is one of our addons."""
+    return (p / f"{p.name}.toc").exists() and "Riders of Brohan" in (p / f"{p.name}.toc").read_text(encoding="utf-8", errors="ignore")
+
+
+def make_link(target: Path, src: Path) -> None:
+    if wp.system() == "windows":  # junctions need no admin rights, unlike symlinks
+        subprocess.run(["cmd", "/c", "mklink", "/J", str(target), str(src)], check=True, capture_output=True)
+    else:
+        os.symlink(src, target, target_is_directory=True)
+
+
+def install_addon(name: str, addons: Path, link: bool) -> None:
+    src, dst = ROOT / name, addons / name
+    if not src.is_dir():
+        raise SystemExit(f"Missing {src} - run this from the unzipped Riders of Brohan folder.")
+    kept: dict[str, bytes] = {}
+    if is_link(dst):
+        if link and Path(os.path.realpath(dst)) == src.resolve():
+            say(f"  {name}: already linked")
+            return
+        os.unlink(dst) if dst.is_symlink() else os.rmdir(dst)
+    elif dst.exists():
+        if not ours(dst):
+            raise SystemExit(f"{dst} exists but isn't ours - not touching it. Move it away and run again.")
+        for rel in PRESERVE.get(name, []):
+            f = dst / rel
+            if f.exists():
+                kept[rel] = f.read_bytes()
+        shutil.rmtree(dst)
+    if link:
+        make_link(dst, src)
+        say(f"  {name}: linked -> {src}")
+        return
+    shutil.copytree(src, dst, ignore=shutil.ignore_patterns("__pycache__", "*.bak", "*.pyc", ".DS_Store"))
+    for rel, data in kept.items():
+        (dst / rel).write_bytes(data)
+    say(f"  {name}: installed" + (" (kept your current plan)" if kept else ""))
+
+
+def ask_for_wow() -> Path | None:
+    if not sys.stdin or not sys.stdin.isatty():
+        return None
+    say(f"Couldn't find WoW Forever. Usual place on this computer: {wp.default_root()}")
+    raw = input("Paste your 'World of Warcraft' folder (or Enter to cancel): ").strip().strip('"').strip("'")
+    return Path(raw).expanduser() if raw else None
+
+
+def ai_settings() -> None:
+    mcp_dir = ROOT / "mcp"
+    uv = shutil.which("uv")
+    say("\nConnect an AI (pick the one you use):")
+    if not uv:
+        say("  First install uv (runs the AI tools, one time):")
+        if wp.system() == "windows":
+            say('    powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"')
+        else:
+            say("    curl -LsSf https://astral.sh/uv/install.sh | sh")
+    args = ["run", "--directory", str(mcp_dir), "wow-forever-guide-mcp"]
+    say("  Claude Desktop / Cursor / any MCP app - add to its MCP settings:")
+    say("    " + json.dumps({"mcpServers": {"wow-forever-guide": {"command": "uv", "args": args}}}))
+    say("  Claude Code:  claude mcp add wow-forever-guide -- uv " + " ".join(f'"{a}"' if " " in a else a for a in args))
+    say("  Codex (~/.codex/config.toml):")
+    say('    [mcp_servers.wow-forever-guide]\n    command = "uv"\n    args = ' + json.dumps(args))
+    launcher = {"windows": "Start Companion.cmd", "mac": "Start Companion.command", "linux": "start-companion.sh"}[wp.system()]
+    say(f"  Or just run '{launcher}' while you play (uses Claude Code or an OpenAI key).")
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--wow", help="WoW folder (root or _forever_)")
+    ap.add_argument("--check", action="store_true", help="report only")
+    ap.add_argument("--link", action="store_true", help="developer mode: link instead of copy")
+    ap.add_argument("--no-ai-help", action="store_true")
+    a = ap.parse_args()
+
+    info = wp.describe()
+    say(f"Riders of Brohan installer - {info['os']} ({info['os_version']}, {info['cpu']})")
+    if info["os"] == "linux":
+        say("  Linux isn't an official WoW platform; looking inside Wine/Lutris/Proton/Bottles prefixes.")
+
+    wow = Path(a.wow).expanduser() if a.wow else wp.find_wow()
+    if wow and wow.name != wp.FLAVOR and (wow / wp.FLAVOR).is_dir():
+        wow = wow / wp.FLAVOR
+    if not wow and not a.check:
+        picked = ask_for_wow()
+        wow = (picked if picked and picked.name == wp.FLAVOR else picked / wp.FLAVOR) if picked else None
+    if not wow or not wow.is_dir():
+        say(f"WoW Forever not found{f' at {wow}' if wow else ''}. Run again with --wow \"<your World of Warcraft folder>\".")
+        return 1
+    addons = wow / "Interface" / "AddOns"
+    say(f"  WoW Forever: {wow}")
+    others = [f for f in wp.flavors(wow.parent) if f != wp.FLAVOR]
+    if others:
+        say(f"  (also found {', '.join(others)} - this addon is for Forever only)")
+    if a.check:
+        for n in wp.OUR_ADDONS:
+            p = addons / n
+            say(f"  {n}: {'linked' if is_link(p) else 'installed' if p.exists() else 'missing'}")
+        old = [n for n in OLD_NAMES if (addons / n).exists()]
+        if old:
+            say(f"  old-name folders still present: {', '.join(old)} (safe to delete)")
+        return 0
+
+    addons.mkdir(parents=True, exist_ok=True)
+    for n in wp.OUR_ADDONS:
+        install_addon(n, addons, a.link)
+    migrate = _load("migrate_names", ROOT / "tools" / "migrate_names.py")
+    migrate.migrate(wow, log=say)
+    old = [n for n in OLD_NAMES if (addons / n).exists()]
+    if old:
+        say(f"  Note: old-name folders {', '.join(old)} are still in AddOns - delete them so the addon doesn't load twice.")
+    wp.remember(wow)
+    say("Done. Restart WoW (not just /reload) and tick the three Riders of Brohan addons in the AddOns list.")
+    if not a.no_ai_help:
+        ai_settings()
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

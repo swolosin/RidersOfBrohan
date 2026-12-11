@@ -4,15 +4,15 @@ into the EverlookDB cache. Throttled and resumable like crawl_everlook.py.
     uv run --directory mcp python ../tools/crawl_services.py
 """
 import json
-import os
 import sys
 import time
-from pathlib import Path
 
 from wowguide_mcp import everlook
 
 everlook.SAVE_EVERY = 50
-rows = json.load(open(Path(os.environ["LOCALAPPDATA"]) / "WoWForeverGuide" / "npcs_bulk.json"))["data"]
+from wowguide_mcp import wowpaths
+
+rows = json.load(open(wowpaths.data_dir() / "npcs_bulk.json"))["data"]
 want = [r["id"] for r in rows if not r.get("internal")
         and set(x.strip() for x in str(r.get("services") or "").split(",")) - {"", "quests"}]
 print(f"{len(want)} service NPCs", flush=True)

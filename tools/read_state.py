@@ -6,7 +6,7 @@ WoW writes SavedVariables only on /reload, logout or quit, so type /rob sync
 Usage:
   python -I tools/read_state.py                 # newest character snapshot
   python -I tools/read_state.py --all           # every character + account data
-  python -I tools/read_state.py --wow "C:\\Program Files (x86)\\World of Warcraft\\_forever_"
+  python -I tools/read_state.py [--wow "<the game's _forever_ folder>"]   (auto-detected on Windows/macOS/Linux)
 Requires:  pip install lupa
 """
 import argparse
@@ -15,7 +15,11 @@ import json
 import os
 import sys
 
-DEFAULT_WOW = r"C:\Program Files (x86)\World of Warcraft\_forever_"
+import sys as _sys
+from pathlib import Path as _P
+_sys.path.insert(0, str(_P(__file__).resolve().parents[1] / "mcp"))
+from wowguide_mcp import wowpaths  # noqa: E402
+DEFAULT_WOW = str(wowpaths.wow_dir())
 
 
 def lua_to_py(obj):
