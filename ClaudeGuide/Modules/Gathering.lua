@@ -69,9 +69,20 @@ local function ContinentOf(mapID)
 	return mapID and (ns.Map.World(mapID, 0.5, 0.5))
 end
 
+-- Learned nodes (where you gathered) plus known spawn spots from ClaudeGuideDB.
+function G.NodesIn(kind, zoneMap)
+	local list = {}
+	for _, n in ipairs(ns.db.nodes[kind] and ns.db.nodes[kind][zoneMap] or {}) do list[#list + 1] = n end
+	local db = ns.QuestData and ns.QuestData.Ready() and ns.QuestData.db.nodes
+	for _, n in ipairs(db and db[kind] and db[kind][zoneMap] or {}) do
+		list[#list + 1] = { name = n[1], x = n[2] / 100, y = n[3] / 100, known = true }
+	end
+	return list
+end
+
 function G.NearestNode(kind, zoneMap, skill)
-	local list = ns.db.nodes[kind] and ns.db.nodes[kind][zoneMap]
-	if not list then return nil end
+	local list = G.NodesIn(kind, zoneMap)
+	if #list == 0 then return nil end
 	local best, bestD
 	local now = GetTime()
 	for _, n in ipairs(list) do

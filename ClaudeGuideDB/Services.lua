@@ -364,6 +364,84 @@ t[2849]={n="Qixdi Goodstitch",t="Cloth Armor and Accessories",sv={"vendor","repa
 t[2851]={n="Urda",t="Wind Rider Master",sv={"flight master"},f={"H"},c={1417,73,32.7}}
 t[2855]={n="Snang",t="Journeyman Tailor",sv={"trainer"},tr="Tailoring",f={"H"},c={1454,62.9,49.2}}
 t[2856]={n="Angrun",t="Superior Herbalist",sv={"trainer"},tr="Herbalism",f={"H"},c={1434,32.2,27.4}}
+t[2857]={n="Thund",t="Journeyman Engineer",sv={"trainer"},tr="Engineering",f={"H"},c={1454,76,24.1}}
+t[2858]={n="Gringer",t="Wind Rider Master",sv={"flight master"},f={"H"},c={1434,26.9,77.1}}
+t[2859]={n="Gyll",t="Gryphon Master",sv={"flight master"},f={"A"},c={1434,27.5,77.8}}
+t[2861]={n="Gorrik",t="Wind Rider Master",sv={"flight master"},f={"H"},c={1418,4,44.8}}
+t[2878]={n="Peria Lamenur",t="Pet Trainer",sv={"trainer"},tr="Hunter",f={"A"},c={1426,46.7,54}}
+t[2879]={n="Karrina Mekenda",t="Pet Trainer",sv={"trainer"},tr="Hunter",f={"A"},c={1453,67.3,36.8}}
+t[2908]={n="Grawl",t="General Goods",sv={"vendor"},f={"H"},c={1418,3.1,45.9}}
+t[2910]={n="Prospector Ryedol",t="Explorers' League",sv={"vendor"},f={"A"},c={1418,53.4,43.4}}
+t[2941]={n="Lanie Reed",t="Gryphon Master",sv={"flight master"},f={"A"},c={1427,37.9,30.9}}
+t[2995]={n="Tal",t="Wind Rider Master",sv={"flight master"},f={"H"},c={1456,47,49.8}}
+t[2996]={n="Torn",t="Banker",sv={"banker"},f={"H"},c={1456,47.6,58.6}}
+t[2997]={n="Jyn Stonehoof",t="Weapons Merchant",sv={"vendor","repair"},f={"H"},c={1456,41.4,62.4}}
+t[2998]={n="Karn Stonehoof",t="Expert Blacksmith",sv={"trainer"},tr="Blacksmithing",f={"H"},c={1456,39.4,55.1}}
+t[2999]={n="Taur Stonehoof",t="Blacksmithing Supplies",sv={"vendor","repair"},f={"H"},c={1456,39.8,55.6}}
+t[3000]={n="Gibbert",t="Weapon Merchant",sv={"vendor","repair"},f={"A","H"},c={1449,44.1,7.2}}
+t[3001]={n="Brek Stonehoof",t="Mining Trainer",sv={"trainer"},tr="Mining",f={"H"},c={1456,34.4,57.9}}
+t[3002]={n="Kurm Stonehoof",t="Mining Supplier",sv={"vendor"},f={"H"},c={1456,34.3,56.6}}
+t[3003]={n="Fyr Mistrunner",t="Bread Vendor",sv={"vendor"},f={"H"},c={1456,41.4,53.2}}
+t[3004]={n="Tepa",t="Expert Tailor",sv={"trainer"},tr="Tailoring",f={"H"},c={1456,44.5,45.4}}
+t[3005]={n="Mahu",t="Leatherworking & Tailoring Supplies",sv={"vendor"},se="Tailoring patterns",f={"H"},c={1456,43.8,45.1}}
+t[3007]={n="Una",t="Artisan Leatherworker",sv={"trainer"},tr="Leatherworking",f={"H"},c={1456,41.5,42.6}}
+t[3008]={n="Mak",t="Journeyman Leatherworker",sv={"trainer"},tr="Leatherworking",f={"H"},c={1456,42.1,43.5}}
+t[3009]={n="Bena Winterhoof",t="Expert Alchemist",sv={"trainer"},tr="Alchemy",f={"H"},c={1456,46.6,33.2}}
+t[3010]={n="Mani Winterhoof",t="Alchemy Supplies",sv={"vendor"},f={"H"},c={1456,47.4,33.7}}
+t[3011]={n="Teg Dawnstrider",t="Expert Enchanter",sv={"trainer"},tr="Enchanting",f={"H"},c={1456,44.9,37.5}}
+t[3012]={n="Nata Dawnstrider",t="Enchanting Supplies",sv={"vendor"},se="Enchanting formulas, Tailoring patterns",f={"H"},c={1456,45,38.8}}
+t[3013]={n="Komin Winterhoof",t="Herbalism Trainer",sv={"trainer"},tr="Herbalism",f={"H"},c={1456,50,40.4}}
+t[3014]={n="Nida Winterhoof",t="Herbalism Supplier",sv={"vendor"},f={"H"},c={1456,49.6,39.6}}
+t[3015]={n="Kuna Thunderhorn",t="Bowyer & Fletching Goods",sv={"vendor","repair"},f={"H"},c={1456,47,45.7}}
+t[3016]={n="Tand",t="Basket Weaver",sv={"vendor"},f={"H"},c={1456,49.1,34.2}}
+t[3017]={n="Nan Mistrunner",t="Fruit Vendor",sv={"vendor"},f={"H"},c={1456,47.3,42.5}}
+t[3018]={n="Hogor Thunderhoof",t="Guns Merchant",sv={"vendor","repair"},f={"H"},c={1456,55.5,57.1}}
+t[3019]={n="Delgo Ragetotem",t="Axe Merchant",sv={"vendor","repair"},f={"H"},c={1456,54.1,57.2}}
+t[3020]={n="Etu Ragetotem",t="Mace & Staff Merchant",sv={"vendor","repair"},f={"H"},c={1456,53.2,58.3}}
+t[3021]={n="Kard Ragetotem",t="Sword and Dagger Merchant",sv={"vendor","repair"},f={"H"},c={1456,53,56.6}}
+t[3022]={n="Sunn Ragetotem",t="Staff Merchant",sv={"vendor","repair"},f={"H"},c={1456,49.6,48.7}}
+t[3023]={n="Sura Wildmane",t="War Harness Vendor",sv={"vendor","repair"},f={"H"},c={1456,51.6,55}}
+t[3025]={n="Kaga Mistrunner",t="Meat Vendor",sv={"vendor"},f={"H"},c={1456,52.3,47.8}}
+t[3026]={n="Aska Mistrunner",t="Cooking Trainer",sv={"trainer"},tr="Cooking",f={"H"},c={1456,50.7,53.1}}
+t[3027]={n="Naal Mistrunner",t="Cooking Supplier",sv={"vendor"},se="Cooking recipes",f={"H"},c={1456,51,52.5}}
+t[3028]={n="Kah Mistrunner",t="Fishing Trainer",sv={"trainer"},tr="Fishing",f={"H"},c={1456,56.1,46.4}}
+t[3029]={n="Sewa Mistrunner",t="Fishing Supplier",sv={"vendor"},se="Cooking recipes",f={"H"},c={1456,55.8,47}}
+t[3030]={n="Siln Skychaser",t="Shaman Trainer",sv={"trainer"},tr="Shaman",f={"H"},c={1456,22.8,21.1}}
+t[3031]={n="Tigor Skychaser",t="Shaman Trainer",sv={"trainer"},tr="Shaman",f={"H"},c={1456,23.6,18.8}}
+t[3032]={n="Beram Skychaser",t="Shaman Trainer",sv={"trainer"},tr="Shaman",f={"H"},c={1456,22,18.8}}
+t[3033]={n="Turak Runetotem",t="Druid Trainer",sv={"trainer"},tr="Druid",f={"H"},c={1456,76.5,27.2}}
+t[3034]={n="Sheal Runetotem",t="Druid Trainer",sv={"trainer"},tr="Druid",f={"H"},c={1456,77.1,27}}
+t[3036]={n="Kym Wildmane",t="Druid Trainer",sv={"trainer"},tr="Druid",f={"H"},c={1456,77.1,29.8}}
+t[3038]={n="Kary Thunderhorn",t="Hunter Trainer",sv={"trainer"},tr="Hunter, Rogue",f={"H"},c={1456,58.5,88.3}}
+t[3039]={n="Holt Thunderhorn",t="Hunter Trainer",sv={"trainer"},tr="Hunter, Rogue",f={"H"},c={1456,57.3,89.8}}
+t[3040]={n="Urek Thunderhorn",t="Hunter Trainer",sv={"trainer"},tr="Hunter, Rogue",f={"H"},c={1456,59.1,86.9}}
+t[3041]={n="Torm Ragetotem",t="Warrior Trainer",sv={"trainer"},tr="Warrior, Rogue",f={"H"},c={1456,57.2,87.4}}
+t[3042]={n="Sark Ragetotem",t="Warrior Trainer",sv={"trainer"},tr="Warrior, Rogue",f={"H"},c={1456,57,89.5}}
+t[3043]={n="Ker Ragetotem",t="Warrior Trainer",sv={"trainer"},tr="Warrior, Rogue",f={"H"},c={1456,57.6,85.5}}
+t[3044]={n="Miles Welsh",t="Priest Trainer",sv={"trainer"},tr="Priest",f={"H"},c={1456,25.3,15.3}}
+t[3045]={n="Malakai Cross",t="Priest Trainer",sv={"trainer"},tr="Priest",f={"H"},c={1456,24.6,22.6}}
+t[3046]={n="Father Cobb",t="Priest Trainer",sv={"trainer"},tr="Priest",f={"H"},c={1456,25.6,20.7}}
+t[3047]={n="Archmage Shymm",t="Mage Trainer",sv={"trainer"},tr="Mage",f={"H"},c={1456,22.8,14.5}}
+t[3048]={n="Ursyn Ghull",t="Mage Trainer",sv={"trainer"},tr="Mage",f={"H"},c={1456,25.7,14.2}}
+t[3049]={n="Thurston Xane",t="Mage Trainer",sv={"trainer"},tr="Mage",f={"H"},c={1456,25.2,21}}
+t[3053]={n="Synge",t="Gun Merchant",sv={"vendor","repair"},f={"A","H"},c={1441,80.4,77}}
+t[3059]={n="Harutt Thunderhorn",t="Warrior Trainer",sv={"trainer"},tr="Warrior",f={"H"},c={1412,43.7,76.7}}
+t[3060]={n="Gart Mistrunner",t="Druid Trainer",sv={"trainer"},tr="Druid",f={"H"},c={1412,44.6,76.6}}
+t[3061]={n="Lanka Farshot",t="Hunter Trainer",sv={"trainer"},tr="Hunter",f={"H"},c={1412,44,76.4}}
+t[3062]={n="Meela Dawnstrider",t="Shaman Trainer",sv={"trainer"},tr="Shaman",f={"H"},c={1412,44.6,76.6}}
+t[3063]={n="Krang Stonehoof",t="Warrior Trainer",sv={"trainer"},tr="Warrior, Rogue",f={"H"},c={1412,48.3,63.7}}
+t[3064]={n="Gennia Runetotem",t="Druid Trainer",sv={"trainer"},tr="Druid",f={"H"},c={1412,47.5,63}}
+t[3065]={n="Yaw Sharpmane",t="Hunter Trainer",sv={"trainer"},tr="Hunter, Rogue",f={"H"},c={1412,46.9,59.6}}
+t[3066]={n="Narm Skychaser",t="Shaman Trainer",sv={"trainer"},tr="Shaman",f={"H"},c={1412,47.4,62.5}}
+t[3067]={n="Pyall Silentstride",t="Cook",sv={"trainer"},tr="Cooking",f={"H"},c={1412,44.9,61.7}}
+t[3069]={n="Chaw Stronghide",t="Journeyman Leatherworker",sv={"trainer"},tr="Leatherworking",f={"H"},c={1412,44.9,61.5}}
+t[3072]={n="Kawnie Softbreeze",t="General Goods",sv={"vendor"},f={"H"},c={1412,44.8,77}}
+t[3073]={n="Marjak Keenblade",t="Weaponsmith",sv={"vendor","repair"},f={"H"},c={1412,43.8,77.8}}
+t[3074]={n="Varia Hardhide",t="Leather Armor Merchant",sv={"vendor","repair"},f={"H"},c={1412,43.9,77.7}}
+t[3075]={n="Bronk Steelrage",t="Armorer and Shieldcrafter",sv={"vendor","repair"},f={"H"},c={1412,43.9,77.9}}
+t[3076]={n="Moorat Longstride",t="General Goods",sv={"vendor"},f={"H"},c={1412,45.3,61.3}}
+t[3077]={n="Mahnott Roughwound",t="Weaponsmith",sv={"vendor","repair"},f={"H"},c={1412,45.1,62.1}}
+t[3078]={n="Kennah Hawkseye",t="Gunsmith",sv={"vendor","repair"},f={"H"},c={1412,45,62}}
 t[3577]={n="Dalaran Brewmaster",sv={"vendor"},f={"A"},c={1421,62.6,65.1}}
 t[3578]={n="Dalaran Miner",sv={"vendor"},f={"A"},c={1421,62.5,62.7}}
 t[3605]={n="Nadyia Maneweaver",t="Journeyman Leatherworker",sv={"trainer"},tr="Leatherworking",f={"A"},c={1438,41.9,49.4}}

@@ -11,4 +11,5 @@ Quests.lua
 NPCs.lua
 Items.lua
 Services.lua
+Nodes.lua
 API.lua

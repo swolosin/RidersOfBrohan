@@ -247,6 +247,28 @@ def main() -> int:
                                  "se": r.get("sells") or None, "f": friendly or None, "c": pts[0]}
             stats["service"] += 1
     write("Services.lua", "services", services)
+    # gathering nodes: kind -> mapID -> list of {name, x, y} (percent), near-duplicates merged
+    sys.path.insert(0, str(ROOT / "tools"))
+    from crawl_nodes import NODES
+    nodes: dict = {"herb": {}, "mine": {}}
+    for iid, (kind, name) in NODES.items():
+        raw = raw_items.get(str(iid))
+        spots = ((raw or {}).get("classic_db") or {}).get("node_spots") or {}
+        for pts in (spots.values() if isinstance(spots, dict) else [spots]):
+            for p in pts or []:
+                if not (isinstance(p, list) and len(p) == 3 and isinstance(p[1], (int, float))):
+                    continue
+                lst = nodes[kind].setdefault(int(p[0]), [])
+                x, y = round(float(p[1]), 1), round(float(p[2]), 1)
+                if any(n[0] == name and abs(n[1] - x) < 1.5 and abs(n[2] - y) < 1.5 for n in lst):
+                    continue
+                lst.append([name, x, y])
+                stats["node_" + kind] += 1
+    with open(OUT / "Nodes.lua", "w", encoding="utf-8", newline="\n") as f:
+        f.write(header + "local _, ns = ...\nlocal t = { herb = {}, mine = {} }\nns.nodes = t\n")
+        for kind in ("herb", "mine"):
+            for m in sorted(nodes[kind]):
+                f.write(f"t.{kind}[{m}]={lval(nodes[kind][m])}\n")
     write("Quests.lua", "quests", quests)
     write("NPCs.lua", "npcs", npcs)
     write("Items.lua", "items", items)
