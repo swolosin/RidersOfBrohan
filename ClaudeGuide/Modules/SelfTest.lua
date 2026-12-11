@@ -148,6 +148,14 @@ function T.Run()
 	check("auctionator api", _G.Auctionator and _G.Auctionator.API and _G.Auctionator.API.v1 and true or false)
 	check("tomtom", _G.TomTom ~= nil, _G.TomTom and (_G.TomTom._claudeGuide and "ClaudeGuide stand-in" or "real TomTom") or "none")
 
+	try("single-button assistant", function()
+		local a = ns.State.Assisted()
+		return true, a.exists and ("in client, available=" .. tostring(a.available) .. (a.reason and (" (" .. tostring(a.reason) .. ")") or "")) or "not in this client"
+	end)
+	try("action bars + keybinds", function()
+		local s = ns.Bars.Snapshot()
+		return #s.slots > 0, #s.slots .. " slots, " .. #s.macros .. " macros"
+	end)
 	try("current goal", function()
 		ns.Guide:Recompute()
 		local c = ns.Guide.current

@@ -29,6 +29,7 @@ Modules\Arrow.lua
 Modules\Gathering.lua
 Modules\Auction.lua
 Modules\Ranks.lua
+Modules\Bars.lua
 Modules\Automation.lua
 Modules\Guide.lua
 Modules\SelfTest.lua

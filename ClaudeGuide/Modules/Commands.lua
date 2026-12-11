@@ -7,6 +7,7 @@ local function Help()
 		"|cffffff00/cg next|r - repeat what to do now   |cffffff00/cg skip|r - skip current goal (5 min)",
 		"|cffffff00/cg level|r - leveling mode   |cffffff00/cg herb|r / |cffffff00/cg mine|r - gathering mode",
 		"|cffffff00/cg way [zone] x y [title]|r - point the arrow somewhere   |cffffff00/cg clear|r - drop it",
+		"|cffffff00/cg bars|r - preview the AI's bar/macro plan (empty slots only); |cffffff00/cg bars yes|r applies it",
 		"|cffffff00/cg plan|r - ask the companion app for a new plan (syncs; /reload when it's ready)",
 		"|cffffff00/cg questing on|off|r - questing mode (off hides the arrow; on re-syncs and finds your place in the plan)",
 		"|cffffff00/cg quests|r - your quests ranked by XP   |cffffff00/cg ranks|r - put newest spell ranks on your bars",
@@ -260,6 +261,7 @@ Handle = function(msg)
 	elseif cmd == "sync" then Sync()
 	elseif cmd == "questing" then Questing(rest:lower())
 	elseif cmd == "plan" then PlanRequest()
+	elseif cmd == "bars" then ns.Bars.Apply(rest:lower() == "yes")
 	elseif cmd == "status" then
 		local s = ns.State.Snapshot()
 		ns.Print(("Mode %s. Questie %s. Auctionator %s. Goal: %s"):format(char.mode, s.questie and "ready" or "not ready",

@@ -122,6 +122,7 @@ def read_plan() -> dict:
     notes = ns.get("ClaudeNotes") or {}
     return {
         "updated": notes.get("updated", ""), "message": notes.get("message", ""), "max_level": notes.get("maxLevel"),
+        "bars": notes.get("bars") or [], "macros": notes.get("macros") or [],
         "waypoints": notes.get("waypoints") or [], "tips": notes.get("tips") or [],
         "skip_quests": ns.get("SkipQuests") or {}, "sell_plan": ns.get("SellPlan") or {},
     }
@@ -149,6 +150,37 @@ def validate_waypoints(wps: list[dict]) -> list[dict]:
     return clean
 
 
+def validate_bars(bars: list[dict]) -> list[dict]:
+    out = []
+    for i, b in enumerate(bars, 1):
+        slot = int(b["slot"])
+        if not 1 <= slot <= 180:
+            raise ValueError(f"bar entry {i}: slot must be 1-180")
+        if bool(b.get("spell")) == bool(b.get("macro")):
+            raise ValueError(f"bar entry {i}: give exactly one of spell (exact spellbook name, no rank) or macro (name)")
+        e = {"slot": slot}
+        e.update({k: str(b[k]) for k in ("spell", "macro") if b.get(k)})
+        if b.get("replace"):
+            e["replace"] = True
+        out.append(e)
+    return out
+
+
+def validate_macros(macros: list[dict]) -> list[dict]:
+    out = []
+    for i, m in enumerate(macros, 1):
+        name, body = str(m.get("name") or ""), str(m.get("body") or "")
+        if not name or len(name) > 16:
+            raise ValueError(f"macro {i}: name required, max 16 characters")
+        if not body or len(body) > 255:
+            raise ValueError(f"macro {i}: body required, max 255 characters (WoW limit)")
+        e = {"name": name, "body": body}
+        if m.get("icon"):
+            e["icon"] = str(m["icon"])
+        out.append(e)
+    return out
+
+
 def write_plan(plan: dict) -> Path:
     """Write Data/ClaudeNotes.lua. The player picks it up with /reload."""
     skip = {int(k): str(v) for k, v in (plan.get("skip_quests") or {}).items()}
@@ -161,6 +193,10 @@ def write_plan(plan: dict) -> Path:
     }
     if plan.get("max_level"):
         notes["maxLevel"] = int(plan["max_level"])
+    if plan.get("bars"):
+        notes["bars"] = validate_bars(plan["bars"])
+    if plan.get("macros"):
+        notes["macros"] = validate_macros(plan["macros"])
     lines = [
         "-- Plan written by an AI assistant through the wow-forever-guide MCP server.",
         "-- /reload in game to load it. Format: see the MCP tool 'set_plan'.",

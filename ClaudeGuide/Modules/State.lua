@@ -227,6 +227,22 @@ function State.Bags()
 end
 
 -- Snapshot for Claude Code ---------------------------------------------------------
+-- Blizzard's Single-Button Assistant (one-button rotation), if this client has it
+function State.Assisted()
+	local A = C_AssistedCombat
+	if not A then return { exists = false } end
+	local out = { exists = true }
+	if A.IsAvailable then
+		local ok, avail, reason = pcall(A.IsAvailable)
+		out.available, out.reason = ok and avail or false, ok and reason or nil
+	end
+	if A.GetActionSpell then
+		local ok, id = pcall(A.GetActionSpell)
+		out.spell = ok and id or nil
+	end
+	return out
+end
+
 function State.Snapshot()
 	if not ns.char then return end
 	local mapID, x, y = ns.Map.PlayerPos()
@@ -243,6 +259,7 @@ function State.Snapshot()
 		bagsFree = free, bagsTotal = total,
 		quests = State.Quests(), professions = State.Professions(),
 		planStatus = ns.Guide and ns.Guide.PlanStatus and ns.Guide:PlanStatus() or nil, questing = ns.char.questing ~= false,
+		bars = ns.Bars and ns.Bars.Snapshot() or nil, assisted = State.Assisted(),
 		talents = State.Talents(), talentApi = State.TalentApi(), spells = State.Spells(), bags = State.Bags(),
 		mode = ns.char.mode, gather = ns.char.gather,
 		goal = ns.Guide and ns.Guide.current and {

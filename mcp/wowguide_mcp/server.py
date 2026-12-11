@@ -67,10 +67,12 @@ def list_characters() -> list[dict]:
 
 
 @mcp.tool()
-def get_character(character: str | None = None, include_bags: bool = False, include_spells: bool = False) -> dict:
+def get_character(character: str | None = None, include_bags: bool = False, include_spells: bool = False,
+                  include_bars: bool = False) -> dict:
     """The player's synced state: level/XP/rested, zone and position, quest log (objectives, XP each,
     complete flag), professions, money, talents, recent events (quests turned in with XP, deaths,
-    level-ups), addon self-test and errors. Bags and spell list are large - ask for them when needed.
+    level-ups), addon self-test and errors. Bags, spell list and action bars (every slot with its
+    spell/macro and keybinds, plus the player's macros) are large - ask for them when needed.
     Data is as of the last /cg sync (see synced_minutes_ago)."""
     c = game.load_character(character)
     snap = dict(c["snapshot"])
@@ -78,6 +80,8 @@ def get_character(character: str | None = None, include_bags: bool = False, incl
         snap.pop("bags", None)
     if not include_spells:
         snap.pop("spells", None)
+    if not include_bars:
+        snap.pop("bars", None)
     snap.pop("talentApi", None)
     st = c["selftest"] or {}
     c["selftest"] = {"date": st.get("date"), "pass": st.get("pass"), "fail": st.get("fail"),
@@ -113,10 +117,31 @@ def set_plan(message: str, waypoints: list[dict], tips: list[str] | None = None,
     skip.update({int(k): v for k, v in (skip_quests or {}).items()})
     sell.update({int(k): v for k, v in (sell_plan or {}).items()})
     new_tips = list(tips or [])
-    path = game.write_plan({"max_level": max_level, "message": message, "waypoints": waypoints, "tips": new_tips,
+    path = game.write_plan({"bars": cur.get("bars"), "macros": cur.get("macros"), "max_level": max_level, "message": message, "waypoints": waypoints, "tips": new_tips,
                             "skip_quests": {k: (v if isinstance(v, str) else "skip") for k, v in skip.items()},
                             "sell_plan": sell})
     return f"Plan written to {path} ({len(waypoints)} waypoints). Tell the player to type /reload in game."
+
+
+@mcp.tool()
+def set_bars(bars: list[dict] | None = None, macros: list[dict] | None = None) -> str:
+    """Propose action-bar placements and macros. Nothing changes until the player types /cg bars
+    (preview) then /cg bars yes (applies, out of combat). Keeps the questing plan as is.
+
+    Respect the player's layout: read get_character(include_bars=True) first, keep their
+    logic (which bar/keys hold damage vs heals), and place new things in EMPTY slots.
+    bars: [{slot: 1-180, spell: "Mind Vision"} | {slot, macro: "<macro name>"}, replace?: true]
+      spell = exact spellbook name without rank (highest rank is used). Occupied slots are skipped
+      unless replace=true - only use replace when the player asked for that slot.
+    macros: [{name (<=16 chars), body (<=255 chars, \n between lines), icon?}] - created or
+      updated by name (per character)."""
+    cur = game.read_plan()
+    if bars is not None:
+        cur["bars"] = bars
+    if macros is not None:
+        cur["macros"] = macros
+    path = game.write_plan(cur)
+    return f"Bar plan written to {path}. Tell the player: /reload, then /cg bars to preview, /cg bars yes to apply."
 
 
 @mcp.tool()

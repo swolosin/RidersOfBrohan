@@ -18,6 +18,7 @@ globals = {
 
 -- WoW API used by the addon (read-only)
 read_globals = {
+	"C_AssistedCombat", "GetBindingKey", "GetMacroInfo", "GetNumMacros", "GetActionText", "GetMacroIndexByName", "EditMacro", "CreateMacro", "PickupMacro",
 	"C_AddOns", "C_Map", "C_SuperTrack", "C_QuestLog", "C_Container", "C_Item", "C_Spell", "C_Timer",
 	"SetAbandonQuest", "AbandonQuest",
 	"C_SpellBook", "C_ClassTalents", "C_Traits", "C_GossipInfo", "InCombatLockdown", "GetCursorInfo", "GetActionInfo", "PlaceAction",

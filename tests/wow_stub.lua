@@ -127,7 +127,7 @@ WOW.combat = false
 local function bookEntry(id) for _, e in ipairs(WOW.book) do if e.id == id then return e end end end
 C_Spell = {
 	GetSpellName = function(id) return (WOW.spells and WOW.spells[id]) or (bookEntry(id) or {}).name end,
-	GetSpellSubtext = function(id) local e = bookEntry(id) return e and ("Rank " .. e.rank) or nil end,
+	GetSpellSubtext = function(id) local e = bookEntry(id) return e and e.rank and ("Rank " .. e.rank) or nil end,
 	PickupSpell = function(id) WOW.cursor = id end,
 }
 C_SpellBook = {
@@ -135,12 +135,23 @@ C_SpellBook = {
 	GetSpellBookSkillLineInfo = function() return { itemIndexOffset = 0, numSpellBookItems = #WOW.book } end,
 	GetSpellBookItemInfo = function(i)
 		local e = WOW.book[i]
-		return e and { name = e.name, subName = "Rank " .. e.rank, spellID = e.id, isPassive = false }
+		return e and { name = e.name, subName = e.rank and ("Rank " .. e.rank) or "", spellID = e.id, isPassive = false }
 	end,
 }
 function GetActionInfo(slot) local id = WOW.actions[slot] if id then return "spell", id end end
 function PlaceAction(slot) WOW.actions[slot] = WOW.cursor end
 function ClearCursor() WOW.cursor = nil end
+-- keybinds + macros
+WOW.bindings = {}  -- command -> key
+WOW.macros = {}    -- index -> { name, icon, body }
+function GetBindingKey(cmd) return WOW.bindings[cmd] end
+function GetNumMacros() local n = 0 for i in pairs(WOW.macros) do if i <= 120 then n = n + 1 end end return n, 0 end
+function GetMacroInfo(i) local m = WOW.macros[i] if m then return m.name, m.icon, m.body end end
+function GetMacroIndexByName(name) for i, m in pairs(WOW.macros) do if m.name == name then return i end end return 0 end
+function CreateMacro(name, icon, body) local i = #WOW.macros + 1 WOW.macros[i] = { name = name, icon = icon, body = body } return i end
+function EditMacro(i, _, _, body) WOW.macros[i].body = body return i end
+function PickupMacro(i) WOW.cursor = "macro:" .. i end
+function GetActionText() return nil end
 function GetCursorInfo() return WOW.cursor and "spell" or nil end
 function InCombatLockdown() return WOW.combat end
 

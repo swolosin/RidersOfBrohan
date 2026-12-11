@@ -298,6 +298,31 @@ def main():
     check("missing companion is reported", "isn't running" in out4, out4[:200])
     lua.execute("ClaudeGuide.char.planRequest = nil WOW.printed = WOW.savedPrinted")
 
+    # bars: snapshot shows keybinds; plan fills EMPTY slots only; macros created
+    lua.execute("""
+        WOW.book = { { id = 585, name = 'Smite', rank = 1 }, { id = 2651, name = 'Perception' }, { id = 2096, name = 'Mind Vision', rank = 1 } }
+        WOW.actions = { [1] = 585 }
+        WOW.bindings = { ACTIONBUTTON1 = '1', MULTIACTIONBAR1BUTTON2 = 'SHIFT-2' }
+        WOW.macros = {}
+        ClaudeGuide.ClaudeNotes.macros = { { name = 'SP Dots', body = '#showtooltip\\n/cast Shadow Word: Pain' } }
+        ClaudeGuide.ClaudeNotes.bars = {
+            { slot = 1, spell = 'Perception' },          -- occupied: must be kept
+            { slot = 62, spell = 'Perception' },
+            { slot = 63, spell = 'Mind Vision' },
+            { slot = 64, macro = 'SP Dots' },
+        }
+    """)
+    snap = lua.eval("ClaudeGuide.Bars.Snapshot()")
+    s1 = [s for s in snap.slots.values() if s.slot == 1][0]
+    check("bars snapshot has keybind", s1["keys"] == "1" and s1.name.startswith("Smite"), (s1["keys"], s1.name))
+    lua.execute("ClaudeGuide.Bars.Apply(false)")
+    check("bars preview changes nothing", lua.eval("WOW.actions[62]") is None)
+    lua.execute("ClaudeGuide.Bars.Apply(true)")
+    check("bars keep occupied slot", lua.eval("WOW.actions[1]") == 585)
+    check("bars place unranked + ranked spells", lua.eval("WOW.actions[62]") == 2651 and lua.eval("WOW.actions[63]") == 2096)
+    check("bars create + place macro", lua.eval("WOW.macros[1] and WOW.macros[1].name") == "SP Dots" and lua.eval("WOW.actions[64]") == "macro:1")
+    lua.execute("ClaudeGuide.ClaudeNotes.macros = nil ClaudeGuide.ClaudeNotes.bars = nil WOW.actions = {} WOW.book = {}")
+
     # error capture: a failing handler is recorded, not thrown
     lua.execute("ClaudeGuide:On('CG_TEST', function() error('boom') end) ClaudeGuide:Fire('CG_TEST')")
     errs_saved = [e for e in ns.char.errors.values() if "boom" in e.msg]
