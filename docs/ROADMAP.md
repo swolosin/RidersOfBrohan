@@ -82,6 +82,32 @@ Lua files. Only the player's faction loads.
   recipes, gathering nodes, gear and upgrade advice.
 - Plans checked against real data (exists: IDs + coordinates).
 
+### AI reasoning on events (the main feature)
+
+WoW only writes SavedVariables on reload or logout and only reads files on load, so there are
+**two brains**:
+- **In-game brain (instant)**: rules + baked data: quest complete → turn-in, quest item
+  drops, trainable spells, bag space, pins, arrow, tracker.
+- **AI brain (deep, about 1-2 min)**: companion + MCP: reward choice, re-planning, keep, sell
+  or AH, profession steps, talents, macros.
+
+Flow:
+1. Addon queues notable events: quest accepted or turned in, level up, notable loot, new
+   zone, skill-up, trainer visit, death.
+2. Out of combat it shows an **"Ask AI"** button (one click = `ReloadUI()` = sync).
+3. Companion sees the new snapshot + event queue and reasons with all tools.
+4. Answer: Windows toast / companion window right away; plan, tips and bars in game after
+   the next reload.
+
+No screen or memory reading: only the SavedVariables handoff.
+
+### Playbook ("skill files" shipped with the addon)
+
+`ai/` folder: how to reason about quests, rewards, professions, class rotations, macros and
+gear; always verify against Forever data; which tool for what. Loaded by the companion's
+system prompt and usable by any AI (Claude skill, AGENTS.md, ChatGPT instructions). Grows as
+features are added.
+
 ## 6. Removing Questie (checklist)
 
 Questie is referenced in: `ClaudeGuide.toc`, `Core.lua`, `Data/Zones.lua`,
@@ -102,6 +128,7 @@ Questie is referenced in: `ClaudeGuide.toc`, `Core.lua`, `Data/Zones.lua`,
 |---|---|---|
 | 1 | Data: finish crawl; add trainers, vendors, services, gathering nodes, recipes; bake per-faction Lua | Data file loads in game; size and memory measured |
 | 2 | Profile: completed quests, gear, reputation, recipes, bank, hearth, played time | `/cg sync` shows all of section 1 |
+| 2b | Event queue + "Ask AI" button + companion reacts to events; playbook v1 | Turn in a quest, click Ask AI, get reasoned advice |
 | 3 | Availability engine + arrow on our data | Arrow works with Questie disabled |
 | 4 | Map and minimap pins | All available quests pinned, clean style |
 | 5 | Tracker + tooltips | Blizzard tracker replaced; tooltips show progress and drops |
