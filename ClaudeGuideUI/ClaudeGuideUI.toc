@@ -29,5 +29,6 @@ Modules\Nameplates.lua
 Modules\InfoBar.lua
 Modules\Minimap.lua
 Modules\Tooltip.lua
+Modules\Bags.lua
 
 Config\Window.lua
