@@ -7,8 +7,8 @@ ADDON = os.path.join(ROOT, "ClaudeGuideUI")
 fails = []
 
 
-def check(name, cond):
-    print(("ok   " if cond else "FAIL ") + name)
+def check(name, cond, detail=""):
+    print(("ok   " if cond else "FAIL ") + name + ("" if cond or detail == "" else f"  -> {detail}"))
     if not cond:
         fails.append(name)
 
@@ -39,6 +39,7 @@ def boot(plan=None, cls="PRIEST", pre=""):
         -- Frame mock: CamelCase methods exist (no-ops unless defined), lowercase fields are plain data.
         local Obj
         local methods = {}
+        function methods:GetName() return self._name end
         function methods:SetSize(w, h) self._w, self._h = w, h end
         function methods:SetWidth(w) self._w = w end
         function methods:SetHeight(h) self._h = h end
@@ -90,6 +91,20 @@ def boot(plan=None, cls="PRIEST", pre=""):
         function RegisterUnitWatch(f) f._watched = true end
         function RegisterStateDriver(f, k, v) f._driver = f._driver or {} f._driver[k] = v end
         function UnitGroupRolesAssigned() return "HEALER" end
+        function GetBindingKey(name) if name == "ACTIONBUTTON1" then return "1" end end
+        function SetOverrideBindingClick(owner, prio, key, btn) WOW.overrides = WOW.overrides or {} WOW.overrides[key] = btn end
+        function ClearOverrideBindings() end
+        function HasAction(slot) return slot == 1 end
+        function GetActionTexture() return 136243 end
+        function GetActionCooldown() return 0, 0, 1 end
+        function IsUsableAction() return true, false end
+        function ActionHasRange() return false end
+        function IsCurrentAction() return false end
+        function IsAutoRepeatAction() return false end
+        function GetActionCount() return 0 end
+        function IsConsumableAction() return false end
+        function IsStackableAction() return false end
+        function GetActionText() return nil end
         function UnitExists(u) return WOW.units and WOW.units[u] ~= nil end
         function UnitHealth(u) return WOW.units[u].hp end
         function UnitHealthMax(u) return WOW.units[u].max end
@@ -225,11 +240,29 @@ check("raid 21+ keeps 8 groups", raid._attr["groupFilter"] == "1,2,3,4,5,6,7,8")
 # ---- auras: without the widget the module must step aside (Blizzard buffs stay)
 check("auras fall back without AuraContainer", len(list(ns.Auras.containers.keys())) == 0 and any("AuraContainer" in e.err for e in ns.errors.values()))
 
+# ---- action bars: off by default; built when enabled
+check("action bars off by default", ns.ActionBars.enabled is False and len(list(ns.ActionBars.buttons.values())) == 0)
+check("priest paging: shadowform -> page 7", "[form:1] 7;" in ns.ActionBars.PageDriver("PRIEST") and ns.ActionBars.PageDriver("PRIEST").endswith(" 1"))
+check("warrior stances page 7/8/9", "[bonusbar:3] 9;" in ns.ActionBars.PageDriver("WARRIOR"))
+check("short keys", ns.ActionBars.ShortKey("SHIFT-BUTTON4") == "SM4" and ns.ActionBars.ShortKey("CTRL-1") == "C1")
+lua.globals().SlashCmdList.CGUI("set actionbars.enabled true")
+check("/cgui set works", ns.Settings.Get("actionbars.enabled") is True)
+lua.globals().SlashCmdList.CGUI("set actionbars.rows 9")
+check("/cgui set clamps", ns.Settings.Get("actionbars.rows") == 3)
+
 # ---- AI plan preview + apply
 plan = '{ id = "t1", why = "you heal in dungeons", preset = "TANK", changes = { ["general.fontSize"] = 14, ["bogus.path"] = 1 }, movers = { raid = "LEFT,30,0" } }'
-lua, ns = boot(plan, "WARRIOR", pre="WOW.auraWidget = true")
+lua, ns = boot(plan, "WARRIOR", pre="WOW.auraWidget = true CGUI_DB = { version = 1, account = {}, chars = { Tester = 'Tester' }, profiles = { Tester = { preset = 'MELEE', movers = {}, deltas = { ['actionbars.enabled'] = true } } } }")
 fire(lua, "ADDON_LOADED", "ClaudeGuideUI")
 fire(lua, "PLAYER_LOGIN")
+AB = ns.ActionBars
+check("bars built when enabled", AB.enabled is True and len(list(AB.buttons.values())) == 60, len(list(AB.buttons.values())))
+b1 = AB.bars["bar1"].buttons[1]
+check("main bar paged by stance (warrior)", "[bonusbar:1] 7" in AB.bars["bar1"]._driver["page"])
+check("button is a secure action button on slot 1", b1._template == "SecureActionButtonTemplate" and b1._attr["type"] == "action" and b1._attr["action"] == 1)
+check("bottom left uses slots 61-72", AB.bars["bar2"].buttons[1]._attr["action"] == 61)
+check("child page snippet", "(message - 1) * 12" in b1._attr["_childupdate-page"])
+check("bindings redirected", lua.eval("WOW.overrides and WOW.overrides['1']") == "CGUI_bar1Button1", lua.eval("tostring(WOW.overrides and next(WOW.overrides)) .. ' ' .. tostring(CGUI_bar1Button1 and CGUI_bar1Button1.GetName)"))
 check("auras built with the widget", ns.Auras.containers["buffs"] is not None and ns.Movers["items"]["buffs"] is not None)
 diff = list(ns.AIBridge.Diff().values())
 check("warrior defaults to melee", ns.Settings.profile.preset == "MELEE")
