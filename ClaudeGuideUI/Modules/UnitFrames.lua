@@ -60,7 +60,7 @@ function UF.UpdateHealth(f)
 	hp:SetMinMaxValues(0, UnitHealthMax(u))
 	local interp = Enum and Enum.StatusBarInterpolation and Enum.StatusBarInterpolation.ExponentialEaseOut
 	if interp then hp:SetValue(UnitHealth(u), interp) else hp:SetValue(UnitHealth(u)) end
-	local mode = Settings.Get("unitframes.healthText")
+	local mode = Settings.Get(f.healthTextKey or "unitframes.healthText")
 	local t = f.HealthText
 	if UnitIsDeadOrGhost and Safe.CanUse(UnitIsDeadOrGhost(u)) and UnitIsDeadOrGhost(u) then
 		t:SetText("Dead")

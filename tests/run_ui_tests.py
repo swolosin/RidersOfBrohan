@@ -87,6 +87,8 @@ def boot(plan=None, cls="PRIEST"):
             return f
         end
         function RegisterUnitWatch(f) f._watched = true end
+        function RegisterStateDriver(f, k, v) f._driver = f._driver or {} f._driver[k] = v end
+        function UnitGroupRolesAssigned() return "HEALER" end
         function UnitExists(u) return WOW.units and WOW.units[u] ~= nil end
         function UnitHealth(u) return WOW.units[u].hp end
         function UnitHealthMax(u) return WOW.units[u].max end
@@ -198,6 +200,24 @@ ns.Settings.Set("unitframes.width", 300)
 ns.Settings.RefreshDirty()
 check("refresh resizes", abs(pf._w - ns.Scale.Snap(300)) < 1e-6)
 check("healer preset centres castbar", ns.Castbar.DefaultPos("player") == "BOTTOM,0,190")
+
+# ---- group frames
+GF = ns.GroupFrames
+party, raid = GF.headers["party"], GF.headers["raid"]
+check("party header secure", party is not None and party._template == "SecureGroupHeaderTemplate")
+check("party hidden in raids", "[@raid6,exists] hide" in party._driver["visibility"])
+check("raid shows at 6+", raid._driver["visibility"].startswith("[@raid6,exists] show"))
+check("healer preset: party across (bottom-centre)", party._attr["point"] == "LEFT")
+check("raid 8 groups x 5", raid._attr["maxColumns"] == 8 and raid._attr["unitsPerColumn"] == 5)
+check("button init snippet sets size from header", "cg-width" in party._attr["initialConfigFunction"])
+# simulate the header creating a button
+btn = lua.eval('CreateFrame("Button", "CGUI_partyUnitButton1")')
+party.InitButton(party, "CGUI_partyUnitButton1")
+check("button styled", btn.Health is not None and btn.healthTextKey == "unitframes.raid.healthText")
+ns.Settings.Set("unitframes.raid.sort", "ROLE")
+ns.Settings.RefreshDirty()
+check("sort by role", raid._attr["groupBy"] == "ASSIGNEDROLE")
+check("raid 21+ keeps 8 groups", raid._attr["groupFilter"] == "1,2,3,4,5,6,7,8")
 
 # ---- AI plan preview + apply
 plan = '{ id = "t1", why = "you heal in dungeons", preset = "TANK", changes = { ["general.fontSize"] = 14, ["bogus.path"] = 1 }, movers = { raid = "LEFT,30,0" } }'

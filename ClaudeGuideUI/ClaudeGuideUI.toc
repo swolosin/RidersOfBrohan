@@ -22,3 +22,4 @@ Core\Commands.lua
 
 Modules\Castbar.lua
 Modules\UnitFrames.lua
+Modules\GroupFrames.lua
