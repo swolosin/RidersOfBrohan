@@ -73,3 +73,32 @@ ns:On("QUEST_ACCEPTED", function() QD.Invalidate("inLog") end)
 ns:On("QUEST_REMOVED", function() QD.Invalidate("inLog") end)
 ns:On("QUEST_LOG_UPDATE", function() cache.inLog = nil end)
 ns:On("PLAYER_LEVEL_UP", function() QD.Invalidate() end)
+
+-- Class quests: tell the player once when one becomes available (level-ups, login).
+function QD.ClassQuests()
+	local out = {}
+	for _, id in ipairs(QD.Available()) do
+		local q = QD.Quest(id)
+		if q and q.c then out[#out + 1] = id end
+	end
+	return out
+end
+
+function QD.AnnounceClassQuests()
+	if not QD.Ready() then return end
+	ns.char.classQuestsSeen = ns.char.classQuestsSeen or {}
+	local seen = ns.char.classQuestsSeen
+	for _, id in ipairs(QD.ClassQuests()) do
+		if not seen[id] then
+			seen[id] = true
+			local q = QD.Quest(id)
+			local giver = q.s and QD.NPC(q.s)
+			local where = q.sl and ns.Map and ns.Map.Name and ns.Map.Name(q.sl[1])
+			ns.Print(("|cffffd100Class quest available:|r %s (level %s)%s%s"):format(q.n, tostring(q.l or "?"),
+				giver and giver.n and (" from " .. giver.n) or "", where and (" in " .. where) or ""))
+		end
+	end
+end
+
+ns:On("CG_READY", function() C_Timer.After(8, function() ns.Safe("class quests", QD.AnnounceClassQuests) end) end)
+ns:On("PLAYER_LEVEL_UP", function() C_Timer.After(3, function() ns.Safe("class quests", QD.AnnounceClassQuests) end) end)

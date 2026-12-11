@@ -290,6 +290,16 @@ def main():
         ns.QuestData.Invalidate()
         pins = list(ns.Pins.Collect(1431).values())
         check("finished quest shows turn-in", any(p.kind == "turnin" and p.questID == 56 for p in pins))
+        cq = [ns.QuestData.Quest(i).n for i in ns.QuestData.ClassQuests().values()]
+        check("priest class quests found", len(cq) >= 1 and all(ns.QuestData.Quest(i).c is not None for i in ns.QuestData.ClassQuests().values()), cq[:5])
+        lua.execute("WOW.keepPrinted = WOW.printed WOW.printed = {}")
+        ns.QuestData.AnnounceClassQuests()
+        out = lua.eval("table.concat(WOW.printed, ' ')")
+        check("class quest announced once", "Class quest available" in out, out[:200])
+        lua.execute("WOW.printed = {}")
+        ns.QuestData.AnnounceClassQuests()
+        check("not repeated", "Class quest" not in lua.eval("table.concat(WOW.printed, ' ')"))
+        lua.execute("WOW.printed = WOW.keepPrinted")
         lua.execute("WOW.quests = { { title = 'The Night Watch', questID = 56, level = 24, isHeader = false } }")
         ns.QuestData.Invalidate()
         lines = [l.text for l in ns.Tracker.Lines().values()]
