@@ -326,7 +326,7 @@ check("reset drops deltas", ns.Settings.Get("general.fontSize") == 12 and ns.Set
 lua.globals().SlashCmdList.CGUI("layout healer")
 check("layout command", ns.Settings.profile.preset == "HEALER")
 snap = ns.AIBridge.Snapshot()
-check("snapshot has screen + preset", snap.screen[1] == 2560 and snap.preset == "HEALER" and snap.class == "WARRIOR")
+check("snapshot has screen + preset", snap.screen[1] == 2560 and snap.preset == "HEALER" and snap["class"] == "WARRIOR")
 
 print()
 print("All UI tests passed." if not fails else f"{len(fails)} failed")
