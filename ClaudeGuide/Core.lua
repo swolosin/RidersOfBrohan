@@ -27,6 +27,7 @@ ns.defaults = {
 	autoAccept    = false,     -- also auto-accept? off: you read the quest and click Accept
 	autoSell      = true,      -- sell greys + sell-plan "vendor" items when you open a vendor
 	autoRepair    = true,      -- repair at vendors that can
+	pins          = true,      -- world map pins from our quest data (needs ClaudeGuideDB)
 	nodes         = { herb = {}, mine = {} }, -- account-wide gathered node memory
 }
 

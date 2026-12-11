@@ -252,6 +252,35 @@ def main():
     check("profile reputation skips headers", len(prof.reputation) == 1 and prof.reputation[1].name == "Stormwind")
     check("profile hearth + race name", prof.hearth == "Darkshire" and prof.raceName is not None)
 
+    # quest data + map pins: idle without ClaudeGuideDB, live with it
+    check("pins idle without data", ns.QuestData.Ready() is False and len(list(ns.Pins.Collect(1431).values())) == 0)
+    dbdir = os.path.join(ROOT, "ClaudeGuideDB")
+    if os.path.exists(os.path.join(dbdir, "Quests.lua")):
+        dbns = lua.table()
+        for line in open(os.path.join(dbdir, "ClaudeGuideDB.toc"), encoding="utf-8"):
+            line = line.strip()
+            if line and not line.startswith("#"):
+                lua.execute("return function(...) " + open(os.path.join(dbdir, line), encoding="utf-8").read() + "\nend")("ClaudeGuideDB", dbns)
+        lua.execute("C_QuestLog.GetAllCompletedQuestIDs = function() return {} end WOW.level = 24 WOW.quests = {}")
+        ns.QuestData.Load()
+        ns.QuestData.Invalidate()
+        check("quest data ready", ns.QuestData.Ready() is True)
+        pins = list(ns.Pins.Collect(1431).values())
+        kinds = {p.kind for p in pins}
+        check("duskwood shows available quests", any(p.questID == 56 and p.kind == "available" for p in pins), len(pins))
+        check("pins are 0-1 coords", all(0 <= p.x <= 1 and 0 <= p.y <= 1 for p in pins))
+        lua.execute("WOW.quests = { { title = 'The Night Watch', questID = 56, level = 24, isHeader = false } }")
+        ns.QuestData.Invalidate()
+        pins = list(ns.Pins.Collect(1431).values())
+        check("in-log quest shows mob camps", any(p.kind == "objective" and p.npc == 48 for p in pins))
+        check("in-log quest not offered again", not any(p.kind == "available" and p.questID == 56 for p in pins))
+        lua.execute("WOW.quests[1].done = true")
+        ns.QuestData.Invalidate()
+        pins = list(ns.Pins.Collect(1431).values())
+        check("finished quest shows turn-in", any(p.kind == "turnin" and p.questID == 56 for p in pins))
+        lua.execute("WOW.quests = {} CGDB = nil")
+        ns.QuestData.db = None
+
     # self-test runs end to end in the stub (no Questie loaded -> those checks fail, that's fine)
     results, passed, failed = ns.SelfTest.Run()
     names = {r.name: r for r in results.values()}

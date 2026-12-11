@@ -24,6 +24,8 @@ Data\Companion.lua
 
 Modules\Map.lua
 Modules\State.lua
+Modules\QuestData.lua
+Modules\Pins.lua
 Modules\QuestieBridge.lua
 Modules\Arrow.lua
 Modules\Gathering.lua
