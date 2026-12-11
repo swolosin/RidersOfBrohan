@@ -2,6 +2,7 @@
 ## Title: |cffc8a050Riders of Brohan|r
 ## Notes: Leveling & gathering guide for WoW: Forever. Arrow, chat coaching, route, AH advice. Never controls your character.
 ## Author: RidersOfBrohan
+## X-License: GPL-3.0
 ## Version: 0.1.0
 ## IconTexture: Interface\AddOns\RidersOfBrohan\Media\arrow
 ## OptionalDeps: Questie, QuestieDB, Auctionator

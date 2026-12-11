@@ -2,6 +2,7 @@
 ## Title: |cffc8a050Riders of Brohan|r UI
 ## Notes: Clean, modern UI for WoW Forever, set up by your AI. Part of RidersOfBrohan.
 ## Author: RidersOfBrohan
+## X-License: GPL-3.0
 ## Version: 0.1.0
 ## OptionalDeps: RidersOfBrohan
 ## SavedVariables: ROBUI_DB
