@@ -252,6 +252,18 @@ def main():
     check("profile reputation skips headers", len(prof.reputation) == 1 and prof.reputation[1].name == "Stormwind")
     check("profile hearth + race name", prof.hearth == "Darkshire" and prof.raceName is not None)
 
+    # tracker + tooltips work from the quest log alone
+    lua.execute("WOW.quests = { { title = 'Gnolls', questID = 124, level = 20, isHeader = false } }")
+    lines = [l.text for l in ns.Tracker.Lines().values()]
+    check("tracker without data", any("Gnolls" in t for t in lines), lines)
+    lua.execute("SlashCmdList.CLAUDEGUIDE('tracker on')")
+    check("tracker on command", ns.db.trackerOn is True)
+    lua.execute("SlashCmdList.CLAUDEGUIDE('tracker off')")
+    tl = [l.text for l in ns.QuestTooltips.LinesFor("Defias Thug").values()]
+    check("mob tooltip shows quest progress", tl == ["Quest: Gnolls 3/8"], tl)
+    check("unrelated mob has no line", len(list(ns.QuestTooltips.LinesFor("Murloc").values())) == 0)
+    lua.execute("WOW.quests = {}")
+
     # quest data + map pins: idle without ClaudeGuideDB, live with it
     check("pins idle without data", ns.QuestData.Ready() is False and len(list(ns.Pins.Collect(1431).values())) == 0)
     dbdir = os.path.join(ROOT, "ClaudeGuideDB")
@@ -278,6 +290,13 @@ def main():
         ns.QuestData.Invalidate()
         pins = list(ns.Pins.Collect(1431).values())
         check("finished quest shows turn-in", any(p.kind == "turnin" and p.questID == 56 for p in pins))
+        lua.execute("WOW.quests = { { title = 'The Night Watch', questID = 56, level = 24, isHeader = false } }")
+        ns.QuestData.Invalidate()
+        lines = [l.text for l in ns.Tracker.Lines().values()]
+        check("tracker groups by zone + shows quest", len(lines) >= 2 and "The Night Watch" in lines[1], lines[:4])
+        lua.execute("WOW.quests[1].done = true")
+        lines = [l.text for l in ns.Tracker.Lines().values()]
+        check("tracker shows turn-in NPC", any("turn in to Commander Althea Ebonlocke" in t for t in lines), lines)
         lua.execute("WOW.quests = {} CGDB = nil")
         ns.QuestData.db = None
 

@@ -28,6 +28,9 @@ ns.defaults = {
 	autoSell      = true,      -- sell greys + sell-plan "vendor" items when you open a vendor
 	autoRepair    = true,      -- repair at vendors that can
 	pins          = true,      -- world map pins from our quest data (needs ClaudeGuideDB)
+	trackerOn     = false,     -- our quest tracker instead of Blizzard's (/cg tracker on)
+	tracker       = { point = "TOPRIGHT", x = -60, y = -260 },
+	questTooltips = true,      -- quest progress lines on mob and item tooltips
 	nodes         = { herb = {}, mine = {} }, -- account-wide gathered node memory
 }
 

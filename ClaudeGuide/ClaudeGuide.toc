@@ -26,6 +26,8 @@ Modules\Map.lua
 Modules\State.lua
 Modules\QuestData.lua
 Modules\Pins.lua
+Modules\Tracker.lua
+Modules\QuestTooltips.lua
 Modules\QuestieBridge.lua
 Modules\Arrow.lua
 Modules\Gathering.lua

@@ -11,6 +11,7 @@ local function Help()
 		"|cffffff00/cg plan|r - ask the companion app for a new plan (syncs; /reload when it's ready)",
 		"|cffffff00/cg questing on|off|r - questing mode (off hides the arrow; on re-syncs and finds your place in the plan)",
 		"|cffffff00/cg quests|r - your quests ranked by XP   |cffffff00/cg ranks|r - put newest spell ranks on your bars",
+		"|cffffff00/cg tracker on|off|r - our quest tracker  |  |cffffff00/cg pins on|off|r - map pins",
 		"|cffffff00/cg auto on|off|r - quest turn-in, vendor selling, repair, spell ranks (|cffffff00/cg autoquest|autoaccept|autosell|autorepair on|off|r)",
 		"|cffffff00/cg cleanup|r - list quests not on your plan   |cffffff00/cg cleanup yes|r - abandon them",
 		"|cffffff00/cg route|r - leveling route   |cffffff00/cg dungeons|r - dungeons for your level",
@@ -253,6 +254,10 @@ Handle = function(msg)
 	elseif cmd == "autoquest" then Toggle("autoQuest", "Auto quest turn-in", rest:lower())
 	elseif cmd == "autoaccept" then Toggle("autoAccept", "Auto quest accept", rest:lower())
 	elseif cmd == "autosell" then Toggle("autoSell", "Auto sell greys + plan 'vendor' items", rest:lower())
+	elseif cmd == "tracker" then
+		if rest == "on" or rest == "off" then ns.Tracker.Set(rest == "on") end
+		ns.Print("Quest tracker: " .. (db.trackerOn and "|cff00ff00ours|r (Shift-drag to move)" or "Blizzard's"))
+	elseif cmd == "pins" then Toggle("pins", "Map pins", rest:lower()) if ns.Pins then ns.Pins.Refresh() end
 	elseif cmd == "autorepair" then Toggle("autoRepair", "Auto repair", rest:lower())
 	elseif cmd == "cleanup" then Cleanup(rest:lower())
 	elseif cmd == "route" then Route()
