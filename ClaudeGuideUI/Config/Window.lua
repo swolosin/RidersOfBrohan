@@ -9,8 +9,8 @@ ns.Config = W
 local Settings, Style = ns.Settings, ns.Style
 
 local WIDTH, HEIGHT = 640, 470
-local MODULE_ORDER = { "Style", "UnitFrames", "GroupFrames", "Auras", "ActionBars", "Nameplates", "Scale" }
-local MODULE_LABEL = { Style = "Look", UnitFrames = "Unit frames", GroupFrames = "Party & raid", Auras = "Buffs", ActionBars = "Action bars", Nameplates = "Nameplates", Scale = "Scale" }
+local MODULE_ORDER = { "Style", "UnitFrames", "GroupFrames", "Auras", "ActionBars", "Nameplates", "InfoBar", "Minimap", "Scale" }
+local MODULE_LABEL = { Style = "Look", UnitFrames = "Unit frames", GroupFrames = "Party & raid", Auras = "Buffs", ActionBars = "Action bars", Nameplates = "Nameplates", InfoBar = "Info bar", Minimap = "Minimap", Scale = "Scale" }
 
 -- Pure part (tested): which settings a page shows.
 function W.Rows(module, advanced)

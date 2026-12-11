@@ -105,6 +105,12 @@ def boot(plan=None, cls="PRIEST", pre=""):
         function IsConsumableAction() return false end
         function IsStackableAction() return false end
         function GetActionText() return nil end
+        C_Container = { GetContainerNumSlots = function(b) return b == 0 and 16 or 6 end, GetContainerNumFreeSlots = function() return 2 end,
+            GetContainerItemInfo = function(b, s) if b == 1 and s == 1 then return { itemID = 6265, stackCount = 1 } end end }
+        function GetInventoryItemDurability(slot) if slot == 5 then return 10, 50 end if slot == 1 then return 40, 40 end end
+        function GetNetStats() return 0, 0, 45, 60 end
+        function GetFramerate() return 59.7 end
+        function GetMaxPlayerLevel() return 60 end
         function UnitExists(u) return WOW.units and WOW.units[u] ~= nil end
         function UnitHealth(u) return WOW.units[u].hp end
         function UnitHealthMax(u) return WOW.units[u].max end
@@ -262,6 +268,17 @@ lua.execute("function CGUI_QuestLog() return { { objectives = { { text = 'Skelet
 check("quest mark with progress", NPm.QuestMark("Skeletal Warrior") == "3/8")
 check("no mark for other mobs", NPm.QuestMark("Murloc") is None)
 lua.execute("CGUI_QuestLog = nil")
+
+# ---- info bar
+IBm = ns.InfoBar
+check("bags counted", tuple(IBm.Bags()) == (10, 40))
+check("lowest durability", IBm.Durability() == 20)
+segs = list(IBm.Segments().values())
+check("info segments", any("Bags 30/40" in x for x in segs) and any("Armor 20%" in x for x in segs) and any("60 ms" in x for x in segs), segs)
+check("money format", "1|cffd7b74ag|r 23" in IBm.Money(12345))
+ns.Settings.Set("infobar.shards", True)
+check("warlock shards", any("Shards 1" in x for x in IBm.Segments().values()))
+check("minimap module present", ns.Minimap is not None)
 
 # ---- settings window: pages come from the schema
 mods = list(ns.Config.Modules().values())

@@ -26,5 +26,7 @@ Modules\GroupFrames.lua
 Modules\Auras.lua
 Modules\ActionBars.lua
 Modules\Nameplates.lua
+Modules\InfoBar.lua
+Modules\Minimap.lua
 
 Config\Window.lua
