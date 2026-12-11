@@ -1,6 +1,7 @@
 local _, ns = ...
 
 local function Help()
+	ns.Print("/cgui - settings window")
 	ns.Print("/cgui setup - see your AI's UI setup  |  /cgui setup yes - apply it")
 	ns.Print("/cgui move - move frames  |  /cgui layout <melee|ranged|caster|tank|healer>")
 	ns.Print("/cgui set <setting> <value>  |  /cgui reset [module] - drop your changes  |  /cgui profile <name>  |  /cgui errors")
@@ -36,6 +37,8 @@ SlashCmdList.CGUI = function(msg)
 	elseif cmd == "errors" then
 		if #ns.errors == 0 then ns.Print("No errors.") end
 		for _, e in ipairs(ns.errors) do ns.Print(e.where .. ": " .. e.err:sub(1, 200)) end
+	elseif cmd == "" or cmd == "config" or cmd == "options" then
+		ns.Config.Toggle()
 	else
 		Help()
 	end

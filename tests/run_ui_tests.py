@@ -250,6 +250,17 @@ check("/cgui set works", ns.Settings.Get("actionbars.enabled") is True)
 lua.globals().SlashCmdList.CGUI("set actionbars.rows 9")
 check("/cgui set clamps", ns.Settings.Get("actionbars.rows") == 3)
 
+# ---- settings window: pages come from the schema
+mods = list(ns.Config.Modules().values())
+check("config pages in order", mods[:3] == ["Style", "UnitFrames", "GroupFrames"], mods)
+basic = [d.path for d in ns.Config.Rows("UnitFrames", False).values()]
+adv = [d.path for d in ns.Config.Rows("UnitFrames", True).values()]
+check("basic page is short, advanced shows all", 0 < len(basic) < len(adv) and "unitframes.rangeAlpha" in adv and "unitframes.rangeAlpha" not in basic)
+check("ui scale shown on the Look page", "general.scale" in [d.path for d in ns.Config.Rows("Style", False).values()])
+lua.execute("UISpecialFrames = {} tinsert = table.insert unpack = unpack or table.unpack function InCombatLockdown() return false end")
+lua.globals().SlashCmdList.CGUI("")
+check("/cgui opens the window", lua.eval("CGUI_Config ~= nil"))
+
 # ---- AI plan preview + apply
 plan = '{ id = "t1", why = "you heal in dungeons", preset = "TANK", changes = { ["general.fontSize"] = 14, ["bogus.path"] = 1 }, movers = { raid = "LEFT,30,0" } }'
 lua, ns = boot(plan, "WARRIOR", pre="WOW.auraWidget = true CGUI_DB = { version = 1, account = {}, chars = { Tester = 'Tester' }, profiles = { Tester = { preset = 'MELEE', movers = {}, deltas = { ['actionbars.enabled'] = true } } } }")

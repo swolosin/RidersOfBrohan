@@ -25,3 +25,5 @@ Modules\UnitFrames.lua
 Modules\GroupFrames.lua
 Modules\Auras.lua
 Modules\ActionBars.lua
+
+Config\Window.lua
