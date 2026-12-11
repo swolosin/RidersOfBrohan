@@ -70,12 +70,27 @@ def fetch(path: str) -> dict | None:
     return None
 
 
+_dirty = 0
+SAVE_EVERY = 1  # bulk crawls raise this; the cache file gets big
+
+
 def _cached(kind: str, key: str, path: str) -> dict | None:
+    global _dirty
     c = _load().setdefault(kind, {})
     if key not in c:
         c[key] = fetch(path)
-        _save()
+        _dirty += 1
+        if _dirty >= SAVE_EVERY:
+            _save()
+            _dirty = 0
     return c[key]
+
+
+def flush() -> None:
+    global _dirty
+    if _dirty:
+        _save()
+        _dirty = 0
 
 
 def _pt(at, zone=None) -> dict | None:
