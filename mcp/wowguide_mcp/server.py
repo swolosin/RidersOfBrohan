@@ -74,12 +74,13 @@ def list_characters() -> list[dict]:
 
 @mcp.tool()
 def get_character(character: str | None = None, include_bags: bool = False, include_spells: bool = False,
-                  include_bars: bool = False) -> dict:
+                  include_bars: bool = False, include_profile: bool = False) -> dict:
     """The player's synced state: level/XP/rested, zone and position, quest log (objectives, XP each,
     complete flag), professions, money, talents, recent events (quests turned in with XP, deaths,
     level-ups), addon self-test and errors. Bags, spell list and action bars (every slot with its
     spell/macro and keybinds, plus the player's macros) are large - ask for them when needed.
-    Data is as of the last /cg sync (see synced_minutes_ago)."""
+    include_profile adds gear (ilvl, durability), reputations, hearth and every completed quest ID
+    (the summary count is always there). Data is as of the last /cg sync (see synced_minutes_ago)."""
     c = game.load_character(character)
     snap = dict(c["snapshot"])
     if not include_bags:
@@ -89,6 +90,11 @@ def get_character(character: str | None = None, include_bags: bool = False, incl
     if not include_bars:
         snap.pop("bars", None)
     snap.pop("talentApi", None)
+    prof = snap.get("profile") or {}
+    if not include_profile and prof:
+        done = prof.get("completed") or []
+        snap["profile"] = {"raceName": prof.get("raceName"), "hearth": prof.get("hearth"),
+                           "completed_count": len(done) if isinstance(done, list) else None}
     st = c["selftest"] or {}
     c["selftest"] = {"date": st.get("date"), "pass": st.get("pass"), "fail": st.get("fail"),
                      "failed": [r for r in (st.get("results") or []) if not r.get("ok")]}

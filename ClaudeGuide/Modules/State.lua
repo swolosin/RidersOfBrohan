@@ -243,6 +243,64 @@ function State.Assisted()
 	return out
 end
 
+-- Profile: what the character has done and carries, for the AI and the quest availability engine.
+function State.CompletedQuests()
+	local Q = C_QuestLog
+	if not (Q and Q.GetAllCompletedQuestIDs) then return nil end
+	local ok, ids = pcall(Q.GetAllCompletedQuestIDs)
+	if not ok or type(ids) ~= "table" then return nil end
+	table.sort(ids)
+	return ids
+end
+
+local GEAR_SLOTS = { 1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19 }
+function State.Gear()
+	local out = {}
+	for _, slot in ipairs(GEAR_SLOTS) do
+		local link = GetInventoryItemLink("player", slot)
+		if link then
+			local id = tonumber(link:match("item:(%d+)"))
+			local name = link:match("%[(.-)%]")
+			local ilvl
+			if C_Item and C_Item.GetDetailedItemLevelInfo then ilvl = C_Item.GetDetailedItemLevelInfo(link) end
+			local _, _, quality = (C_Item and C_Item.GetItemInfo or GetItemInfo)(link)
+			out[#out + 1] = { slot = slot, id = id, name = name, ilvl = ilvl, quality = quality,
+				durability = (function() local c, m = GetInventoryItemDurability(slot) return c and m and m > 0 and math.floor(c / m * 100) or nil end)() }
+		end
+	end
+	return out
+end
+
+function State.Reputation()
+	local out = {}
+	local R = C_Reputation
+	if R and R.GetNumFactions and R.GetFactionDataByIndex then
+		for i = 1, R.GetNumFactions() do
+			local f = R.GetFactionDataByIndex(i)
+			if f and not f.isHeader and f.name then
+				out[#out + 1] = { name = f.name, standing = f.reaction, value = f.currentStanding, min = f.currentReactionThreshold, max = f.nextReactionThreshold }
+			end
+		end
+	elseif GetNumFactions and GetFactionInfo then
+		for i = 1, GetNumFactions() do
+			local name, _, standing, min, max, value, _, _, isHeader = GetFactionInfo(i)
+			if name and not isHeader then out[#out + 1] = { name = name, standing = standing, value = value, min = min, max = max } end
+		end
+	end
+	return out
+end
+
+function State.Profile()
+	local raceName = UnitRace("player")
+	return {
+		raceName = raceName, -- localized name, matches the quest data's race lists ("Human", "High Order Skyborne"...)
+		hearth = GetBindLocation and GetBindLocation() or nil,
+		completed = State.CompletedQuests(),
+		gear = State.Gear(),
+		reputation = State.Reputation(),
+	}
+end
+
 function State.Snapshot()
 	if not ns.char then return end
 	local mapID, x, y = ns.Map.PlayerPos()
@@ -268,6 +326,7 @@ function State.Snapshot()
 			y = ns.Guide.current.y and math.floor(ns.Guide.current.y * 1000) / 10,
 		} or nil,
 		questie = ns.Questie and ns.Questie.Ready() or false,
+		profile = (function() local ok, p = pcall(State.Profile) return ok and p or { error = tostring(p) } end)(),
 		addon = ns.version,
 	}
 	ns.char.snapshot = s

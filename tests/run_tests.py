@@ -236,6 +236,21 @@ def main():
     # snapshot for Claude Code
     snap = ns.State.Snapshot()
     check("snapshot", snap.level == 19 and snap.zone == "Westfall" and snap.goal is not None)
+    lua.execute("""
+        C_QuestLog.GetAllCompletedQuestIDs = function() return { 783, 7, 5 } end
+        function GetInventoryItemLink(_, slot) if slot == 16 then return "|cff1eff00|Hitem:2589::::|h[Linen Cloth Staff]|h|r" end end
+        function GetInventoryItemDurability(slot) return 30, 40 end
+        function GetBindLocation() return "Darkshire" end
+        function GetNumFactions() return 2 end
+        function GetFactionInfo(i) if i == 1 then return "Alliance", "", 0, 0, 0, 0, false, false, true end return "Stormwind", "", 5, 3000, 9000, 4500, false, false, false end
+    """)
+    snap = ns.State.Snapshot()
+    prof = snap.profile
+    check("profile without error", prof is not None and prof.error is None, prof and prof.error)
+    check("profile completed quests sorted", list(prof.completed.values()) == [5, 7, 783])
+    check("profile gear", prof.gear[1].id == 2589 and prof.gear[1].durability == 75 and prof.gear[1].name == "Linen Cloth Staff")
+    check("profile reputation skips headers", len(prof.reputation) == 1 and prof.reputation[1].name == "Stormwind")
+    check("profile hearth + race name", prof.hearth == "Darkshire" and prof.raceName is not None)
 
     # self-test runs end to end in the stub (no Questie loaded -> those checks fail, that's fine)
     results, passed, failed = ns.SelfTest.Run()
