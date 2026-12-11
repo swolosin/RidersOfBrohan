@@ -108,6 +108,30 @@ gear; always verify against Forever data; which tool for what. Loaded by the com
 system prompt and usable by any AI (Claude skill, AGENTS.md, ChatGPT instructions). Grows as
 features are added.
 
+### AI-driven setup + settings menu
+
+- One clean in-game settings panel (Blizzard Settings API + our own modern frame): every
+  module on or off, a few clear options each. No walls of sliders.
+- **The AI sets it up**: first run (and any time later) the player's AI asks about their
+  goals, then writes a `ui`/`settings` section to the plan file. In game: `/cg setup` previews
+  the changes, one click applies them (out of combat), the same pattern as `/cg bars`.
+- Profiles per character / class / spec (e.g. Shadow vs Holy), switchable in one click.
+
+## 6b. Replacing ElvUI (later, big)
+
+Goal: the ElvUI look and features, set up by the AI instead of by hand, distributed on
+CurseForge like the rest. Modules, roughly in order of value:
+1. Action bars (layout, paging, keybind text, cooldown text): builds on Bars.lua
+2. Unit frames: player, target, target-of-target, party, raid; cast bars
+3. Bags: one combined bag with sorting + item level + "sell / AH / quest" tags from our data
+4. Minimap, chat, tooltips, data texts (gold, durability, FPS)
+5. Nameplates
+6. Skins for Blizzard frames
+
+Each module is optional and replaces the matching ElvUI piece; ElvUI stays installed until
+every module the player uses is covered. Owner loves ElvUI's look; it must match or beat
+it, and be far simpler to set up.
+
 ## 6. Removing Questie (checklist)
 
 Questie is referenced in: `ClaudeGuide.toc`, `Core.lua`, `Data/Zones.lua`,
