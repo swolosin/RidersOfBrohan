@@ -21,7 +21,8 @@ exact command to run themselves.
 - `tools/install.py`: finds WoW on any OS and installs/updates the addons. Safe to re-run; keeps the
   player's plan. Launchers: `Install.cmd` (Windows), `Install.command` (macOS), `install.sh` (Linux).
 - `Start Companion.cmd` / `Start Companion.command` / `start-companion.sh`: launch the companion.
-- `docs/research/`: WoW: Forever leveling research the AI planner can read.
+- `docs/`: ARCHITECTURE.md (how the pieces fit) and `docs/research/`, notes the
+  AI can read with `list_research` (people can keep their own private notes there too; git ignores them).
 
 ## Steps
 
@@ -78,11 +79,16 @@ The installer printed the exact settings for this machine. All use command `uv` 
 Summarise what was installed, which AI the companion uses, and the in-game commands from SETUP.md.
 
 ## Rules for any AI working in this repo
+This project wants AI help: read anything, change anything, improve anything. CONTRIBUTING.md has
+the spirit and the short ground rules.
 - WoW: Forever is NOT Classic or retail. Verify quest XP, NPC locations and items against Forever
   sources: the MCP tools (`get_quest_xp`, `best_xp_quests`, `quest_details`, `find_npc_service`) and
   `docs/research/`. Say when something is unverified.
 - Never add features that press keys, move, target, cast, or post or buy on the auction house for the
   player. That's botting and risks their account.
+- Per-player files are never committed: `RidersOfBrohan/Data/Plan.lua`, `Data/Companion.lua`,
+  `RidersOfBrohan_UI/Data/UIPlan.lua` (empty values live in `Data/Defaults.lua`; the installer creates
+  blank files). Never put a player's names, account or personal notes in the repo.
 - Every platform: OS paths only through `mcp/wowguide_mcp/wowpaths.py`; file names must match case
   exactly. `docs/ARCHITECTURE.md` explains the layout.
 - Before committing: `uv run --directory mcp python ../tests/run_all.py` must say "All checks passed."
