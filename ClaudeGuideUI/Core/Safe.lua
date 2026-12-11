@@ -54,14 +54,14 @@ function S.HealthColorCurve()
 	return S.healthCurve
 end
 
--- Percent of a unit's health as a number usable with %d (secret-safe).
+-- Percent of a unit's health as a number for %d. Always a number (possibly secret): never test it.
 function S.HealthPercent(unit)
 	if UnitHealthPercent and CurveConstants then
 		return UnitHealthPercent(unit, true, CurveConstants.ScaleTo100)
 	end
 	local cur, max = UnitHealth(unit), UnitHealthMax(unit)
 	if S.CanUse(cur) and S.CanUse(max) and max > 0 then return math.floor(cur / max * 100 + 0.5) end
-	return nil
+	return 0
 end
 
 function S.PowerPercent(unit, ptype)
@@ -70,7 +70,7 @@ function S.PowerPercent(unit, ptype)
 	end
 	local cur, max = UnitPower(unit, ptype), UnitPowerMax(unit, ptype)
 	if S.CanUse(cur) and S.CanUse(max) and max > 0 then return math.floor(cur / max * 100 + 0.5) end
-	return nil
+	return 0
 end
 
 local abbrev

@@ -19,3 +19,6 @@ Core\Style.lua
 Core\Movers.lua
 Core\AIBridge.lua
 Core\Commands.lua
+
+Modules\Castbar.lua
+Modules\UnitFrames.lua

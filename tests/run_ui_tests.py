@@ -36,14 +36,72 @@ def boot(plan=None, cls="PRIEST"):
             if k == "GetHeight" then return function() return 1080 end end
             return function() end end })
         WOW.events = {}
-        local CF = CreateFrame
-        function CreateFrame(...)
-            local f = CF(...)
-            rawset(f, "RegisterEvent", function(_, e) WOW.events[e] = true end)
-            rawset(f, "SetScript", function(self, n, fn) rawset(self, "_" .. n, fn) end)
+        -- Frame mock: CamelCase methods exist (no-ops unless defined), lowercase fields are plain data.
+        local Obj
+        local methods = {}
+        function methods:SetSize(w, h) self._w, self._h = w, h end
+        function methods:SetWidth(w) self._w = w end
+        function methods:SetHeight(h) self._h = h end
+        function methods:GetWidth() return self._w or 0 end
+        function methods:GetHeight() return self._h or 0 end
+        function methods:Show() self._shown = true end
+        function methods:Hide() self._shown = false end
+        function methods:IsShown() return self._shown ~= false end
+        function methods:SetShown(v) self._shown = not not v end
+        function methods:SetScript(n, fn) self["_" .. n] = fn end
+        function methods:GetScript(n) return self["_" .. n] end
+        function methods:HookScript(n, fn) self["_hook" .. n] = fn end
+        function methods:RegisterEvent(e) WOW.events[e] = true end
+        function methods:SetText(t) self._text = t end
+        function methods:GetText() return self._text end
+        function methods:SetFormattedText(f, ...) self._text = f:format(...) end
+        function methods:SetAttribute(k, v) self._attr = self._attr or {} self._attr[k] = v end
+        function methods:GetAttribute(k) return self._attr and self._attr[k] end
+        function methods:SetMinMaxValues(a, b) self._min, self._max = a, b end
+        function methods:SetValue(v) self._value = v end
+        function methods:GetValue() return self._value end
+        function methods:SetAlpha(a) self._alpha = a end
+        function methods:GetAlpha() return self._alpha or 1 end
+        function methods:GetFrameLevel() return 1 end
+        function methods:GetStatusBarTexture() self._sbt = self._sbt or Obj() return self._sbt end
+        function methods:CreateTexture() return Obj() end
+        function methods:CreateFontString() return Obj() end
+        function methods:SetPoint(p, rel, rp, x, y) self._point = { p, rel, rp, x, y } end
+        function methods:GetPoint() local p = self._point or {} return p[1], p[2], p[3], p[4], p[5] end
+        function methods:SetStatusBarColor(r, g, b) self._color = { r, g, b } end
+        Obj = function(name)
+            local o = { _name = name }
+            return setmetatable(o, { __index = function(t, k)
+                if methods[k] then return methods[k] end
+                if type(k) == "string" and (k:match("^Set%u") or k:match("^Get%u") or k:match("^Is%u") or k:match("^Create%u") or k:match("^Register") or k:match("^Unregister")
+                    or k:match("^Enable") or k:match("^Disable") or k:match("^Clear") or k:match("^Start") or k:match("^Stop") or k:match("^Add%u") or k:match("^Can%u")) then return function() end end
+                return nil
+            end })
+        end
+        WOW.Obj = Obj
+        function CreateFrame(kind, name, parent, template)
+            local f = Obj(name)
+            f._kind, f._template = kind, template
+            if name then _G[name] = f end
             WOW.lastFrame = f
             return f
         end
+        function RegisterUnitWatch(f) f._watched = true end
+        function UnitExists(u) return WOW.units and WOW.units[u] ~= nil end
+        function UnitHealth(u) return WOW.units[u].hp end
+        function UnitHealthMax(u) return WOW.units[u].max end
+        function UnitPower() return 50 end
+        function UnitPowerMax() return 100 end
+        function UnitPowerType() return 0, "MANA" end
+        function UnitIsPlayer() return true end
+        function UnitIsDeadOrGhost() return false end
+        function UnitIsConnected() return true end
+        function UnitInParty() return false end
+        function UnitInRaid() return false end
+        function GetRaidTargetIndex() return nil end
+        function UnitCastingInfo(u) local c = WOW.casts and WOW.casts[u] if c then return c.name, "", 136243, c.s, c.e, false, 1, c.ni, 589 end end
+        function UnitChannelInfo() return nil end
+        RAID_CLASS_COLORS = { PRIEST = { r = 1, g = 1, b = 1 }, WARRIOR = { r = 0.78, g = 0.61, b = 0.43 } }
     """)
     ns = lua.table()
     for rel in toc():
@@ -112,6 +170,34 @@ lua.execute("function UnitHealth() return 50 end function UnitHealthMax() return
 check("health percent fallback", lua.eval("CGUI_NS.Safe.HealthPercent('player')") == 25)
 check("short numbers", lua.eval("CGUI_NS.Safe.Short(123456)") == "123K")
 check("hide zero", lua.eval("CGUI_NS.Safe.HideZero(0)") == "")
+
+# ---- unit frames
+lua.execute('WOW.units = { player = { hp = 300, max = 1200 }, target = { hp = 50, max = 100 } }')
+lua.execute('function UnitHealth(u) return WOW.units[u].hp end function UnitHealthMax(u) return WOW.units[u].max end')
+UF = ns.UnitFrames
+check("unit frames built", UF.frames.player is not None and UF.frames.target is not None and UF.frames.pet is not None)
+pf = UF.frames.player
+check("secure unit button", "SecureUnitButtonTemplate" in pf._template and pf._attr["unit"] == "player")
+check("watched by state driver", pf._watched is True)
+UF.UpdateAll(pf)
+check("health bar fed raw values", pf.Health._max == 1200 and pf.Health._value == 300)
+check("percent text", pf.HealthText._text == "25%")
+check("power shown", pf.Power._max == 100 and pf.Power._value == 50)
+check("player castbar mover registered", ns.Movers["items"]["playerCastbar"] is not None)
+ns.Settings.Set("unitframes.healthText", "both")
+UF.UpdateAll(pf)
+check("both text", pf.HealthText._text == "300 | 25%")
+lua.execute('WOW.casts = { player = { name = "Smite", s = 1000000, e = 1002500, ni = false } }')
+fire(lua, "UNIT_SPELLCAST_START", "player")
+cb = UF.frames.player.Castbar
+check("castbar shows cast", cb.holder._shown is True and cb.Text._text == "Smite")
+lua.execute('WOW.casts = {}')
+fire(lua, "UNIT_SPELLCAST_STOP", "player")
+check("castbar hides after cast", cb.holder._shown is False)
+ns.Settings.Set("unitframes.width", 300)
+ns.Settings.RefreshDirty()
+check("refresh resizes", abs(pf._w - ns.Scale.Snap(300)) < 1e-6)
+check("healer preset centres castbar", ns.Castbar.DefaultPos("player") == "BOTTOM,0,190")
 
 # ---- AI plan preview + apply
 plan = '{ id = "t1", why = "you heal in dungeons", preset = "TANK", changes = { ["general.fontSize"] = 14, ["bogus.path"] = 1 }, movers = { raid = "LEFT,30,0" } }'
