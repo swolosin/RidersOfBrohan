@@ -88,7 +88,8 @@ def main() -> int:
     raw_npcs = cache.get("npc", {})
     raw_items = cache.get("item", {})
     quests, want_npcs, want_items = {}, set(), set()
-    giver_info: dict = {}  # quest givers / turn-ins: name, title and position from the quest records
+    giver_info: dict = {}
+    quest_drops: dict = {}  # itemID -> drops listed in the quest records  # quest givers / turn-ins: name, title and position from the quest records
     stats = Counter()
     for r in bulk:
         if r.get("internal"):
@@ -134,10 +135,25 @@ def main() -> int:
             kills = [[k["npc"], k.get("count") or 1] for k in (cdb.get("kill") or []) if isinstance(k, dict) and k.get("npc")]
             q["k"] = kills or None
             need = []
-            for it in (cdb.get("need") or []):
+            names = {}
+            for o in (pl.get("objectives") or []):
+                parts = str(o).split("|")
+                if len(parts) == 3 and parts[0] == "item":
+                    names[len(names)] = parts[2]
+            for idx, it in enumerate(cdb.get("need") or []):
                 if isinstance(it, dict) and it.get("item"):
-                    need.append([it["item"], it.get("count") or 1])
-                    want_items.add(it["item"])
+                    iid = it["item"]
+                    need.append([iid, it.get("count") or 1])
+                    want_items.add(iid)
+                    # drop sources straight from the quest record (strongest per-quest info)
+                    qd = quest_drops.setdefault(iid, {"n": None, "d": {}, "o": None})
+                    qd["n"] = qd["n"] or it.get("name") or names.get(idx)
+                    for dr in (it.get("drops") or []):
+                        if isinstance(dr, dict) and dr.get("npc"):
+                            qd["d"][dr["npc"]] = dr.get("chance")
+                            want_npcs.add(dr["npc"])
+                    if it.get("objects"):
+                        qd["o"] = it["objects"][:6] if isinstance(it["objects"], list) else None
             q["it"] = need or None
             q["g"] = cdb.get("goal") or None
             q["min"] = q["r"] or cdb.get("min")
@@ -175,26 +191,30 @@ def main() -> int:
     # items: who drops them (for collect objectives)
     items = {}
     for iid in sorted(want_items):
-        raw = raw_items.get(str(iid))
-        if not raw:
+        raw = raw_items.get(str(iid)) or {}
+        qd = quest_drops.get(iid)
+        if not raw and not (qd and (qd["d"] or qd["o"])):
             stats["item_missing"] += 1
             continue
         cdb = raw.get("classic_db") or {}
         drops = []
-        for dby in (cdb.get("dropped_by") or [])[:MAX_DROPS]:
+        if qd:
+            for npc, ch in sorted(qd["d"].items(), key=lambda kv: -(kv[1] or 0))[:MAX_DROPS]:
+                drops.append([npc, round(float(ch), 3) if isinstance(ch, (int, float)) else None])
+        for dby in ([] if drops else (cdb.get("dropped_by") or [])[:MAX_DROPS]):
             if isinstance(dby, list) and dby and isinstance(dby[0], int):
                 drops.append([dby[0], round(float(dby[1]), 3) if len(dby) > 1 and isinstance(dby[1], (int, float)) else None])
             elif isinstance(dby, dict) and dby.get("npc"):
                 drops.append([dby["npc"], dby.get("chance")])
         for dr in drops:
-            if dr[0] not in npcs and str(dr[0]) in raw_npcs:
+            if dr[0] not in npcs and raw_npcs.get(str(dr[0])):
                 rn = raw_npcs[str(dr[0])]
                 pts = [[int(p[0]), round(float(p[1]), 1), round(float(p[2]), 1)] for p in ((rn.get("classic_db") or {}).get("at") or [])
                        if isinstance(p, list) and len(p) == 3 and isinstance(p[1], (int, float))]
                 c = camp(pts)
                 npcs[dr[0]] = {"n": rn.get("name"), "c": list(c) if c else None, "sp": pts[:MAX_SPAWNS] or None}
         objs = (cdb.get("objects") or [])[:6] if isinstance(cdb.get("objects"), list) else None
-        items[iid] = {"n": raw.get("name") or cdb.get("name"), "d": drops or None, "o": objs or None}
+        items[iid] = {"n": raw.get("name") or cdb.get("name") or (qd and qd["n"]), "d": drops or None, "o": objs or (qd and qd["o"]) or None}
         stats["item"] += 1
 
     OUT.mkdir(exist_ok=True)
