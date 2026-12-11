@@ -131,7 +131,7 @@ t[2320]={n="Coarse Thread"}
 t[2378]={n="Skeleton Finger",d={{202,0.8},{785,0.8},{1110,0.8}}}
 t[2382]={n="The Embalmer's Heart",d={{314,1}}}
 t[2447]={n="Peacebloom",d={{501,0.034},{3782,0.028},{3784,0.023}},o={{at={1426,48,62.6},at_zone="Dun Morogh",name="Peacebloom",object=1618},{name="Battered Chest",object=2844},{name="Tattered Chest",object=2845}}}
-t[2449]={d={{501,0.033},{3783,0.027},{3782,0.026}}}
+t[2449]={n="Earthroot",d={{501,0.033},{3783,0.027},{3782,0.026}}}
 t[2454]={n="Elixir of Minor Strength"}
 t[2455]={d={{15812,0.8},{15813,0.8},{15810,0.7}}}
 t[2458]={n="Elixir of Minor Fortitude"}
@@ -299,8 +299,8 @@ t[3348]={n="Giant Crocolisk Skin",d={{2089,0.8}}}
 t[3349]={n="Sida's Bag",d={{1032,0.15},{1033,0.15},{1031,0.15}}}
 t[3353]={n="Rune-inscribed Pendant"}
 t[3354]={d={{1912,0.8},{1914,0.8},{1915,0.8}}}
-t[3356]={d={{940,0.037},{3782,0.028},{3784,0.023}},o={{at={1437,51.5,29.1},at_zone="Wetlands",name="Kingsblood",object=1624},{name="Tattered Chest",object=2847},{at={1413,41.6,78.7},at_zone="The Barrens",name="Solid Chest",object=2850}}}
-t[3357]={d={{940,0.079},{3784,0.021},{6512,0.014}}}
+t[3356]={n="Kingsblood",d={{940,0.037},{3782,0.028},{3784,0.023}},o={{at={1437,51.5,29.1},at_zone="Wetlands",name="Kingsblood",object=1624},{name="Tattered Chest",object=2847},{at={1413,41.6,78.7},at_zone="The Barrens",name="Solid Chest",object=2850}}}
+t[3357]={n="Liferoot",d={{940,0.079},{3784,0.021},{6512,0.014}}}
 t[3371]={n="Empty Vial"}
 t[3372]={n="Leaded Vial"}
 t[3383]={n="Elixir of Wisdom"}
@@ -414,8 +414,8 @@ t[3717]={n="Sack of Murloc Heads"}
 t[3718]={n="Foreboding Plans"}
 t[3720]={n="Yeti Fur",d={{2248,0.3},{2251,0.3},{2249,0.3}}}
 t[3721]={n="Farren's Report"}
-t[3820]={d={{6512,0.012},{6511,0.012},{6510,0.012}},o={{at={1440,8.5,13.7},at_zone="Ashenvale",name="Stranglekelp",object=2045}}}
-t[3821]={d={{6510,0.013},{6511,0.012},{6512,0.012}}}
+t[3820]={n="Stranglekelp",d={{6512,0.012},{6511,0.012},{6510,0.012}},o={{at={1440,8.5,13.7},at_zone="Ashenvale",name="Stranglekelp",object=2045}}}
+t[3821]={n="Goldthorn",d={{6510,0.013},{6511,0.012},{6512,0.012}}}
 t[3823]={n="Lesser Invisibility Potion"}
 t[3824]={n="Shadow Oil"}
 t[3825]={n="Elixir of Lesser Fortitude"}
@@ -586,7 +586,7 @@ t[4616]={n="Ryedol's Lucky Pick",d={{2739,0.15},{2740,0.15},{2743,0.05}}}
 t[4621]={d={{2745,1}}}
 t[4622]={n="Sealed Note to Advisor Belgrum"}
 t[4623]={n="Lesser Stoneshield Potion"}
-t[4625]={d={{6511,0.013},{6512,0.012},{6510,0.012}},o={{at={1427,22.2,29.5},at_zone="Searing Gorge",name="Firebloom",object=2866},{at={1446,75.3,46.1},at_zone="Tanaris",name="Solid Chest",object=153451},{at={1428,43.3,34},at_zone="Burning Steppes",name="Solid Chest",object=153453}}}
+t[4625]={n="Firebloom",d={{6511,0.013},{6512,0.012},{6510,0.012}},o={{at={1427,22.2,29.5},at_zone="Searing Gorge",name="Firebloom",object=2866},{at={1446,75.3,46.1},at_zone="Tanaris",name="Solid Chest",object=153451},{at={1428,43.3,34},at_zone="Burning Steppes",name="Solid Chest",object=153453}}}
 t[4626]={n="Small Stone Shard",d={{2735,0.4}}}
 t[4627]={n="Large Stone Slab",d={{92,0.8}}}
 t[4628]={n="Bracers of Rock Binding",d={{2736,0.8}}}

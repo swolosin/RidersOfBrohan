@@ -4,8 +4,8 @@ from lupa import lua51
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DBDIR = os.path.join(ROOT, "ClaudeGuideDB")
 fails = []
-def check(name, cond):
-    print(("ok   " if cond else "FAIL ") + name)
+def check(name, cond, detail=""):
+    print(("ok   " if cond else "FAIL ") + name + ("" if cond or detail == "" else f"  -> {detail}"))
     if not cond: fails.append(name)
 
 lua = lua51.LuaRuntime(unpack_returned_tuples=True)
@@ -47,6 +47,9 @@ if ns.services and len(list(ns.services.keys())) > 1000:
     check("flight master in Darkshire", len(fm) > 0 and fm[0].npc.c[1] == 1431, fm[0].npc.n if fm else None)
     herb = list(DB.FindService("herbalism trainer", "A", 1453, 50.0, 50.0).values())
     check("herbalism trainers found", len(herb) > 0 and "Herbalism" in herb[0].npc.tr)
+if ns.nodes:
+    elwynn = ns.nodes.herb[1429]
+    check("Elwynn has Peacebloom spots", elwynn is not None and any(n[1] == "Peacebloom" for n in elwynn.values()))
 print(f"meta: {dict(ns.meta)}")
 print("All DB tests passed." if not fails else f"{len(fails)} failed")
 sys.exit(1 if fails else 0)
