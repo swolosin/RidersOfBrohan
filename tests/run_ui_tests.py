@@ -250,6 +250,19 @@ check("/cgui set works", ns.Settings.Get("actionbars.enabled") is True)
 lua.globals().SlashCmdList.CGUI("set actionbars.rows 9")
 check("/cgui set clamps", ns.Settings.Get("actionbars.rows") == 3)
 
+# ---- nameplates
+NPm = ns.Nameplates
+check("threat colours off by default (healer)", NPm.ThreatColor(3, False) is None)
+ns.Settings.Set("nameplates.threatColors", True)
+check("dps: red when it's on you", list(NPm.ThreatColor(3, False).values()) == [0.9, 0.2, 0.2])
+check("tank: green when you hold it", list(NPm.ThreatColor(3, True).values()) == [0.25, 0.8, 0.35])
+check("tank: red when loose", list(NPm.ThreatColor(0, True).values()) == [0.9, 0.2, 0.2])
+ns.Settings.Set("nameplates.threatColors", False)
+lua.execute("function CGUI_QuestLog() return { { objectives = { { text = 'Skeletal Warrior slain: 3/8', done = false, have = 3, need = 8 } } } } end")
+check("quest mark with progress", NPm.QuestMark("Skeletal Warrior") == "3/8")
+check("no mark for other mobs", NPm.QuestMark("Murloc") is None)
+lua.execute("CGUI_QuestLog = nil")
+
 # ---- settings window: pages come from the schema
 mods = list(ns.Config.Modules().values())
 check("config pages in order", mods[:3] == ["Style", "UnitFrames", "GroupFrames"], mods)
