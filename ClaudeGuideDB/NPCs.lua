@@ -1212,7 +1212,7 @@ t[3128]={n="Kul Tiras Sailor",c={1411,58,56.2},sp={{1411,61,58.7},{1411,55.9,59.
 t[3129]={n="Kul Tiras Marine",c={1411,59,56.6},sp={{1411,61,58.7},{1411,60.2,59.2},{1411,60.2,60.2},{1411,60.7,59.4},{1411,58.8,60.2},{1411,59.5,53.5},{1411,59.9,54.7},{1411,59.5,55.5},{1411,57.1,57.2},{1411,59.5,56.4},{1411,59.6,56.7},{1411,58.1,55.5},{1411,57.5,55.3},{1411,59.1,55.6},{1411,57.8,53.8},{1411,59.7,58.5},{1411,57.9,57.2},{1411,59.4,58.5},{1411,57.1,51.5},{1411,56.5,50.8},{1411,59,52.7},{1411,58.2,56.8},{1411,57.8,52.6},{1411,58.4,53.7},{1411,59.8,59},{1411,58.5,57.5},{1411,59.6,58.2},{1411,59.4,58.9},{1411,58.4,58.5},{1411,59.8,57.8},{1411,59.2,56.7},{1411,59,58.3},{1411,59.3,58.3},{1411,59.8,58.1}}}
 t[3130]={n="Thunder Lizard",c={1411,39.7,27.8},sp={{1411,40.5,29.8},{1411,40.6,30.1},{1411,40.5,29},{1411,40.2,28.1},{1411,40.7,24.5},{1411,39.2,26.6},{1411,40.2,24.2},{1411,38.9,25.3},{1411,39.5,23.5},{1411,39.1,29.3},{1411,39.6,28.1},{1411,39.4,24.9},{1411,39.1,30.1},{1411,39.1,31.3},{1411,39.1,30.8},{1411,39.2,28.5}}}
 t[3131]={n="Lightning Hide",c={1411,41.1,24.5},sp={{1411,42,24.4},{1411,42.4,24.4},{1411,40.7,24.5},{1411,43.3,24.4},{1411,42.9,23.7},{1411,43.6,24.1},{1411,41.4,24.3},{1411,39.2,26.6},{1411,40.2,24.2},{1411,38.9,25.3},{1411,39.5,23.5},{1411,39.4,24.9}}}
-t[3134]={n="Kzixx",t="Rare Goods",c={1431,81.8,19.8}}
+t[3134]={n="Kzixx",c={1431,81.8,19.8},sp={{1431,81.8,19.8}}}
 t[3139]={n="Gar'Thok",c={1411,51.9,43.5}}
 t[3140]={n="Lar Prowltusk",c={1411,54.2,73.3}}
 t[3142]={n="Orgnil Soulscar",c={1411,52.2,43.2}}
@@ -1220,21 +1220,21 @@ t[3143]={n="Gornek",c={1411,42.1,68.3}}
 t[3144]={n="Eitrigg",c={1454,34.3,39.4}}
 t[3145]={n="Zureetha Fargaze",c={1411,42.8,69.1}}
 t[3147]={n="Furl Scornbrow",c={1411,49.9,40.4}}
-t[3153]={n="Frang",t="Warrior Trainer",c={1411,42.9,69.4}}
-t[3154]={n="Jen'shan",t="Hunter Trainer",c={1411,42.8,69.3}}
-t[3155]={n="Rwag",t="Rogue Trainer",c={1411,41.3,68}}
-t[3156]={n="Nartok",t="Warlock Trainer",c={1411,40.7,68.5}}
-t[3157]={n="Shikrik",t="Shaman Trainer",c={1411,42.4,69}}
-t[3159]={n="Kzan Thornslash",t="Weaponsmith",c={1411,40.5,68}}
-t[3169]={n="Tarshaw Jaggedscar",t="Warrior Trainer",c={1411,54.2,42.5}}
-t[3170]={n="Kaplak",t="Rogue Trainer",c={1411,52,43.7}}
-t[3171]={n="Thotar",t="Hunter Trainer",c={1411,51.8,43.5}}
-t[3173]={n="Swart",t="Shaman Trainer",c={1411,54.4,42.6}}
-t[3174]={n="Dwukk",t="Journeyman Blacksmith",c={1411,52,40.7}}
-t[3175]={n="Krunn",t="Miner",c={1411,51.8,40.9}}
-t[3179]={n="Harold Riggs",t="Fishing Trainer",c={1437,8,58.4}}
+t[3153]={n="Frang",c={1411,42.9,69.4},sp={{1411,42.9,69.4}}}
+t[3154]={n="Jen'shan",c={1411,42.8,69.3},sp={{1411,42.8,69.3}}}
+t[3155]={n="Rwag",c={1411,41.3,68},sp={{1411,41.3,68}}}
+t[3156]={n="Nartok",c={1411,40.7,68.5},sp={{1411,40.7,68.5}}}
+t[3157]={n="Shikrik",c={1411,42.4,69},sp={{1411,42.4,69}}}
+t[3159]={n="Kzan Thornslash",c={1411,40.5,68},sp={{1411,40.5,68}}}
+t[3169]={n="Tarshaw Jaggedscar",c={1411,54.2,42.5},sp={{1411,54.2,42.5}}}
+t[3170]={n="Kaplak",c={1411,52,43.7},sp={{1411,52,43.7}}}
+t[3171]={n="Thotar",c={1411,51.8,43.5},sp={{1411,51.8,43.5}}}
+t[3173]={n="Swart",c={1411,54.4,42.6},sp={{1411,54.4,42.6}}}
+t[3174]={n="Dwukk",c={1411,52,40.7},sp={{1411,52,40.7}}}
+t[3175]={n="Krunn",c={1411,51.8,40.9},sp={{1411,51.8,40.9}}}
+t[3179]={n="Harold Riggs",c={1437,8.1,58.6},sp={{1437,8.1,58.6}}}
 t[3183]={n="Yarrog Baneshadow",c={1411,42.7,53},sp={{1411,42.7,53}}}
-t[3187]={n="Tai'tasi",t="Trade Supplies",c={1411,56.4,73.8}}
+t[3187]={n="Tai'tasi",c={1411,56.4,73.8},sp={{1411,56.4,73.8}}}
 t[3188]={n="Master Gadrin",c={1411,55.9,74.7}}
 t[3189]={n="Kor'ghan",c={1454,47.2,53.6}}
 t[3190]={n="Rhinag",c={1411,41.5,18.6}}
@@ -1302,22 +1302,22 @@ t[3292]={n="Brewmaster Drohn",c={1413,62.3,38.4}}
 t[3293]={n="Rezlak",t="Tinkers' Union",c={1411,46.4,22.9}}
 t[3294]={n="Ophek",c={1411,54.4,41.3}}
 t[3304]={n="Master Vornal",c={1411,55.9,74.4}}
-t[3309]={n="Karus",t="Banker",c={1454,49.6,69.1}}
-t[3310]={n="Doras",t="Wind Rider Master",c={1454,45.1,63.9}}
+t[3309]={n="Karus",c={1454,49.6,69.1},sp={{1454,49.6,69.1}}}
+t[3310]={n="Doras",c={1454,45.1,63.9},sp={{1454,45.1,63.9}}}
 t[3326]={n="Zevrost",c={1454,48.5,45.4},sp={{1454,48.5,45.4}}}
 t[3328]={n="Ormok",c={1454,43.9,54.6},sp={{1454,43.9,54.6}}}
-t[3332]={n="Lumak",t="Fishing Trainer",c={1454,69.8,29.2}}
+t[3332]={n="Lumak",c={1454,69.8,29.2},sp={{1454,69.8,29.2}}}
 t[3336]={n="Takrin Pathseeker",c={1411,50.8,43.6}}
 t[3337]={n="Kargal Battlescar",c={1413,62.3,19.4}}
 t[3338]={n="Sergra Darkthorn",c={1413,52.2,31}}
 t[3339]={n="Captain Thalo'thas Brightsun",c={1413,62.3,39}}
 t[3341]={n="Gann Stonespire",c={1413,45.9,77}}
-t[3347]={n="Yelmak",t="Expert Alchemist",c={1454,56.8,33}}
-t[3348]={n="Kor'geld",t="Alchemy Supplies",c={1454,56.1,34.1}}
-t[3352]={n="Ormak Grimshot",t="Hunter Trainer",c={1454,66,18.5}}
-t[3354]={n="Sorek",t="Warrior Trainer",c={1454,80.4,32.4}}
-t[3362]={n="Ogunaro Wolfrunner",t="Kennel Master",c={1454,69.2,12.6}}
-t[3363]={n="Magar",t="Expert Tailor",c={1454,63.6,49.9}}
+t[3347]={n="Yelmak",c={1454,56.8,33},sp={{1454,56.8,33}}}
+t[3348]={n="Kor'geld",c={1454,56.1,34.1},sp={{1454,56.1,34.1}}}
+t[3352]={n="Ormak Grimshot",c={1454,66,18.5},sp={{1454,66,18.5}}}
+t[3354]={n="Sorek",c={1454,80.4,32.4},sp={{1454,80.4,32.4}}}
+t[3362]={n="Ogunaro Wolfrunner",c={1454,69.4,12.2},sp={{1454,69.4,12.2}}}
+t[3363]={n="Magar",c={1454,63.6,49.9},sp={{1454,63.6,49.9}}}
 t[3365]={n="Karolek",c={1454,62.8,44.1},sp={{1454,62.8,44.1}}}
 t[3368]={n="Borstan",c={1454,57.2,53.3},sp={{1454,57.2,53.3}}}
 t[3373]={n="Arnok",c={1454,34.2,84.6},sp={{1454,34.2,84.6}}}
@@ -1643,12 +1643,12 @@ t[4201]={n="Ziz Fizziks",c={1442,59,62.6}}
 t[4202]={n="Gerenzo Wrenchwhistle",c={1442,63.5,40.1},sp={{1442,64.5,40.3},{1442,62.7,40.2},{1442,63.4,39.7}}}
 t[4205]={n="Dorion",c={1457,42.2,7.3},sp={{1457,42.2,7.3}}}
 t[4212]={n="Telonis",c={1457,64.4,21.5},sp={{1457,64.4,21.5}}}
-t[4214]={n="Erion Shadewhisper",t="Rogue Trainer",c={1457,34.5,25.9}}
-t[4217]={n="Mathrengyl Bearwalker",t="Druid Trainer",c={1457,35.4,8.4}}
-t[4218]={n="Denatharion",t="Druid Trainer",c={1457,34.8,7.4}}
-t[4241]={n="Mydrannul",t="General Goods Vendor",c={1457,70.7,45.4}}
+t[4214]={n="Erion Shadewhisper",c={1457,34.5,25.9},sp={{1457,34.5,25.9}}}
+t[4217]={n="Mathrengyl Bearwalker",c={1457,35.4,8.4},sp={{1457,35.4,8.4}}}
+t[4218]={n="Denatharion",c={1457,34.8,7.4},sp={{1457,34.8,7.4}}}
+t[4241]={n="Mydrannul",c={1457,70.7,45.4},sp={{1457,70.7,45.4}}}
 t[4249]={n="Pesterhide Snarler",c={1441,64.6,52.6},sp={{1441,12.2,16},{1441,9.6,9.3},{1441,58.7,49.2},{1441,64.9,48.7},{1441,63,45.9},{1441,65.8,49.9},{1441,12.2,15.3},{1441,63.8,56.5},{1441,13.3,13.1},{1441,14,14.4},{1441,12.9,11},{1441,53.2,46.7},{1441,10.1,15.7},{1441,66.6,50.8},{1441,67.5,51.1},{1441,65.3,51.3},{1441,64,50.5},{1441,53.9,54.6},{1441,64.8,52.8},{1441,67.9,57.5},{1441,21.7,34.2},{1441,64.2,60.6},{1441,60.2,57.4},{1441,66.3,62.1},{1441,62.2,60.3},{1441,59.6,53.7},{1441,60.4,55.5},{1441,15.7,30.8},{1441,20.1,33.3},{1441,18.8,33.9},{1441,68.3,61.9},{1441,58.8,57.8},{1441,12.2,25.8},{1413,37.7,92.3},{1413,37.6,92.2}}}
-t[4256]={n="Golnir Bouldertoe",t="Mining Supplier",c={1455,51.5,26.3}}
+t[4256]={n="Golnir Bouldertoe",c={1455,51.5,26.3},sp={{1455,51.5,26.3}}}
 t[4273]={n="Keeper Ordanus",c={1440,62.1,51.4},sp={{1440,62.1,51.4}}}
 t[4274]={n="Fenrus the Devourer"}
 t[4275]={n="Archmage Arugal"}
@@ -1690,7 +1690,7 @@ t[4424]={n="Aggem Thorncurse"}
 t[4444]={n="Deathstalker Vincent"}
 t[4451]={n="Auld Stonespire",c={1456,36,59.9}}
 t[4452]={n="Kravel Koalbeard",c={1441,77.8,77.3}}
-t[4453]={n="Wizzle Brassbolts",c={1441,78.1,77.1}}
+t[4453]={n="Wizzle Brassbolts",c={1441,78.1,77.1},sp={{1441,78.1,77.1}}}
 t[4454]={n="Fizzle Brassbolts",c={1441,78.1,77.1}}
 t[4455]={n="Red Jack Flint",c={1437,10,58}}
 t[4456]={n="Fiora Longears",c={1445,66.5,45.1}}
@@ -1725,13 +1725,13 @@ t[4538]={n="Kraul Bat"}
 t[4539]={n="Greater Kraul Bat"}
 t[4544]={n="Krueg Skullsplitter",c={1444,75.9,42.7}}
 t[4548]={n="Steelsnap",c={1413,37.6,92.3},sp={{1413,37.6,92.3}}}
-t[4551]={n="Michael Garrett",t="Bat Handler",c={1458,63.3,48.6}}
-t[4556]={n="Gordon Wendham",t="Weapons Merchant",c={1458,61.5,41.8}}
-t[4563]={n="Kaal Soulreaper",t="Warlock Trainer",c={1458,86.2,15.9}}
-t[4568]={n="Anastasia Hartwell",t="Mage Trainer",c={1458,85.1,10}}
-t[4576]={n="Josef Gregorian",t="Artisan Tailor",c={1458,70.8,30.7}}
-t[4586]={n="Graham Van Talen",t="Journeyman Engineer",c={1458,75.3,73.1}}
-t[4598]={n="Brom Killian",t="Mining Trainer",c={1458,56,37.5}}
+t[4551]={n="Michael Garrett",c={1458,63.3,48.6},sp={{1458,63.3,48.6}}}
+t[4556]={n="Gordon Wendham",c={1458,61.5,41.8},sp={{1458,61.5,41.8}}}
+t[4563]={n="Kaal Soulreaper",c={1458,86.2,15.9},sp={{1458,86.2,15.9}}}
+t[4568]={n="Anastasia Hartwell",c={1458,85.1,10},sp={{1458,85.1,10}}}
+t[4576]={n="Josef Gregorian",c={1458,70.8,30.7},sp={{1458,70.8,30.7}}}
+t[4586]={n="Graham Van Talen",c={1458,75.3,73.1},sp={{1458,75.3,73.1}}}
+t[4598]={n="Brom Killian",c={1458,56,37.5},sp={{1458,56,37.5}}}
 t[4604]={n="Abigail Sawyer",c={1458,54.7,38.8},sp={{1458,54.7,38.8}}}
 t[4605]={n="Basil Frye",c={1458,60.2,29.1},sp={{1458,60.2,29.1}}}
 t[4606]={n="Aelthalyste",c={1458,49.3,17.1},sp={{1458,49.3,17.1}}}
@@ -3350,8 +3350,8 @@ t[13597]={n="Frostwolf Explosives Expert"}
 t[13598]={n="Stormpike Explosives Expert"}
 t[13601]={n="Tinkerer Gizlock"}
 t[13602]={n="The Abominable Greench",c={1416,37.3,71.2},sp={{1416,37.3,71.2},{1416,29.9,61},{1416,41.4,63.6},{1416,31.6,50.8}}}
-t[13616]={n="Frostwolf Stable Master",t="Stable Master"}
-t[13617]={n="Stormpike Stable Master",t="Stable Master"}
+t[13616]={n="Frostwolf Stable Master"}
+t[13617]={n="Stormpike Stable Master"}
 t[13618]={n="Stabled Frostwolf"}
 t[13636]={n="Strange Snowman",c={1416,35.4,72.5}}
 t[13656]={n="Willow",t="Twilight's Hammer",c={1443,62.2,39.6}}
@@ -3422,9 +3422,9 @@ t[14400]={n="Arcane Feedback"}
 t[14427]={n="Gibblesnik",c={1441,55.6,50.4},sp={{1441,55.6,50.4}}}
 t[14435]={n="Prince Thunderaan"}
 t[14436]={n="Mor'zul Bloodbringer",c={1428,12.7,31.6}}
-t[14437]={n="Gorzeeki Wildeyes",c={1428,12.4,31.6}}
+t[14437]={n="Gorzeeki Wildeyes",c={1428,12.4,31.6},sp={{1428,12.4,31.6}}}
 t[14444]={n="Orcish Orphan"}
-t[14450]={n="Orphan Matron Nightingale",c={1453,56.3,54}}
+t[14450]={n="Orphan Matron Nightingale",c={1453,56.3,54},sp={{1453,56.3,54}}}
 t[14451]={n="Orphan Matron Battlewail",c={1454,70.7,25.2}}
 t[14455]={n="Whirling Invader",c={1451,28.5,26.9},sp={{1451,28.4,26.9},{1451,28.5,27.2},{1451,28.5,26.5}}}
 t[14457]={n="Princess Tempestria",c={1452,55,41.6},sp={{1452,55,41.6}}}
@@ -3460,13 +3460,13 @@ t[14568]={n="Darkreaver's Fallen Charger"}
 t[14603]={n="Zapped Shore Strider"}
 t[14604]={n="Zapped Land Walker"}
 t[14621]={n="Overseer Maltorius",c={1427,40.8,35.9},sp={{1427,40.8,35.9}}}
-t[14624]={n="Master Smith Burninate",t="The Thorium Brotherhood",c={1427,38.8,28.5}}
+t[14624]={n="Master Smith Burninate",c={1427,38.8,28.5},sp={{1427,38.8,28.5}}}
 t[14625]={n="Overseer Oilfist",t="The Thorium Brotherhood",c={1427,38.1,27}}
 t[14626]={n="Taskmaster Scrange",t="The Thorium Brotherhood",c={1427,39,27.5}}
 t[14627]={n="Hansel Heavyhands",t="The Thorium Brotherhood",c={1427,38.6,27.8}}
 t[14628]={n="Evonice Sootsmoker",t="The Thorium Brotherhood",c={1427,38.4,27.7}}
 t[14634]={n="Lookout Captain Lolo Longstriker",t="The Thorium Brotherhood",c={1427,37.7,26.6}}
-t[14637]={n="Zorbin Fandazzle",c={1444,44.8,43.4}}
+t[14637]={n="Zorbin Fandazzle",c={1444,44.8,43.4},sp={{1444,44.8,43.4}}}
 t[14638]={n="Zapped Wave Strider"}
 t[14661]={n="Stinglasher",c={1444,77,61.6},sp={{1444,77,61.6}}}
 t[14690]={n="Revanchion"}
@@ -3481,17 +3481,17 @@ t[14726]={n="Rashona Straglash",t="Horde Cloth Quartermaster",c={1454,63.6,51.2}
 t[14727]={n="Vehena",t="Horde Cloth Quartermaster",c={1454,37.7,87.9}}
 t[14728]={n="Rumstag Proudstrider",t="Horde Cloth Quartermaster",c={1456,43,42.7}}
 t[14729]={n="Ralston Farnsley",t="Horde Cloth Quartermaster",c={1458,71.7,29.2}}
-t[14731]={n="Lard",t="Innkeeper",c={1425,78.1,81.4}}
+t[14731]={n="Lard",c={1425,78.1,81.4},sp={{1425,78.1,81.4}}}
 t[14736]={n="Primal Torntusk",c={1425,78.2,81.2}}
-t[14737]={n="Smith Slagtree",t="Blacksmithing Supplies",c={1425,77.2,80.1}}
-t[14738]={n="Otho Moji'ko",t="Cooking Supplier",c={1425,79.4,79.1}}
-t[14739]={n="Mystic Yayo'jin",t="Reagent Vendor",c={1425,78.8,78.2}}
-t[14740]={n="Katoom the Angler",t="Fishing Trainer & Supplies",c={1425,80.3,81.5}}
-t[14741]={n="Huntsman Markhor",t="Stable Master",c={1425,79.2,79.5}}
+t[14737]={n="Smith Slagtree",c={1425,77.2,80.1},sp={{1425,77.2,80.1}}}
+t[14738]={n="Otho Moji'ko",c={1425,79.4,79.1},sp={{1425,79.4,79.1}}}
+t[14739]={n="Mystic Yayo'jin",c={1425,78.8,78.2},sp={{1425,78.8,78.2}}}
+t[14740]={n="Katoom the Angler",c={1425,80.3,81.5},sp={{1425,80.3,81.5}}}
+t[14741]={n="Huntsman Markhor",c={1425,79.2,79.5},sp={{1425,79.2,79.5}}}
 t[14743]={n="Jhordy Lapforge",t="Engineer",c={1446,52.2,26.8}}
 t[14748]={n="Vilebranch Kidnapper",c={1425,84.2,41.5},sp={{1425,84.2,41.5}}}
-t[14753]={n="Illiyana Moonblaze",t="Silverwing Supply Officer",c={1413,44.1,2.4}}
-t[14754]={n="Kelm Hargunth",t="Warsong Supply Officer",c={1413,46.7,8.4}}
+t[14753]={n="Illiyana Moonblaze",c={1413,44.1,2.4},sp={{1413,44.1,2.4}}}
+t[14754]={n="Kelm Hargunth",c={1413,46.7,8.4},sp={{1413,46.7,8.4}}}
 t[14757]={n="Elder Torntusk",c={1425,59.7,77.8}}
 t[14828]={n="Gelvas Grimegate",t="Darkmoon Faire Ticket Redemption",c={1412,38.2,44.7}}
 t[14829]={n="Yebb Neblegear",c={1412,38.3,46.2}}
@@ -3501,7 +3501,7 @@ t[14834]={n="Hakkar"}
 t[14841]={n="Rinling",c={1412,38,44.3}}
 t[14842]={n="Melnan Darkstone",t="Darkmoon Faire Barker",c={1455,31.6,78.4}}
 t[14843]={n="Kruban Darkblade",t="Darkmoon Faire Barker",c={1454,49.4,59.9}}
-t[14847]={n="Professor Thaddeus Paleo",t="Darkmoon Faire Cards & Exotic Goods",c={1412,37.4,45}}
+t[14847]={n="Professor Thaddeus Paleo",c={1412,37.4,45},sp={{1412,37.4,45},{1429,41.3,70.1}}}
 t[14862]={n="Emissary Roman'khan"}
 t[14871]={n="Morja",c={1456,29.8,90.5}}
 t[14875]={n="Molthor",t="Hand of Rastakhan",c={1434,15,15.1}}
@@ -3514,7 +3514,7 @@ t[14903]={n="Al'tabim the All-Seeing",c={1434,15.3,16.1}}
 t[14904]={n="Maywiki of Zuldazar",c={1434,15.3,16}}
 t[14905]={n="Falthir the Sightless",c={1434,14.1,13.7}}
 t[14910]={n="Exzhal",t="Servitor of Rastakhan",c={1434,15.3,15.5}}
-t[14921]={n="Rin'wosho the Trader",t="Zandalar Supplies and Repair",c={1434,15.1,16}}
+t[14921]={n="Rin'wosho the Trader",c={1434,15.1,16},sp={{1434,15.1,16}}}
 t[14983]={n="Field Marshal Oslight",c={1417,45.8,45.5}}
 t[15001]={n="PvP A-Mid Credit Marker"}
 t[15002]={n="PvP Mid Credit Marker"}

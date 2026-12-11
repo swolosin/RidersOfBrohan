@@ -454,6 +454,63 @@ t[3090]={n="Gerald Crawley",t="Poison Supplier",sv={"vendor"},f={"A"},c={1433,20
 t[3091]={n="Franklin Hamar",t="Tailoring Supplies",sv={"vendor"},f={"A"},c={1433,22.1,45.5}}
 t[3092]={n="Tagain",t="Cloth Armor Merchant",sv={"vendor","repair"},f={"H"},c={1456,43.4,44.3}}
 t[3093]={n="Grod",t="Leather Armor Merchant",sv={"vendor","repair"},f={"H"},c={1456,42.7,43.5}}
+t[3095]={n="Fela",t="Heavy Armor Merchant",sv={"vendor","repair"},f={"H"},c={1456,42.8,44.8}}
+t[3096]={n="Captured Servant of Azora",t="Specialist Tailoring Supplies",sv={"vendor"},f={"A","H"},c={1433,69.4,79.5}}
+t[3097]={n="Bernard Brubaker",t="Leather Armor Merchant",sv={"vendor","repair"},f={"A"},c={1433,83.2,71}}
+t[3133]={n="Herble Baubbletump",t="Engineering and Mining Supplies",sv={"vendor"},f={"A"},c={1431,78,48.3}}
+t[3134]={n="Kzixx",t="Rare Goods",sv={"vendor"},se="Alchemy recipes, Engineering schematics",c={1431,81.8,19.8}}
+t[3135]={n="Malissa",t="Poison Supplier",sv={"vendor"},f={"A"},c={1431,79.4,44.3}}
+t[3136]={n="Clarise Gnarltree",t="Expert Blacksmith",sv={"trainer"},tr="Blacksmithing",f={"A"},c={1431,74,48.5}}
+t[3137]={n="Matt Johnson",t="Mining Trainer",sv={"trainer"},tr="Mining",f={"A"},c={1431,74.1,49.6}}
+t[3138]={n="Scott Carevin",t="Mushroom Seller",sv={"vendor"},f={"A"},c={1431,75.8,48.7}}
+t[3153]={n="Frang",t="Warrior Trainer",sv={"trainer"},tr="Warrior",f={"H"},c={1411,42.9,69.4}}
+t[3154]={n="Jen'shan",t="Hunter Trainer",sv={"trainer"},tr="Hunter",f={"H"},c={1411,42.8,69.3}}
+t[3155]={n="Rwag",t="Rogue Trainer",sv={"trainer"},tr="Rogue",f={"H"},c={1411,41.3,68}}
+t[3156]={n="Nartok",t="Warlock Trainer",sv={"trainer"},tr="Warlock",f={"H"},c={1411,40.7,68.5}}
+t[3157]={n="Shikrik",t="Shaman Trainer",sv={"trainer"},tr="Shaman",f={"H"},c={1411,42.4,69}}
+t[3158]={n="Duokna",t="General Goods",sv={"vendor"},f={"H"},c={1411,42.6,67.3}}
+t[3159]={n="Kzan Thornslash",t="Weaponsmith",sv={"vendor","repair"},f={"H"},c={1411,40.5,68}}
+t[3160]={n="Huklah",t="Cloth & Leather Armor Merchant",sv={"vendor","repair"},f={"H"},c={1411,40.6,67.8}}
+t[3161]={n="Rarc",t="Armorer & Shieldcrafter",sv={"vendor","repair"},f={"H"},c={1411,40.5,67.8}}
+t[3162]={n="Burdrak Harglhelm",t="Leather Armor Merchant",sv={"vendor","repair"},f={"A"},c={1426,30.1,45.3}}
+t[3163]={n="Uhgar",t="Weaponsmith",sv={"vendor","repair"},f={"H"},c={1411,52,40.5}}
+t[3164]={n="Jark",t="General Goods",sv={"vendor"},f={"H"},c={1411,54.4,42.2}}
+t[3165]={n="Ghrawt",t="Bowyer",sv={"vendor","repair"},f={"H"},c={1411,53,41}}
+t[3166]={n="Cutac",t="Cloth & Leather Armor Merchant",sv={"vendor","repair"},f={"H"},c={1411,53.1,40.9}}
+t[3167]={n="Wuark",t="Armorer & Shieldcrafter",sv={"vendor","repair"},f={"H"},c={1411,51.9,41.1}}
+t[3168]={n="Flakk",t="Trade Supplies",sv={"vendor"},f={"H"},c={1411,53,42}}
+t[3169]={n="Tarshaw Jaggedscar",t="Warrior Trainer",sv={"trainer"},tr="Warrior, Rogue",f={"H"},c={1411,54.2,42.5}}
+t[3170]={n="Kaplak",t="Rogue Trainer",sv={"trainer"},tr="Rogue, Poisons, Lockpicking",f={"H"},c={1411,52,43.7}}
+t[3171]={n="Thotar",t="Hunter Trainer",sv={"trainer"},tr="Hunter, Rogue",f={"H"},c={1411,51.8,43.5}}
+t[3172]={n="Dhugru Gorelust",t="Warlock Trainer",sv={"trainer"},tr="Warlock",f={"H"},c={1411,54.4,41.2}}
+t[3173]={n="Swart",t="Shaman Trainer",sv={"trainer"},tr="Shaman",f={"H"},c={1411,54.4,42.6}}
+t[3174]={n="Dwukk",t="Journeyman Blacksmith",sv={"trainer"},tr="Blacksmithing",f={"H"},c={1411,52,40.7}}
+t[3175]={n="Krunn",t="Miner",sv={"trainer"},tr="Mining",f={"H"},c={1411,51.8,40.9}}
+t[3177]={n="Turuk Amberstill",t="Dwarven Weaponsmith",sv={"vendor","repair"},f={"A"},c={1426,62.9,49.9}}
+t[3178]={n="Stuart Fleming",t="Fisherman",sv={"vendor"},se="Cooking recipes",f={"A"},c={1437,8,58.3}}
+t[3179]={n="Harold Riggs",t="Fishing Trainer",sv={"trainer"},tr="Fishing",f={"A"},c={1437,8.1,58.6}}
+t[3180]={n="Dark Iron Entrepreneur",t="Speciality Goods",sv={"vendor"},f={"A","H"},c={1437,46.6,18.4}}
+t[3181]={n="Fremal Doohickey",t="First Aid Trainer",sv={"trainer"},tr="First Aid",f={"A"},c={1437,10.8,61.4}}
+t[3182]={n="Junder Brokk",sv={"trainer"},tr="Lockpicking",f={"A"},c={1437,10.8,60.2}}
+t[3184]={n="Miao'zan",t="Journeyman Alchemist",sv={"trainer"},tr="Alchemy",f={"H"},c={1411,55.4,73.9}}
+t[3185]={n="Mishiki",t="Herbalist",sv={"trainer"},tr="Herbalism",f={"H"},c={1411,55.4,75.1}}
+t[3186]={n="K'waii",t="General Goods",sv={"vendor"},f={"H"},c={1411,56.3,73.4}}
+t[3187]={n="Tai'tasi",t="Trade Supplies",sv={"vendor"},f={"H"},c={1411,56.4,73.8}}
+t[3290]={n="Deek Fizzlebizz",t="Journeyman Engineer",sv={"trainer"},tr="Engineering",f={"A"},c={1432,45.9,13.4}}
+t[3291]={n="Greishan Ironstove",t="Traveling Merchant",sv={"vendor"},f={"A"},c={1432,25.6,11.8}}
+t[3298]={n="Gabrielle Chase",t="Food & Drink",sv={"vendor"},f={"A"},c={1428,84.2,67.8}}
+t[3305]={n="Grisha",t="Wind Rider Master",sv={"flight master"},f={"H"},c={1427,34.8,30.9}}
+t[3306]={n="Keldas",t="Pet Trainer",sv={"trainer"},tr="Hunter",f={"A"},c={1438,56.8,59.8}}
+t[3309]={n="Karus",t="Banker",sv={"banker"},f={"H"},c={1454,49.6,69.1}}
+t[3310]={n="Doras",t="Wind Rider Master",sv={"flight master"},f={"H"},c={1454,45.1,63.9}}
+t[3312]={n="Olvia",t="Meat Vendor",sv={"vendor"},f={"H"},c={1454,44.7,70}}
+t[3313]={n="Trak'gen",t="General Goods Merchant",sv={"vendor"},f={"H"},c={1454,48.1,80.5}}
+t[3314]={n="Urtharo",t="Weapon Merchant",sv={"vendor","repair"},f={"H"},c={1454,47.6,68.4}}
+t[3315]={n="Tor'phan",t="Cloth & Leather Armor Merchant",sv={"vendor","repair"},f={"H"},c={1454,62.8,50.4}}
+t[3316]={n="Handor",t="Cloth & Leather Armor Merchant",sv={"vendor","repair"},f={"H"},c={1454,62.9,44.7}}
+t[3317]={n="Ollanus",t="Light Armor Merchant",sv={"vendor","repair"},f={"H"},c={1454,56.5,73.8}}
+t[3318]={n="Koma",t="Banker",sv={"banker"},f={"H"},c={1454,50,68.6}}
+t[3319]={n="Sana",t="Mail Armor Merchant",sv={"vendor","repair"},f={"H"},c={1454,56,72.7}}
 t[3320]={n="Soran",t="Banker",sv={"banker"},f={"H"},c={1454,49.1,69.6}}
 t[3321]={n="Morgum",t="Leather Armor Merchant",sv={"vendor","repair"},f={"H"},c={1454,56.2,73.2}}
 t[3322]={n="Kaja",t="Guns and Ammo Merchant",sv={"vendor","repair"},f={"H"},c={1454,52.1,62.1}}
@@ -463,6 +520,35 @@ t[3325]={n="Mirket",t="Warlock Trainer",sv={"trainer"},tr="Warlock",f={"H"},c={1
 t[3326]={n="Zevrost",t="Warlock Trainer",sv={"trainer"},tr="Warlock",f={"H"},c={1454,48.5,45.4}}
 t[3327]={n="Gest",t="Rogue Trainer",sv={"trainer"},tr="Rogue, Poisons, Lockpicking",f={"H"},c={1454,42.7,51.5}}
 t[3328]={n="Ormok",t="Rogue Trainer",sv={"trainer"},tr="Rogue, Poisons, Lockpicking",f={"H"},c={1454,43.9,54.6}}
+t[3329]={n="Kor'jus",t="Mushroom Vendor",sv={"vendor"},f={"H"},c={1454,49,54.2}}
+t[3330]={n="Muragus",t="Staff Merchant",sv={"vendor","repair"},f={"H"},c={1454,44.3,48.1}}
+t[3331]={n="Kareth",t="Blade Merchant",sv={"vendor","repair"},f={"H"},c={1454,45.7,56}}
+t[3332]={n="Lumak",t="Fishing Trainer",sv={"trainer"},tr="Fishing",f={"H"},c={1454,69.8,29.2}}
+t[3333]={n="Shankys",t="Fishing Supplies",sv={"vendor"},se="Cooking recipes",f={"H"},c={1454,70,29.8}}
+t[3334]={n="Rekkul",t="Poison Vendor",sv={"vendor"},f={"H"},c={1454,42.1,49.5}}
+t[3335]={n="Hagrus",t="Reagents Vendor",sv={"vendor"},se="Alchemy recipes",f={"H"},c={1454,46,45.7}}
+t[3342]={n="Shan'ti",t="Fruit Vendor",sv={"vendor"},f={"H"},c={1454,37.4,52.3}}
+t[3344]={n="Kardris Dreamseeker",t="Shaman Trainer",sv={"trainer"},tr="Shaman",f={"H"},c={1454,38.8,36.4}}
+t[3345]={n="Godan",t="Expert Enchanter",sv={"trainer"},tr="Enchanting",f={"H"},c={1454,53.9,38.7}}
+t[3346]={n="Kithas",t="Enchanting Supplies",sv={"vendor"},se="Enchanting formulas, Tailoring patterns",f={"H"},c={1454,53.9,38}}
+t[3347]={n="Yelmak",t="Expert Alchemist",sv={"trainer"},tr="Alchemy",f={"H"},c={1454,56.8,33}}
+t[3348]={n="Kor'geld",t="Alchemy Supplies",sv={"vendor"},se="Alchemy recipes",f={"H"},c={1454,56.1,34.1}}
+t[3349]={n="Ukra'nor",t="Staff Merchant",sv={"vendor","repair"},f={"H"},c={1454,29.7,74.2}}
+t[3350]={n="Asoran",t="General Goods Vendor",sv={"vendor"},f={"H"},c={1454,46.1,40.9}}
+t[3351]={n="Magenius",t="Reagents Vendor",sv={"vendor"},f={"H"},c={1454,45.7,40.9}}
+t[3352]={n="Ormak Grimshot",t="Hunter Trainer",sv={"trainer"},tr="Hunter, Rogue",f={"H"},c={1454,66,18.5}}
+t[3353]={n="Grezz Ragefist",t="Warrior Trainer",sv={"trainer"},tr="Warrior, Rogue",f={"H"},c={1454,79.8,31.4}}
+t[3354]={n="Sorek",t="Warrior Trainer",sv={"trainer"},tr="Warrior, Rogue",f={"H"},c={1454,80.4,32.4}}
+t[3355]={n="Saru Steelfury",t="Artisan Blacksmith",sv={"trainer"},tr="Blacksmithing",f={"H"},c={1454,82.3,23}}
+t[3356]={n="Sumi",t="Blacksmithing Supplier",sv={"vendor","repair"},se="Blacksmithing plans",f={"H"},c={1454,82.6,24}}
+t[3357]={n="Makaru",t="Mining Trainer",sv={"trainer"},tr="Mining",f={"H"},c={1454,73.1,26.1}}
+t[3358]={n="Gorina",t="Mining Supplier",sv={"vendor"},f={"H"},c={1454,73.3,26.6}}
+t[3359]={n="Kiro",t="War Harness Maker",sv={"vendor","repair"},f={"H"},c={1454,73.3,42.3}}
+t[3360]={n="Koru",t="Mace & Staves Vendor",sv={"vendor","repair"},f={"H"},c={1454,81.5,18.7}}
+t[3361]={n="Shoma",t="Weapon Vendor",sv={"vendor","repair"},f={"H"},c={1454,81.6,18.9}}
+t[3362]={n="Ogunaro Wolfrunner",t="Kennel Master",sv={"vendor","innkeeper"},se="Mounts recipes",f={"H"},c={1454,69.4,12.2}}
+t[3363]={n="Magar",t="Expert Tailor",sv={"trainer"},tr="Tailoring",f={"H"},c={1454,63.6,49.9}}
+t[3364]={n="Borya",t="Tailoring Supplies",sv={"vendor"},se="Tailoring patterns",f={"H"},c={1454,63.1,51.4}}
 t[3365]={n="Karolek",t="Expert Leatherworker",sv={"trainer"},tr="Leatherworking",f={"H"},c={1454,62.8,44.1}}
 t[3366]={n="Tamar",t="Leatherworking Supplies",sv={"vendor"},se="Leatherworking patterns",f={"H"},c={1454,63,45.5}}
 t[3367]={n="Felika",t="General Trade Goods Merchant",sv={"vendor"},f={"H"},c={1454,60.6,48.9}}
@@ -675,6 +761,33 @@ t[4209]={n="Garryeth",t="Banker",sv={"banker"},f={"A"},c={1457,39.6,42}}
 t[4210]={n="Alegorn",t="Cooking Trainer",sv={"trainer"},tr="Cooking",f={"A"},c={1457,49,21.2}}
 t[4211]={n="Dannelor",t="First Aid Trainer",sv={"trainer"},tr="First Aid",f={"A"},c={1457,51.7,12.2}}
 t[4212]={n="Telonis",t="Artisan Leatherworker",sv={"trainer"},tr="Leatherworking",f={"A"},c={1457,64.4,21.5}}
+t[4213]={n="Taladan",t="Expert Enchanter",sv={"trainer"},tr="Enchanting",f={"A"},c={1457,58.4,13.1}}
+t[4214]={n="Erion Shadewhisper",t="Rogue Trainer",sv={"trainer"},tr="Rogue, Poisons, Lockpicking",f={"A"},c={1457,34.5,25.9}}
+t[4215]={n="Anishar",t="Rogue Trainer",sv={"trainer"},tr="Rogue, Poisons, Lockpicking",f={"A"},c={1457,37.9,20.9}}
+t[4216]={n="Chardryn",t="Herbalism Supplier",sv={"vendor"},f={"A"},c={1457,48.5,69}}
+t[4217]={n="Mathrengyl Bearwalker",t="Druid Trainer",sv={"vendor","trainer"},tr="Druid",f={"A"},c={1457,35.4,8.4}}
+t[4218]={n="Denatharion",t="Druid Trainer",sv={"trainer"},tr="Druid",f={"A"},c={1457,34.8,7.4}}
+t[4219]={n="Fylerian Nightwing",t="Druid Trainer",sv={"trainer","spirit healer"},tr="Druid",f={"A"},c={1457,33.5,8.3}}
+t[4220]={n="Cyroen",t="Reagent Vendor",sv={"vendor"},f={"A"},c={1457,33.8,9.5}}
+t[4221]={n="Talaelar",t="Fish Vendor",sv={"vendor"},f={"A"},c={1457,47.5,57.4}}
+t[4222]={n="Voloren",t="Fishing Supplier",sv={"vendor"},f={"A"},c={1457,46.9,57}}
+t[4223]={n="Fyldan",t="Cooking Supplier",sv={"vendor"},se="Cooking recipes",f={"A"},c={1457,48.5,21.6}}
+t[4225]={n="Saenorion",t="Leatherworking Supplies",sv={"vendor"},se="Leatherworking patterns",f={"A"},c={1457,63.7,22.3}}
+t[4226]={n="Ulthir",t="Alchemy Supplies",sv={"vendor"},se="Alchemy recipes",f={"A"},c={1457,55.8,24.5}}
+t[4228]={n="Vaean",t="Enchanting Supplies",sv={"vendor"},se="Enchanting formulas, Tailoring patterns",f={"A"},c={1457,58.6,14.7}}
+t[4229]={n="Mythrin'dir",t="General Trade Supplier",sv={"vendor"},se="Enchanting formulas",f={"A"},c={1457,61,17.7}}
+t[4230]={n="Yldan",t="Bag Merchant",sv={"vendor"},f={"A"},c={1457,65.3,53}}
+t[4231]={n="Kieran",t="Weapon Merchant",sv={"vendor","repair"},f={"A"},c={1457,65,60.2}}
+t[4232]={n="Glorandiir",t="Axe Merchant",sv={"vendor","repair"},f={"A"},c={1457,64.2,59.1}}
+t[4233]={n="Mythidan",t="Mace & Staff Merchant",sv={"vendor","repair"},f={"A"},c={1457,65.2,60.7}}
+t[4234]={n="Andrus",t="Staff Merchant",sv={"vendor","repair"},f={"A"},c={1457,56.1,88.9}}
+t[4235]={n="Turian",t="Thrown Weapons Merchant",sv={"vendor"},f={"A"},c={1457,62.7,65.6}}
+t[4236]={n="Cyridan",t="Leather Armor Merchant",sv={"vendor","repair"},f={"A"},c={1457,52.9,80.5}}
+t[4240]={n="Caynrus",t="Shield Merchant",sv={"vendor","repair"},f={"A"},c={1457,56.9,76.3}}
+t[4241]={n="Mydrannul",t="General Goods Vendor",sv={"vendor"},f={"A"},c={1457,70.7,45.4}}
+t[4254]={n="Geofram Bouldertoe",t="Mining Trainer",sv={"trainer"},tr="Mining",f={"A"},c={1455,50,26.3}}
+t[4256]={n="Golnir Bouldertoe",t="Mining Supplier",sv={"vendor"},f={"A"},c={1455,51.5,26.3}}
+t[4258]={n="Bengus Deepforge",t="Artisan Blacksmith",sv={"trainer"},tr="Blacksmithing",f={"A"},c={1455,52.5,41.5}}
 t[4259]={n="Thurgrum Deepforge",t="Blacksmithing Supplies",sv={"vendor","repair"},f={"A"},c={1455,51.7,42.8}}
 t[4265]={n="Nyoma",t="Cooking Supplies",sv={"vendor"},se="Cooking recipes",f={"A"},c={1438,57.2,61.3}}
 t[4266]={n="Danlyia",t="Food & Drink Vendor",sv={"vendor"},f={"A"},c={1438,55.4,57.2}}
@@ -685,6 +798,58 @@ t[4312]={n="Tharm",t="Wind Rider Master",sv={"flight master"},f={"H"},c={1442,45
 t[4314]={n="Gorkas",t="Wind Rider Master",sv={"flight master"},f={"H"},c={1425,81.7,81.8}}
 t[4317]={n="Nyse",t="Wind Rider Master",sv={"flight master"},f={"H"},c={1441,45.1,49.1}}
 t[4319]={n="Thyssiana",t="Hippogryph Master",sv={"flight master"},f={"A"},c={1441,7.8,17.9}}
+t[4320]={n="Caelyb",t="Pet Trainer",sv={"trainer"},tr="Hunter",f={"A"},c={1440,49.7,67}}
+t[4321]={n="Baldruc",t="Gryphon Master",sv={"flight master"},f={"A"},c={1445,67.5,51.3}}
+t[4407]={n="Teloren",t="Hippogryph Master",sv={"flight master"},f={"A"},c={1442,36.4,7.2}}
+t[4453]={n="Wizzle Brassbolts",sv={"vendor"},f={"A","H"},c={1441,78.1,77.1}}
+t[4549]={n="William Montague",t="Banker",sv={"banker"},f={"H"},c={1458,66,44.8}}
+t[4550]={n="Ophelia Montague",t="Banker",sv={"banker"},f={"H"},c={1458,65.6,44.1}}
+t[4551]={n="Michael Garrett",t="Bat Handler",sv={"flight master"},f={"H"},c={1458,63.3,48.6}}
+t[4552]={n="Eunice Burch",t="Cooking Trainer",sv={"trainer"},tr="Cooking",f={"H"},c={1458,62.1,44.9}}
+t[4553]={n="Ronald Burch",t="Cooking Supplier",sv={"vendor"},se="Cooking recipes",f={"H"},c={1458,62.3,43.1}}
+t[4554]={n="Tawny Grisette",t="Mushroom Vendor",sv={"vendor"},f={"H"},c={1458,65.2,49.8}}
+t[4555]={n="Eleanor Rusk",t="General Goods Vendor",sv={"vendor"},f={"H"},c={1458,69.2,48.9}}
+t[4556]={n="Gordon Wendham",t="Weapons Merchant",sv={"vendor","repair"},f={"H"},c={1458,61.5,41.8}}
+t[4557]={n="Louis Warren",t="Weapons Merchant",sv={"vendor","repair"},f={"H"},c={1458,61.1,40.9}}
+t[4558]={n="Lauren Newcomb",t="Light Armor Merchant",sv={"vendor","repair"},f={"H"},c={1458,63.8,38}}
+t[4559]={n="Timothy Weldon",t="Heavy Armor Merchant",sv={"vendor","repair"},f={"H"},c={1458,62.6,39.7}}
+t[4560]={n="Walter Ellingson",t="Heavy Armor Merchant",sv={"vendor","repair"},f={"H"},c={1458,62.3,38.7}}
+t[4561]={n="Daniel Bartlett",t="General Trade Supplier",sv={"vendor"},se="Enchanting formulas",f={"H"},c={1458,64,37.4}}
+t[4562]={n="Thomas Mordan",t="Reagent Vendor",sv={"vendor"},f={"H"},c={1458,69.7,39.1}}
+t[4563]={n="Kaal Soulreaper",t="Warlock Trainer",sv={"trainer"},tr="Warlock",f={"H"},c={1458,86.2,15.9}}
+t[4564]={n="Luther Pickman",t="Warlock Trainer",sv={"trainer"},tr="Warlock",f={"H"},c={1458,86.4,15.3}}
+t[4565]={n="Richard Kerwin",t="Warlock Trainer",sv={"trainer"},tr="Warlock",f={"H"},c={1458,88.9,15.9}}
+t[4566]={n="Kaelystia Hatebringer",t="Mage Trainer",sv={"trainer"},tr="Mage",f={"H"},c={1458,85,14}}
+t[4567]={n="Pierce Shackleton",t="Mage Trainer",sv={"trainer"},tr="Mage",f={"H"},c={1458,85.4,13.5}}
+t[4568]={n="Anastasia Hartwell",t="Mage Trainer",sv={"trainer"},tr="Mage",f={"H"},c={1458,85.1,10}}
+t[4569]={n="Charles Seaton",t="Blade Merchant",sv={"vendor","repair"},f={"H"},c={1458,77.1,49.4}}
+t[4570]={n="Sydney Upton",t="Staff Merchant",sv={"vendor","repair"},f={"H"},c={1458,69.5,27.4}}
+t[4571]={n="Morley Bates",t="Fungus Vendor",sv={"vendor"},f={"H"},c={1458,72.9,26.7}}
+t[4573]={n="Armand Cromwell",t="Fishing Trainer",sv={"trainer"},tr="Fishing",f={"H"},c={1458,80.7,31.3}}
+t[4574]={n="Lizbeth Cromwell",t="Fishing Supplier",sv={"vendor"},se="Cooking recipes",f={"H"},c={1458,81,30.8}}
+t[4575]={n="Hannah Akeley",t="Reagent Supplier",sv={"vendor"},f={"H"},c={1458,82.8,15.8}}
+t[4576]={n="Josef Gregorian",t="Artisan Tailor",sv={"trainer"},tr="Tailoring",f={"H"},c={1458,70.8,30.7}}
+t[4577]={n="Millie Gregorian",t="Tailoring Supplies",sv={"vendor"},se="Tailoring patterns",f={"H"},c={1458,70.6,30.1}}
+t[4578]={n="Josephine Lister",t="Master Shadoweave Tailor",sv={"trainer"},tr="Tailoring",f={"H"},c={1458,86.7,22.1}}
+t[4580]={n="Lucille Castleton",t="Robe Vendor",sv={"vendor","repair"},f={"H"},c={1458,71.2,29.6}}
+t[4581]={n="Salazar Bloch",t="Book Dealer",sv={"vendor"},f={"H"},c={1458,77.4,39.3}}
+t[4582]={n="Carolyn Ward",t="Rogue Trainer",sv={"trainer"},tr="Rogue, Poisons, Lockpicking",f={"H"},c={1458,83.9,72.1}}
+t[4583]={n="Miles Dexter",t="Rogue Trainer",sv={"trainer"},tr="Rogue, Poisons, Lockpicking",f={"H"},c={1458,85.2,71.6}}
+t[4584]={n="Gregory Charles",t="Rogue Trainer",sv={"trainer"},tr="Rogue, Poisons, Lockpicking",f={"H"},c={1458,84.9,73.5}}
+t[4585]={n="Ezekiel Graves",t="Poison Vendor",sv={"vendor"},f={"H"},c={1458,75.2,51.2}}
+t[4586]={n="Graham Van Talen",t="Journeyman Engineer",sv={"trainer"},tr="Engineering",f={"H"},c={1458,75.3,73.1}}
+t[4587]={n="Elizabeth Van Talen",t="Engineering Supplier",sv={"vendor"},f={"H"},c={1458,75.5,74.3}}
+t[4588]={n="Arthur Moore",t="Expert Leatherworker",sv={"trainer"},tr="Leatherworking",f={"H"},c={1458,70.2,57.4}}
+t[4589]={n="Joseph Moore",t="Leatherworking Supplies",sv={"vendor"},se="Leatherworking patterns",f={"H"},c={1458,70.1,58.4}}
+t[4590]={n="Jonathan Chambers",t="Bag Vendor",sv={"vendor"},f={"H"},c={1458,69.2,61.2}}
+t[4591]={n="Mary Edras",t="First Aid Trainer",sv={"trainer"},tr="First Aid",f={"H"},c={1458,73.2,55.1}}
+t[4592]={n="Nathaniel Steenwick",t="Thrown Weapons Merchant",sv={"vendor","repair"},f={"H"},c={1458,77.5,49.6}}
+t[4593]={n="Christoph Walker",t="Warrior Trainer",sv={"trainer"},tr="Warrior, Rogue",f={"H"},c={1458,46.9,15.2}}
+t[4594]={n="Angela Curthas",t="Warrior Trainer",sv={"trainer"},tr="Warrior, Rogue",f={"H"},c={1458,48.3,16}}
+t[4595]={n="Baltus Fowler",t="Warrior Trainer",sv={"trainer"},tr="Warrior, Rogue",f={"H"},c={1458,47.4,17.3}}
+t[4596]={n="James Van Brunt",t="Expert Blacksmith",sv={"trainer"},tr="Blacksmithing",f={"H"},c={1458,61.3,30.6}}
+t[4597]={n="Samuel Van Brunt",t="Blacksmithing Supplier",sv={"vendor","repair"},f={"H"},c={1458,61.4,30.1}}
+t[4598]={n="Brom Killian",t="Mining Trainer",sv={"trainer"},tr="Mining",f={"H"},c={1458,56,37.5}}
 t[4599]={n="Sarah Killian",t="Mining Supplier",sv={"vendor"},f={"H"},c={1458,56.7,36.9}}
 t[4600]={n="Geoffrey Hartwell",t="Weapon Merchant",sv={"vendor","repair"},f={"H"},c={1458,58.7,33.1}}
 t[4601]={n="Francis Eliot",t="Weapon Merchant",sv={"vendor","repair"},f={"H"},c={1458,59,32.6}}
@@ -1318,6 +1483,36 @@ t[13430]={n="Jaycrue Copperpinch",t="Smokywood Pastures",sv={"vendor"},f={"A","H
 t[13432]={n="Seersa Copperpinch",t="Smokywood Pastures",sv={"vendor"},se="Cooking recipes",f={"A","H"},c={1456,39,61.1}}
 t[13433]={n="Wulmort Jinglepocket",t="Smokywood Pastures",sv={"vendor"},se="Cooking recipes",f={"A","H"},c={1455,33.7,67.2}}
 t[13434]={n="Macey Jinglepocket",t="Smokywood Pastures",sv={"vendor"},f={"A","H"},c={1455,33.6,67.7}}
+t[13435]={n="Khole Jinglepocket",t="Smokywood Pastures",sv={"vendor"},se="Cooking recipes",f={"A","H"},c={1453,62.2,70.3}}
+t[13436]={n="Guchie Jinglepocket",t="Smokywood Pastures",sv={"vendor"},f={"A","H"},c={1453,62.6,70}}
+t[13476]={n="Balai Lok'Wein",t="Potions, Scrolls and Reagents",sv={"vendor"},se="First Aid recipes",f={"H"},c={1445,36.5,30.4}}
+t[13917]={n="Izzy Coppergrab",t="Banker",sv={"banker"},c={1452,61.5,37}}
+t[14301]={n="Brinna Valanaar",t="Bowyer",sv={"vendor","repair"},f={"A"},c={1440,96.9,51.6}}
+t[14437]={n="Gorzeeki Wildeyes",sv={"vendor"},f={"A","H"},c={1428,12.4,31.6}}
+t[14450]={n="Orphan Matron Nightingale",sv={"vendor"},f={"A"},c={1453,56.3,54}}
+t[14480]={n="Alowicious Czervik",t="Sweet Treats",sv={"vendor"},f={"H"},c={1454,50.6,65.6}}
+t[14481]={n="Emmithue Smails",t="Sweet Treats",sv={"vendor"},f={"A"},c={1453,61.3,75}}
+t[14522]={n="Ur'dan",sv={"vendor"},c={1448,36.2,44.5}}
+t[14581]={n="Sergeant Thunderhorn",t="Weapons Quartermaster",sv={"vendor","repair"},f={"A","H"},c={1454,37,67.2}}
+t[14624]={n="Master Smith Burninate",t="The Thorium Brotherhood",sv={"vendor","auctioneer"},c={1427,38.8,28.5}}
+t[14637]={n="Zorbin Fandazzle",sv={"vendor"},se="Engineering schematics",f={"A","H"},c={1444,44.8,43.4}}
+t[14731]={n="Lard",t="Innkeeper",sv={"vendor","innkeeper"},f={"H"},c={1425,78.1,81.4}}
+t[14737]={n="Smith Slagtree",t="Blacksmithing Supplies",sv={"vendor","repair"},f={"H"},c={1425,77.2,80.1}}
+t[14738]={n="Otho Moji'ko",t="Cooking Supplier",sv={"vendor"},se="Cooking recipes",f={"H"},c={1425,79.4,79.1}}
+t[14739]={n="Mystic Yayo'jin",t="Reagent Vendor",sv={"vendor"},f={"H"},c={1425,78.8,78.2}}
+t[14740]={n="Katoom the Angler",t="Fishing Trainer & Supplies",sv={"vendor","trainer"},tr="Fishing",f={"H"},c={1425,80.3,81.5}}
+t[14741]={n="Huntsman Markhor",t="Stable Master",sv={"stable master"},f={"H"},c={1425,79.2,79.5}}
+t[14753]={n="Illiyana Moonblaze",t="Silverwing Supply Officer",sv={"vendor"},f={"A"},c={1413,44.1,2.4}}
+t[14754]={n="Kelm Hargunth",t="Warsong Supply Officer",sv={"vendor"},f={"H"},c={1413,46.7,8.4}}
+t[14844]={n="Sylannia",t="Darkmoon Faire Drink Vendor",sv={"vendor"},c={1412,37.6,45.1}}
+t[14845]={n="Stamp Thunderhorn",t="Darkmoon Faire Food Vendor",sv={"vendor"},c={1412,37.6,45.1}}
+t[14846]={n="Lhara",t="Darkmoon Faire Exotic Goods",sv={"vendor"},c={1412,37.4,44.9}}
+t[14847]={n="Professor Thaddeus Paleo",t="Darkmoon Faire Cards & Exotic Goods",sv={"vendor"},c={1412,37.4,45}}
+t[14860]={n="Flik",sv={"vendor"},se="Companions recipes",c={1456,33.1,99.6}}
+t[14921]={n="Rin'wosho the Trader",t="Zandalar Supplies and Repair",sv={"vendor","repair"},se="Blacksmithing plans, Leatherworking patterns, Alchemy recipes, Tailoring patterns, Enchanting formulas, Engineering schematics",c={1434,15.1,16}}
+t[14942]={n="Kartra Bloodsnarl",t="Alterac Valley Battlemaster",sv={"battlemaster"},f={"H"},c={1454,78.9,31.3}}
+t[14961]={n="Mirvyna Jinglepocket",t="Smokywood Pastures",sv={"vendor"},f={"A","H"},c={1416,40.1,80.2}}
+t[14962]={n="Dillord Copperpinch",t="Smokywood Pastures",sv={"vendor"},f={"A","H"},c={1416,62,58.6}}
 t[14963]={n="Gapp Jinglepocket",t="Smokywood Pastures",sv={"vendor"},f={"A","H"},c={1440,62.1,82.8}}
 t[14964]={n="Hecht Copperpinch",t="Smokywood Pastures",sv={"vendor"},f={"A","H"},c={1413,46.7,8.3}}
 t[14981]={n="Elfarran",t="Warsong Gulch Battlemaster",sv={"battlemaster"},f={"A"},c={1453,80.8,39.6}}

@@ -1261,9 +1261,9 @@ t[8705]={d={{5286,0.01},{5268,0.01},{5254,0.01}}}
 t[8707]={n="Gahz'rilla's Electrified Scale",d={{7273,1}}}
 t[8723]={n="Caliph Scorpidsting's Head",d={{7847,1}}}
 t[8724]={n="Rin'ji's Secret"}
-t[8831]={d={{6511,0.013},{6510,0.012},{6512,0.012}},o={{at={1427,45.5,38.8},at_zone="Searing Gorge",name="Solid Chest",object=4149},{at={1446,75.3,46.1},at_zone="Tanaris",name="Solid Chest",object=153451},{at={1428,43.3,34},at_zone="Burning Steppes",name="Solid Chest",object=153453}}}
-t[8836]={d={{6512,0.014},{6510,0.012},{6511,0.012}},o={{at={1422,48.5,80.1},at_zone="Western Plaguelands",name="Arthas' Tears",object=142141},{at={1448,45.5,37.6},at_zone="Felwood",name="Arthas' Tears",object=176642}}}
-t[8846]={d={{6511,0.013},{6510,0.013},{6512,0.011}}}
+t[8831]={n="Purple Lotus",d={{6511,0.013},{6510,0.012},{6512,0.012}},o={{at={1427,45.5,38.8},at_zone="Searing Gorge",name="Solid Chest",object=4149},{at={1446,75.3,46.1},at_zone="Tanaris",name="Solid Chest",object=153451},{at={1428,43.3,34},at_zone="Burning Steppes",name="Solid Chest",object=153453}}}
+t[8836]={n="Arthas' Tears",d={{6512,0.014},{6510,0.012},{6511,0.012}},o={{at={1422,48.5,80.1},at_zone="Western Plaguelands",name="Arthas' Tears",object=142141},{at={1448,45.5,37.6},at_zone="Felwood",name="Arthas' Tears",object=176642}}}
+t[8846]={n="Gromsblood",d={{6511,0.013},{6510,0.013},{6512,0.011}}}
 t[8923]={n="Essence of Agony"}
 t[8932]={n="Alterac Swiss",d={{8477,1},{466,0.714},{4979,0.167}}}
 t[8949]={n="Elixir of Agility"}
@@ -1557,7 +1557,7 @@ t[11325]={d={{275,1},{9547,0.006},{9545,0.003}}}
 t[11366]={n="Helendis Riverhorn's Letter"}
 t[11367]={n="Solomon's Plea to Bolvar"}
 t[11368]={n="Bolvar's Decree"}
-t[11370]={d={{8905,0.134},{8907,0.131},{8906,0.13}},o={{at={1427,39.1,25.1},at_zone="Searing Gorge",name="Dark Iron Deposit",object=165658}}}
+t[11370]={n="Dark Iron Ore",d={{8905,0.134},{8907,0.131},{8906,0.13}},o={{at={1427,39.1,25.1},at_zone="Searing Gorge",name="Dark Iron Deposit",object=165658}}}
 t[11371]={n="Dark Iron Bar"}
 t[11382]={d={{11659,0.071}},o={{at={1427,39.1,25.1},at_zone="Searing Gorge",name="Dark Iron Deposit",object=165658}}}
 t[11404]={d={{8602,0.284},{8600,0.276},{8601,0.267}}}
