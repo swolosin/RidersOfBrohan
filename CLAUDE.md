@@ -1,5 +1,7 @@
 # RidersOfBrohan — notes for Claude Code
 
+AI tools: start with AGENTS.md (setup steps and rules for any coding agent); this file adds Claude-specific notes.
+
 WoW: Forever addon (Interface 16001). The addon folder `RidersOfBrohan/` is junctioned into
 `C:\Program Files (x86)\World of Warcraft\_forever_\Interface\AddOns\RidersOfBrohan`, so edits are
 live after `/reload` in game. Don't touch other addons in that folder (StephenAutoSetup etc. are
