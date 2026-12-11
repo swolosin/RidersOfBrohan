@@ -1,8 +1,8 @@
-"""AI access to the ClaudeGuide UI suite: schema, presets, current state, and setup proposals.
+"""AI access to the RidersOfBrohan UI suite: schema, presets, current state, and setup proposals.
 
 The schema and presets are read from the addon's own Lua (single source of truth): the addon is
 loaded in a sandbox with the test stub, nothing runs in the game. Proposals are written to
-ClaudeGuideUI/Data/UIPlan.lua; the player previews with /cgui setup and applies with /cgui setup yes.
+RidersOfBrohan_UI/Data/UIPlan.lua; the player previews with /robui setup and applies with /robui setup yes.
 """
 from __future__ import annotations
 
@@ -15,14 +15,14 @@ from . import game
 
 REPO = Path(__file__).resolve().parents[2]
 UI_DIR = Path(os.environ["CG_UI_DIR"]) if os.environ.get("CG_UI_DIR") else (
-    game.ADDONS / "ClaudeGuideUI" if (game.ADDONS / "ClaudeGuideUI").exists() else REPO / "ClaudeGuideUI")
+    game.ADDONS / "RidersOfBrohan_UI" if (game.ADDONS / "RidersOfBrohan_UI").exists() else REPO / "RidersOfBrohan_UI")
 PLAN = UI_DIR / "Data" / "UIPlan.lua"
 STUB = REPO / "tests" / "wow_stub.lua"
 
 
 def _toc() -> list[Path]:
     out = []
-    for line in (UI_DIR / "ClaudeGuideUI.toc").read_text(encoding="utf-8").splitlines():
+    for line in (UI_DIR / "RidersOfBrohan_UI.toc").read_text(encoding="utf-8").splitlines():
         line = line.strip()
         if line and not line.startswith("#"):
             out.append(UI_DIR / line.replace("\\", "/"))
@@ -44,7 +44,7 @@ def _load():
         if p.name == "UIPlan.lua":
             continue
         fn = rt.execute("return function(...) " + p.read_text(encoding="utf-8") + "\nend")
-        fn("ClaudeGuideUI", ns)
+        fn("RidersOfBrohan_UI", ns)
     schema = {}
     for d in ns.Settings.list.values():
         d = game.lua_to_py(d)
@@ -87,12 +87,12 @@ def presets() -> dict:
 
 def current() -> dict:
     """Account-wide UI state from SavedVariables (written on /reload or logout)."""
-    files = glob.glob(str(game.WOW / "WTF" / "Account" / "*" / "SavedVariables" / "ClaudeGuideUI.lua"))
+    files = glob.glob(str(game.WOW / "WTF" / "Account" / "*" / "SavedVariables" / "RidersOfBrohan_UI.lua"))
     if not files:
-        return {"installed": (game.ADDONS / "ClaudeGuideUI").exists(), "state": None,
-                "note": "No ClaudeGuideUI saved data yet (addon not installed in the game, or never loaded)."}
+        return {"installed": (game.ADDONS / "RidersOfBrohan_UI").exists(), "state": None,
+                "note": "No RidersOfBrohan_UI saved data yet (addon not installed in the game, or never loaded)."}
     f = max(files, key=os.path.getmtime)
-    db = game.load_saved_vars(f).get("CGUI_DB") or {}
+    db = game.load_saved_vars(f).get("ROBUI_DB") or {}
     return {"installed": True, "saved_minutes_ago": round((time.time() - os.path.getmtime(f)) / 60, 1),
             "characters": db.get("chars"), "profiles": db.get("profiles"), "account": db.get("account"),
             "applied_plan": db.get("appliedPlan"),
@@ -171,7 +171,7 @@ def write_plan(plan: dict, why: str, notes: list[str] | None) -> Path:
     if notes:
         body["notes"] = [str(n) for n in notes][:12]
     PLAN.parent.mkdir(parents=True, exist_ok=True)
-    text = ("-- Written by the AI (MCP tool set_ui). Applied only when you type /cgui setup yes.\n"
+    text = ("-- Written by the AI (MCP tool set_ui). Applied only when you type /robui setup yes.\n"
             "local _, ns = ...\nns.UIPlan = " + game.lua_value(body, "") + "\n")
     PLAN.write_text(text, encoding="utf-8", newline="\n")
     return PLAN

@@ -1,5 +1,5 @@
 -- Minimal fake WoW API so the addon can be loaded and exercised outside the game.
--- Only what ClaudeGuide touches; anything else is a permissive stub.
+-- Only what RidersOfBrohan touches; anything else is a permissive stub.
 
 local function Stub()
 	local o = {}

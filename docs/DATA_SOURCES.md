@@ -14,6 +14,6 @@ Read on 2026-12-04.
 Could not read (HTTP 403): overgear.com Forever 1-60 guide, icy-veins Forever leveling news.
 
 ## To improve next
-* Verify hub coordinates in game (`/cg way` + report back) and fix `Data/Zones.lua`.
+* Verify hub coordinates in game (`/rob way` + report back) and fix `Data/Zones.lua`.
 * Hubs + gathering data for Zephras Isle, Riverglades, Shen'dralas, Mount Hyjal.
 * Dungeon entrance coordinates for the new Forever dungeons.

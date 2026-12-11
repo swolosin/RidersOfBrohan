@@ -7,7 +7,7 @@ import os
 import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "mcp"))
-os.environ.setdefault("CG_DB_DIR", os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "ClaudeGuideDB"))
+os.environ.setdefault("CG_DB_DIR", os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "RidersOfBrohan_Data"))
 
 from wowguide_mcp import db, game, server  # noqa: E402
 

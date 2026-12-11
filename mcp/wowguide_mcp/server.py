@@ -1,7 +1,7 @@
 """wow-forever-guide MCP server.
 
 Lets any MCP-capable AI (ChatGPT desktop, Claude Desktop/Code, Codex, Cursor...) coach a
-WoW: Forever player through the ClaudeGuide addon: read the synced character, look up quest XP
+WoW: Forever player through the RidersOfBrohan addon: read the synced character, look up quest XP
 and prices, and write the plan the in-game arrow follows. It never sends input to the game.
 
 Run:  uv run --directory <this folder> wow-forever-guide-mcp          (stdio)
@@ -24,7 +24,7 @@ RESEARCH = ROOT / "docs" / "research"
 PLAYBOOKS = ROOT / "ai"
 
 INSTRUCTIONS = """\
-You are coaching a World of Warcraft: Forever player through the ClaudeGuide addon.
+You are coaching a World of Warcraft: Forever player through the RidersOfBrohan addon.
 
 WoW: Forever is Blizzard's 2026 re-release (client 1.60.x, interface 16001): Classic-era content and
 quests with Forever-only changes (new quests, recipes, items, mechanics) on a modern retail engine.
@@ -34,7 +34,7 @@ everything else with Wowhead's Forever pages (wowhead.com/forever/quest=<id>, /f
 or the research notes (list_research / read_research). Say when something is unverified.
 
 The loop:
-1. The player types /cg sync in game (saves their state; the game only writes files on reload/logout).
+1. The player types /rob sync in game (saves their state; the game only writes files on reload/logout).
 2. You call get_character. snapshot.planStatus says where they are in the current plan:
    active (step N of M), finished, outleveled (level above the plan's max_level) or none.
    finished/outleveled/none = research and write the next plan without being asked twice.
@@ -63,10 +63,10 @@ Shape the experience: set_focus (map = focus | nearby | all, gathering layer, of
 Playbooks (how to reason; read the matching one first): list_research shows them as playbook_*.md -
   playbook_events.md (reacting to the event log), playbook_ui_setup.md (setting up the interface).
 
-In-game commands you can tell the player about: /cg (help), /cg sync, /cg quests (log ranked by XP),
-/cg map focus|nearby|all, /cg map herbs on|off, /cg popups on|off, /cg find <service>, /cg recipes,
-/cg cleanup [yes] (abandon quests not on the plan), /cg ranks (newest spell ranks on bars),
-/cg auto on|off (quest accept/turn-in, vendor sell/repair), /cg ah (what to post), /cg skip, /cg next.
+In-game commands you can tell the player about: /rob (help), /rob sync, /rob quests (log ranked by XP),
+/rob map focus|nearby|all, /rob map herbs on|off, /rob popups on|off, /rob find <service>, /rob recipes,
+/rob cleanup [yes] (abandon quests not on the plan), /rob ranks (newest spell ranks on bars),
+/rob auto on|off (quest accept/turn-in, vendor sell/repair), /rob ah (what to post), /rob skip, /rob next.
 The addon accepts/turns in quests and sells junk only after the player opens the NPC window, and
 never posts auctions, moves, targets or casts. Don't suggest botting or input automation.
 Prefer: quests at or below the player's level, short travel, chains that are already started,
@@ -78,7 +78,7 @@ mcp = MCPServer(name="wow-forever-guide", title="WoW: Forever Guide", instructio
 
 @mcp.tool()
 def list_characters() -> list[dict]:
-    """Characters with ClaudeGuide data on this PC, newest sync first."""
+    """Characters with RidersOfBrohan data on this PC, newest sync first."""
     import time
     return [{"character": c["character"], "account": c["account"],
              "synced_minutes_ago": round((time.time() - c["mtime"]) / 60, 1)} for c in game.character_files()]
@@ -92,7 +92,7 @@ def get_character(character: str | None = None, include_bags: bool = False, incl
     level-ups), addon self-test and errors. Bags, spell list and action bars (every slot with its
     spell/macro and keybinds, plus the player's macros) are large - ask for them when needed.
     include_profile adds gear (ilvl, durability), reputations, hearth and every completed quest ID
-    (the summary count is always there). Data is as of the last /cg sync (see synced_minutes_ago)."""
+    (the summary count is always there). Data is as of the last /rob sync (see synced_minutes_ago)."""
     c = game.load_character(character)
     snap = dict(c["snapshot"])
     if not include_bags:
@@ -135,7 +135,7 @@ def set_plan(message: str, waypoints: list[dict], tips: list[str] | None = None,
       turned in) - use it for every quest pick-up step; the player accepts quests by hand.
       travel=true = finishes when they arrive (pure travel only). Exactly one condition is required;
       kill/collect/loot steps must use done=<questID> so they end only when the quest reads complete.
-    skip_quests: {"<questID>": "reason"} - never routed to; /cg cleanup offers to abandon them.
+    skip_quests: {"<questID>": "reason"} - never routed to; /rob cleanup offers to abandon them.
     sell_plan: {"<itemID>": {"post": copper_each} | {"vendor": true} | {"keep": true}, "note": "..."}.
     keep_existing_lists: merge skip_quests/sell_plan/tips into the current ones instead of replacing.
     max_level: when the player passes this level the addon says the plan is outleveled and asks for a new one.
@@ -171,8 +171,8 @@ def set_plan(message: str, waypoints: list[dict], tips: list[str] | None = None,
 
 @mcp.tool()
 def set_bars(bars: list[dict] | None = None, macros: list[dict] | None = None) -> str:
-    """Propose action-bar placements and macros. Nothing changes until the player types /cg bars
-    (preview) then /cg bars yes (applies, out of combat). Keeps the questing plan as is.
+    """Propose action-bar placements and macros. Nothing changes until the player types /rob bars
+    (preview) then /rob bars yes (applies, out of combat). Keeps the questing plan as is.
 
     Respect the player's layout: read get_character(include_bars=True) first, keep their
     logic (which bar/keys hold damage vs heals), and place new things in EMPTY slots.
@@ -187,7 +187,7 @@ def set_bars(bars: list[dict] | None = None, macros: list[dict] | None = None) -
     if macros is not None:
         cur["macros"] = macros
     path = game.write_plan(cur)
-    return f"Bar plan written to {path}. Tell the player: /reload, then /cg bars to preview, /cg bars yes to apply."
+    return f"Bar plan written to {path}. Tell the player: /reload, then /rob bars to preview, /rob bars yes to apply."
 
 
 @mcp.tool()
@@ -199,7 +199,7 @@ def set_focus(map: str | None = None, gather: bool | None = None, opportunities:
     gather: show herb/ore hotspots for the player's skill on the map.
     opportunities: pop-up when an off-plan quest is right next to the player, with a do/skip call.
     min_xp_pct: an off-plan quest is "worth it" from this % of a level (default 4; 2x it = worth a detour).
-    The player can override in game (/cg map ..., /cg popups ...) until they type /cg map ai.
+    The player can override in game (/rob map ..., /rob popups ...) until they type /rob map ai.
     Player answers to pop-ups show up in the event log (kinds opportunity / opportunity_answer)."""
     cur = game.read_plan()
     focus = dict(cur.get("focus") or {})
@@ -215,7 +215,7 @@ def set_focus(map: str | None = None, gather: bool | None = None, opportunities:
 def _who(character):
     w = db.who(character)
     if not w.get("faction"):
-        raise ValueError("No synced character yet - have the player type /cg sync in game.")
+        raise ValueError("No synced character yet - have the player type /rob sync in game.")
     return w
 
 
@@ -274,7 +274,7 @@ def gathering_spots(zone: str, profession: str = "herbalism", skill: int | None 
 
 @mcp.tool()
 def ui_presets() -> dict:
-    """ClaudeGuide UI layouts (MELEE, RANGED, CASTER, TANK, HEALER): what each sets and where frames
+    """RidersOfBrohan UI layouts (MELEE, RANGED, CASTER, TANK, HEALER): what each sets and where frames
     go, plus class extras and which roles each class can play. Start every UI setup here."""
     return ui.presets()
 
@@ -295,8 +295,8 @@ def get_ui() -> dict:
 @mcp.tool()
 def set_ui(why: str, preset: str | None = None, changes: dict | None = None,
            movers: dict | None = None, notes: list[str] | None = None) -> str:
-    """Propose a UI setup. Nothing changes until the player types /cgui setup (preview) and
-    /cgui setup yes (applies out of combat; /cgui reset undoes it).
+    """Propose a UI setup. Nothing changes until the player types /robui setup (preview) and
+    /robui setup yes (applies out of combat; /robui reset undoes it).
 
     Pick the layout from class + what the player does (ui_presets): healer -> HEALER, tank -> TANK,
     casters -> CASTER, hunters -> RANGED, melee -> MELEE. Only change settings/positions the player
@@ -307,7 +307,7 @@ def set_ui(why: str, preset: str | None = None, changes: dict | None = None,
     if not plan:
         return "Nothing to write: " + "; ".join(errors or ["empty proposal"])
     path = ui.write_plan(plan, why, notes)
-    out = f"UI setup written to {path}. Tell the player: /reload, then /cgui setup to preview, /cgui setup yes to apply."
+    out = f"UI setup written to {path}. Tell the player: /reload, then /robui setup to preview, /robui setup yes to apply."
     if errors:
         out += "\nSkipped: " + "; ".join(errors)
     return out

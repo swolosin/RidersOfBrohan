@@ -1,7 +1,7 @@
 [project]
 name = "wow-forever-guide-mcp"
 version = "0.1.0"
-description = "MCP server that lets any AI assistant (ChatGPT desktop, Claude, Codex, Cursor...) read your WoW: Forever character and write the in-game ClaudeGuide plan."
+description = "MCP server that lets any AI assistant (ChatGPT desktop, Claude, Codex, Cursor...) read your WoW: Forever character and write the in-game RidersOfBrohan plan."
 requires-python = ">=3.11"
 dependencies = ["mcp>=2.3,<3", "lupa>=2.0"]
 

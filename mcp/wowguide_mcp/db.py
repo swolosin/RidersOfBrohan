@@ -1,6 +1,6 @@
-"""AI access to the baked ClaudeGuideDB data, through the addon's own Lua lookups.
+"""AI access to the baked RidersOfBrohan_Data data, through the addon's own Lua lookups.
 
-The same files the game loads (ClaudeGuideDB/*.lua) are loaded here in a Lua sandbox, and the
+The same files the game loads (RidersOfBrohan_Data/*.lua) are loaded here in a Lua sandbox, and the
 same API.lua functions answer the questions, so the AI and the in-game addon always agree.
 Nothing here touches the game. Reloaded automatically when the files are re-baked.
 """
@@ -15,7 +15,7 @@ from . import game
 
 REPO = Path(__file__).resolve().parents[2]
 DB_DIR = Path(os.environ["CG_DB_DIR"]) if os.environ.get("CG_DB_DIR") else (
-    game.ADDONS / "ClaudeGuideDB" if (game.ADDONS / "ClaudeGuideDB" / "API.lua").exists() else REPO / "ClaudeGuideDB")
+    game.ADDONS / "RidersOfBrohan_Data" if (game.ADDONS / "RidersOfBrohan_Data" / "API.lua").exists() else REPO / "RidersOfBrohan_Data")
 
 FACTION = {"Alliance": "A", "Horde": "H", "A": "A", "H": "H"}
 _cache: dict = {}
@@ -23,7 +23,7 @@ _cache: dict = {}
 
 def _files() -> list[Path]:
     out = []
-    for line in (DB_DIR / "ClaudeGuideDB.toc").read_text(encoding="utf-8").splitlines():
+    for line in (DB_DIR / "RidersOfBrohan_Data.toc").read_text(encoding="utf-8").splitlines():
         line = line.strip()
         if line and not line.startswith("#") and line.endswith(".lua"):
             out.append(DB_DIR / line)
@@ -38,7 +38,7 @@ def _ns():
     lua = lua51.LuaRuntime(unpack_returned_tuples=True)
     ns = lua.table()
     for p in files:
-        lua.execute("return function(...) " + p.read_text(encoding="utf-8") + "\nend")("ClaudeGuideDB", ns)
+        lua.execute("return function(...) " + p.read_text(encoding="utf-8") + "\nend")("RidersOfBrohan_Data", ns)
     _cache.update(stamp=stamp, lua=lua, ns=ns)
     return lua, ns
 
@@ -73,7 +73,7 @@ def zone_id(name: str) -> int | None:
 
 
 def who(character: str | None = None) -> dict:
-    """The player as the lookups need it, from the latest /cg sync."""
+    """The player as the lookups need it, from the latest /rob sync."""
     snap = game.load_character(character).get("snapshot") or {}
     prof = snap.get("profile") or {}
     return {
@@ -144,8 +144,8 @@ def _focus():
         return _cache["focus"]
     g = lua.table()
     for rel in ("Data/Gathering.lua", "Modules/Focus.lua"):
-        src = (REPO / "ClaudeGuide" / rel).read_text(encoding="utf-8")
-        lua.execute("return function(...) " + src + "\nend")("ClaudeGuide", g)
+        src = (REPO / "RidersOfBrohan" / rel).read_text(encoding="utf-8")
+        lua.execute("return function(...) " + src + "\nend")("RidersOfBrohan", g)
     _cache.update(focus_for=lua, focus=g.Focus)
     return g.Focus
 

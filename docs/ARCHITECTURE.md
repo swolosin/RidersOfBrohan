@@ -4,12 +4,12 @@ Three addons, one MCP server, one data pipeline. The addon is the instant brain 
 the AI is the deep brain (reasons on synced state, writes plans/settings the player applies).
 
 ```
-ClaudeGuide/        the guide (always on)               -> junctioned into the game's AddOns
+RidersOfBrohan/        the guide (always on)               -> junctioned into the game's AddOns
   Core.lua            namespace, events (ns:On), saved vars, error capture, ns.Log (events for the AI)
-  Data/               AI-written plan (ClaudeNotes.lua), companion status, static tables
+  Data/               AI-written plan (Plan.lua), companion status, static tables
   Modules/
     Map, State        position/zone maths; everything about the character (snapshot for the AI)
-    QuestData         bridge to ClaudeGuideDB (loads it, caches Available/InLog/Completed)
+    QuestData         bridge to RidersOfBrohan_Data (loads it, caches Available/InLog/Completed)
     QuestLocations    where to go for a quest: our data first, Questie fallback  <- arrow uses this
     Focus             map modes (focus/nearby/all), gathering hotspots, pop-up settings
     Pins, Tracker,    map pins, quest tracker, tooltips (replace Questie's UI)
@@ -19,10 +19,10 @@ ClaudeGuide/        the guide (always on)               -> junctioned into the g
     Gathering, Auction, Ranks, Bars, Automation   herb/ore, AH advice, spell ranks, bar layout, chores
     QuestieBridge     optional: reads Questie if installed, TomTom stand-in
     SelfTest, Commands
-ClaudeGuideDB/      baked data, load-on-demand (generated - never hand-edit except API.lua)
+RidersOfBrohan_Data/      baked data, load-on-demand (generated - never hand-edit except API.lua)
   Meta, Quests, NPCs, Items, Services, Nodes, Recipes   <- tools/bake_db.py
   API.lua             pure lookups (Eligible, Available, FindService, LevelingRecipes...)
-ClaudeGuideUI/      interface suite (ElvUI replacement); standby while ElvUI/Tukui run
+RidersOfBrohan_UI/      interface suite (ElvUI replacement); standby while ElvUI/Tukui run
   Core/               Init (modules), Forever (client quirks + API shims), Safe (secret values),
                       Settings (schema + presets + deltas), Movers, Style, Scale, AIBridge, Commands
   Modules/            UnitFrames, GroupFrames, Castbar, Auras, ActionBars, Nameplates, InfoBar,
@@ -31,7 +31,7 @@ ClaudeGuideUI/      interface suite (ElvUI replacement); standby while ElvUI/Tuk
 mcp/wowguide_mcp/   MCP server + companion app
   server.py           tools (list in INSTRUCTIONS); game.py SavedVariables + plan file;
   db.py               baked data via the addon's own API.lua; ui.py UI schema/presets/proposals;
-  everlook.py/bnet.py online sources; companion.py background AI (auto-plan, /cg ask)
+  everlook.py/bnet.py online sources; companion.py background AI (auto-plan, /rob ask)
 ai/                 playbooks the AI reads (served as playbook_*.md by list_research)
 tools/              crawlers (crawl_everlook, crawl_services, crawl_nodes), bake_db, package, read_state
 tests/              run_all.py runs everything: luacheck, lint, guide/UI/DB/MCP suites
@@ -40,7 +40,7 @@ tests/              run_all.py runs everything: luacheck, lint, guide/UI/DB/MCP 
 ## Rules of thumb for new work
 * **One source of truth.** Logic lives in Lua; the MCP server loads the same Lua (db.py, ui.py)
   instead of re-implementing it. Data comes from bake_db.py, never hand-written coordinates.
-* **New guide feature** = a module in `ClaudeGuide/Modules`, TOC line, `/cg` command in Commands.lua,
+* **New guide feature** = a module in `RidersOfBrohan/Modules`, TOC line, `/rob` command in Commands.lua,
   events via `ns.Log` (so the AI sees them), a pure function for the logic + a test in run_tests.py.
 * **New UI module** = `ns:NewModule(name, order>=10)`, settings via `Settings.Define` (the window and
   the AI pick them up automatically), positions via `Movers.Register`, secure changes through

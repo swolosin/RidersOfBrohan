@@ -1,4 +1,4 @@
-"""Load ClaudeGuide in Lua 5.1 (the WoW Lua version) against a fake WoW API and test it.
+"""Load RidersOfBrohan in Lua 5.1 (the WoW Lua version) against a fake WoW API and test it.
 
 Run:  python -I tests/run_tests.py
 """
@@ -10,7 +10,7 @@ import sys
 from lupa import lua51
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-ADDON = os.path.join(ROOT, "ClaudeGuide")
+ADDON = os.path.join(ROOT, "RidersOfBrohan")
 
 failures = []
 
@@ -22,7 +22,7 @@ def check(name, cond, detail=""):
 
 
 def toc_files():
-    with open(os.path.join(ADDON, "ClaudeGuide.toc"), encoding="utf-8") as f:
+    with open(os.path.join(ADDON, "RidersOfBrohan.toc"), encoding="utf-8") as f:
         for line in f:
             line = line.strip()
             if line and not line.startswith("#"):
@@ -75,7 +75,7 @@ def main():
         lua.execute(f.read())
 
     ns = lua.eval("{}")
-    load = lua.eval("function(src, name, ns) local fn, err = loadstring(src, '@' .. name) if not fn then error(err) end return fn('ClaudeGuide', ns) end")
+    load = lua.eval("function(src, name, ns) local fn, err = loadstring(src, '@' .. name) if not fn then error(err) end return fn('RidersOfBrohan', ns) end")
     for rel in toc_files():
         with open(os.path.join(ADDON, rel), encoding="utf-8") as f:
             src = f.read()
@@ -88,18 +88,18 @@ def main():
         sys.exit(1)
 
     fire = lua.eval("function(ns, ev, ...) ns:Fire(ev, ...) end")
-    fire(ns, "ADDON_LOADED", "ClaudeGuide")
+    fire(ns, "ADDON_LOADED", "RidersOfBrohan")
     ns.db.debug = True  # make the event bus print any error it catches
-    # test the engine itself, not whatever personal plan is in Data/ClaudeNotes.lua right now
-    notes_ok = ns.ClaudeNotes is not None and ns.ClaudeNotes.waypoints is not None
-    check("ClaudeNotes plan parses", notes_ok)
-    ns.ClaudeNotes.waypoints = lua.eval("{}")
-    ns.ClaudeNotes.tips = lua.eval("{}")
+    # test the engine itself, not whatever personal plan is in Data/Plan.lua right now
+    notes_ok = ns.Plan is not None and ns.Plan.waypoints is not None
+    check("Plan plan parses", notes_ok)
+    ns.Plan.waypoints = lua.eval("{}")
+    ns.Plan.tips = lua.eval("{}")
     ns.SkipQuests = lua.eval("{}")
     fire(ns, "PLAYER_LOGIN")
     lua.execute("WOW.RunTimers() WOW.RunTimers()")
     check("db initialised", ns.db is not None and ns.char is not None)
-    check("slash command registered", lua.eval("SlashCmdList.CLAUDEGUIDE ~= nil"))
+    check("slash command registered", lua.eval("SlashCmdList.RIDERSOFBROHAN ~= nil"))
 
     # --- map math ---
     Map = ns.Map
@@ -146,8 +146,8 @@ def main():
     # Claude plan steps: 'done' step is skipped once its quest is complete; arrival doesn't end it
     lua.execute("""
         WOW.quests = { { title = 'Gnolls', questID = 124, level = 20, isHeader = false, done = false } }
-        ClaudeGuide.ClaudeNotes.updated = 'test-plan'
-        ClaudeGuide.ClaudeNotes.waypoints = {
+        RidersOfBrohan.Plan.updated = 'test-plan'
+        RidersOfBrohan.Plan.waypoints = {
             { title = 'Kill gnolls', zone = 'Westfall', x = 50, y = 50, done = 124 },
             { title = 'Turn in gnolls', zone = 'Westfall', x = 60, y = 60, turnin = 124 },
         }
@@ -163,8 +163,8 @@ def main():
     # pickup steps wait until the quest is in the log (arriving isn't enough)
     lua.execute("""
         WOW.quests = {}
-        ClaudeGuide.ClaudeNotes.updated = 'test-pickup'
-        ClaudeGuide.ClaudeNotes.waypoints = {
+        RidersOfBrohan.Plan.updated = 'test-pickup'
+        RidersOfBrohan.Plan.waypoints = {
             { title = 'Take gnolls + wolves', zone = 'Westfall', x = 50, y = 50, pickup = { 124, 125 } },
             { title = 'Kill gnolls', zone = 'Westfall', x = 60, y = 60, done = 124 },
         }
@@ -180,7 +180,7 @@ def main():
     ns.Guide.Recompute(ns.Guide)
     check("pickup done once accepted (or already turned in)", ns.Guide.current.title == "Kill gnolls", ns.Guide.current.title)
     lua.execute("WOW.flagged = nil")
-    # /cg cleanup: preview keeps everything; "yes" drops only off-plan, unfinished quests
+    # /rob cleanup: preview keeps everything; "yes" drops only off-plan, unfinished quests
     lua.execute("""
         WOW.quests = {
             { title = 'Gnolls', questID = 124, level = 20, isHeader = false, done = false },
@@ -188,18 +188,18 @@ def main():
             { title = 'Tinkmaster', questID = 2923, level = 20, isHeader = false, done = true },
         }
     """)
-    lua.execute("SlashCmdList.CLAUDEGUIDE('cleanup')")
+    lua.execute("SlashCmdList.RIDERSOFBROHAN('cleanup')")
     check("cleanup preview abandons nothing", lua.eval("#WOW.quests") == 3)
-    lua.execute("SlashCmdList.CLAUDEGUIDE('cleanup yes') WOW.RunTimers() WOW.RunTimers() WOW.RunTimers()")
+    lua.execute("SlashCmdList.RIDERSOFBROHAN('cleanup yes') WOW.RunTimers() WOW.RunTimers() WOW.RunTimers()")
     left = sorted(lua.eval("WOW.quests[%d].questID" % i) for i in range(1, lua.eval("#WOW.quests") + 1))
     check("cleanup drops only off-plan unfinished quest", left == [124, 2923], left)
     lua.execute("WOW.quests = {}")
     ns.Guide.Recompute(ns.Guide)
     check("turned in -> plan finished", ns.Guide.current.kind != "claude", ns.Guide.current.title)
-    lua.execute("ClaudeGuide.ClaudeNotes.waypoints = {} WOW.quests = { { title = 'The Defias Brotherhood', questID = 155, level = 18, isHeader = false, done = true } }")
+    lua.execute("RidersOfBrohan.Plan.waypoints = {} WOW.quests = { { title = 'The Defias Brotherhood', questID = 155, level = 18, isHeader = false, done = true } }")
 
     # manual waypoint via slash command overrides everything
-    lua.execute("SlashCmdList.CLAUDEGUIDE('way Westfall 56 47 Sentinel Hill')")
+    lua.execute("SlashCmdList.RIDERSOFBROHAN('way Westfall 56 47 Sentinel Hill')")
     cur = ns.Guide.current
     check("manual waypoint", cur.kind == "manual" and abs(cur.x - 0.56) < 1e-9 and cur.title == "Sentinel Hill", cur.title)
     # arrive at it -> cleared
@@ -211,10 +211,10 @@ def main():
     # TomTom shim drives the arrow
     lua.execute("TomTom:AddWaypoint(1429, 0.42, 0.66, { title = 'Goldshire', from = 'Questie' })")
     check("TomTom shim", ns.Guide.current.title == "Goldshire")
-    lua.execute("SlashCmdList.CLAUDEGUIDE('clear')")
+    lua.execute("SlashCmdList.RIDERSOFBROHAN('clear')")
 
     # gathering: no skill -> learn; with skill -> zone advice
-    lua.execute("SlashCmdList.CLAUDEGUIDE('herb')")
+    lua.execute("SlashCmdList.RIDERSOFBROHAN('herb')")
     check("herb mode without skill", ns.Guide.current.title == "Learn Herbalism", ns.Guide.current.title)
     lua.execute("WOW.skills = { { 'Herbalism', 90, 150 } }")
     ns.Guide.Recompute(ns.Guide)
@@ -224,12 +224,12 @@ def main():
     lua.execute("""
         WOW.spells = { [2366] = 'Herb Gathering' }
         WOW.px, WOW.py = 0.30, 0.30
-        ClaudeGuide:Fire('UNIT_SPELLCAST_SENT', 'player', 'Briarthorn', 'guid1', 2366)
-        ClaudeGuide:Fire('UNIT_SPELLCAST_SUCCEEDED', 'player', 'guid1', 2366)
+        RidersOfBrohan:Fire('UNIT_SPELLCAST_SENT', 'player', 'Briarthorn', 'guid1', 2366)
+        RidersOfBrohan:Fire('UNIT_SPELLCAST_SUCCEEDED', 'player', 'guid1', 2366)
         WOW.px, WOW.py = 0.50, 0.50
         WOW.time = WOW.time + 700
     """)
-    check("node recorded", lua.eval("#ClaudeGuideDB.nodes.herb[1436]") == 1)
+    check("node recorded", lua.eval("#RidersOfBrohanDB.nodes.herb[1436]") == 1)
     ns.Guide.Recompute(ns.Guide)
     check("leads to recorded node", ns.Guide.current.title.startswith("Briarthorn"), ns.Guide.current.title)
 
@@ -256,23 +256,23 @@ def main():
     lua.execute("WOW.quests = { { title = 'Gnolls', questID = 124, level = 20, isHeader = false } }")
     lines = [l.text for l in ns.Tracker.Lines().values()]
     check("tracker without data", any("Gnolls" in t for t in lines), lines)
-    lua.execute("SlashCmdList.CLAUDEGUIDE('tracker on')")
+    lua.execute("SlashCmdList.RIDERSOFBROHAN('tracker on')")
     check("tracker on command", ns.db.trackerOn is True)
-    lua.execute("SlashCmdList.CLAUDEGUIDE('tracker off')")
+    lua.execute("SlashCmdList.RIDERSOFBROHAN('tracker off')")
     tl = [l.text for l in ns.QuestTooltips.LinesFor("Defias Thug").values()]
     check("mob tooltip shows quest progress", tl == ["Quest: Gnolls 3/8"], tl)
     check("unrelated mob has no line", len(list(ns.QuestTooltips.LinesFor("Murloc").values())) == 0)
     lua.execute("WOW.quests = {}")
 
-    # quest data + map pins: idle without ClaudeGuideDB, live with it
+    # quest data + map pins: idle without RidersOfBrohan_Data, live with it
     check("pins idle without data", ns.QuestData.Ready() is False and len(list(ns.Pins.Collect(1431).values())) == 0)
-    dbdir = os.path.join(ROOT, "ClaudeGuideDB")
+    dbdir = os.path.join(ROOT, "RidersOfBrohan_Data")
     if os.path.exists(os.path.join(dbdir, "Quests.lua")):
         dbns = lua.table()
-        for line in open(os.path.join(dbdir, "ClaudeGuideDB.toc"), encoding="utf-8"):
+        for line in open(os.path.join(dbdir, "RidersOfBrohan_Data.toc"), encoding="utf-8"):
             line = line.strip()
             if line and not line.startswith("#"):
-                lua.execute("return function(...) " + open(os.path.join(dbdir, line), encoding="utf-8").read() + "\nend")("ClaudeGuideDB", dbns)
+                lua.execute("return function(...) " + open(os.path.join(dbdir, line), encoding="utf-8").read() + "\nend")("RidersOfBrohan_Data", dbns)
         lua.execute("C_QuestLog.GetAllCompletedQuestIDs = function() return {} end WOW.level = 24 WOW.quests = {}")
         ns.QuestData.Load()
         ns.QuestData.Invalidate()
@@ -309,7 +309,7 @@ def main():
         check("tracker shows turn-in NPC", any("turn in to Commander Althea Ebonlocke" in t for t in lines), lines)
         # arrow locations come from our data now, not Questie
         L = ns.QuestLoc
-        check("quest locations from ClaudeGuideDB", L.Source() == "ClaudeGuideDB")
+        check("quest locations from RidersOfBrohan_Data", L.Source() == "RidersOfBrohan_Data")
         fin = L.FinisherForQuest(56)
         check("turn-in location for Night Watch", fin is not None and fin.mapID == 1431 and fin.npc == "Commander Althea Ebonlocke")
         lua.execute("WOW.quests[1].done = false")
@@ -318,21 +318,21 @@ def main():
         av = list(L.AvailableQuests(24, 20).values())
         check("available quests with targets", len(av) > 0 and all(a.target and a.target.mapID for a in av))
         check("no gray quests offered", all(a.level == 0 or a.level >= 19 for a in av))
-        # /cg recipes
+        # /rob recipes
         lua.execute("WOW.keepPrinted = WOW.printed WOW.printed = {} WOW.realSkill = ns_State_Skill")
         realSkill = ns.State.Skill
         ns.State.Skill = lua.eval("function(n) if n == 'Alchemy' then return 60, 75 end end")
         ns.QuestData.Recipes("alch")
         out = lua.eval("table.concat(WOW.printed, '\\n')")
-        check("/cg recipes alchemy lists recipes with reagents", "Alchemy 60/75" in out and "x " in out and "Empty Vial" in out, out[:300])
+        check("/rob recipes alchemy lists recipes with reagents", "Alchemy 60/75" in out and "x " in out and "Empty Vial" in out, out[:300])
         lua.execute("WOW.printed = {}")
         ns.QuestData.Recipes("")
-        check("/cg recipes with no arg uses your professions", "Alchemy 60/75" in lua.eval("table.concat(WOW.printed, ' ')"))
+        check("/rob recipes with no arg uses your professions", "Alchemy 60/75" in lua.eval("table.concat(WOW.printed, ' ')"))
         ns.State.Skill = realSkill
-        # /cg find
+        # /rob find
         lua.execute("WOW.printed = {}")
         hits = ns.QuestData.Find("innkeeper")
-        check("/cg find innkeeper", hits is not None and "1." in lua.eval("table.concat(WOW.printed, ' ')"))
+        check("/rob find innkeeper", hits is not None and "1." in lua.eval("table.concat(WOW.printed, ' ')"))
         lua.execute("WOW.printed = WOW.keepPrinted")
         # object pins: a quest whose item comes from chests/books
         dbq = dbns.quests
@@ -374,8 +374,8 @@ def main():
         check("judge: turn-in far -> skip", v == "skip" and "far" in why, why)
         # pop-up: stand on a quest giver in Elwynn at level 5, no plan
         lua.execute("WOW.level = 5 WOW.quests = {} WOW.keepNotes = ns_notes")
-        keepNotes = ns.ClaudeNotes
-        ns.ClaudeNotes = None
+        keepNotes = ns.Plan
+        ns.Plan = None
         ns.QuestData.Invalidate()
         giver = None
         for qid in ns.QuestData.Available().values():
@@ -393,12 +393,12 @@ def main():
         check("answered quest not offered again", O.Find()[0] != fid)
         lua.execute("WOW.printed = {}")
         F.Command("all")
-        check("/cg map all", F.Mode() == "all" and "all" in lua.eval("table.concat(WOW.printed, ' ')"))
+        check("/rob map all", F.Mode() == "all" and "all" in lua.eval("table.concat(WOW.printed, ' ')"))
         F.Command("ai")
-        check("/cg map ai -> default (nearby without a plan)", F.Mode() == "nearby")
-        ns.ClaudeNotes = keepNotes
+        check("/rob map ai -> default (nearby without a plan)", F.Mode() == "nearby")
+        ns.Plan = keepNotes
         lua.execute("WOW.level = 24")
-        lua.execute("WOW.quests = {} CGDB = nil")
+        lua.execute("WOW.quests = {} ROBDB = nil")
         ns.QuestData.db = None
 
     # self-test runs end to end in the stub (no Questie loaded -> those checks fail, that's fine)
@@ -417,33 +417,33 @@ def main():
     """)
     ns.Ranks.Run(True)
     check("ranks wait for combat to end", lua.eval("WOW.actions[1]") == 585)
-    lua.execute("WOW.combat = false ClaudeGuide:Fire('PLAYER_REGEN_ENABLED') WOW.RunTimers()")
+    lua.execute("WOW.combat = false RidersOfBrohan:Fire('PLAYER_REGEN_ENABLED') WOW.RunTimers()")
     check("ranks upgraded after combat", lua.eval("WOW.actions[1]") == 598 and lua.eval("WOW.actions[13]") == 598,
           (lua.eval("WOW.actions[1]"), lua.eval("WOW.actions[13]")))
     check("ranks leave max-rank spells alone", lua.eval("WOW.actions[2]") == 2050)
     check("ranks leave cursor empty", lua.eval("WOW.cursor") is None)
 
     # quest accept is the player's by default: the dialog stays open to read
-    lua.execute("WOW.questDialog = { id = 98386, title = \"Alther's Mill\", xp = 1650 } ClaudeGuide:Fire('QUEST_DETAIL')")
+    lua.execute("WOW.questDialog = { id = 98386, title = \"Alther's Mill\", xp = 1650 } RidersOfBrohan:Fire('QUEST_DETAIL')")
     check("no auto-accept by default", lua.eval("WOW.questDialog.accepted") is None)
-    lua.execute("SlashCmdList.CLAUDEGUIDE('autoaccept on')")
-    lua.execute("WOW.questDialog = { id = 98386, title = \"Alther's Mill\", xp = 1650 } ClaudeGuide:Fire('QUEST_DETAIL')")
+    lua.execute("SlashCmdList.RIDERSOFBROHAN('autoaccept on')")
+    lua.execute("WOW.questDialog = { id = 98386, title = \"Alther's Mill\", xp = 1650 } RidersOfBrohan:Fire('QUEST_DETAIL')")
     check("auto-accept when turned on", lua.eval("WOW.questDialog.accepted") is True)
-    lua.execute("ClaudeGuide.SkipQuests = ClaudeGuide.SkipQuests or {} ClaudeGuide.SkipQuests[999] = true")
-    lua.execute("WOW.questDialog = { id = 999, title = 'Slow quest' } ClaudeGuide:Fire('QUEST_DETAIL')")
+    lua.execute("RidersOfBrohan.SkipQuests = RidersOfBrohan.SkipQuests or {} RidersOfBrohan.SkipQuests[999] = true")
+    lua.execute("WOW.questDialog = { id = 999, title = 'Slow quest' } RidersOfBrohan:Fire('QUEST_DETAIL')")
     check("skip-list quest not accepted", lua.eval("WOW.questDialog.accepted") is None)
-    lua.execute("SlashCmdList.CLAUDEGUIDE('autoaccept off')")
+    lua.execute("SlashCmdList.RIDERSOFBROHAN('autoaccept off')")
 
     # auto sell: greys and plan 'vendor' items go; whites and AH items stay
     lua.execute("""
         WOW.items = { [1] = { name = 'Broken Fang', quality = 0, sellPrice = 12 },
                       [2] = { name = 'Linen Cloth', quality = 1, sellPrice = 13 },
                       [3] = { name = 'Minor Defense', quality = 1, sellPrice = 5 } }
-        ClaudeGuide.SellPlan = ClaudeGuide.SellPlan or {}
-        ClaudeGuide.SellPlan[3] = { vendor = true }
+        RidersOfBrohan.SellPlan = RidersOfBrohan.SellPlan or {}
+        RidersOfBrohan.SellPlan[3] = { vendor = true }
         WOW.bag = { ['0:1'] = { id = 1, count = 3 }, ['0:2'] = { id = 2 }, ['1:4'] = { id = 3 } }
         WOW.sold = {}
-        ClaudeGuide:Fire('MERCHANT_SHOW')
+        RidersOfBrohan:Fire('MERCHANT_SHOW')
         for _ = 1, 5 do WOW.RunTimers() end
     """)
     sold = sorted(lua.eval("WOW.sold[%d]" % i) for i in range(1, lua.eval("#WOW.sold") + 1))
@@ -455,47 +455,47 @@ def main():
     check("quests ranked by XP", top[1].id == 2 and top[1].xp == 1650)
 
     # questing mode: off clears the goal and hides the arrow; plan status tracks the plan
-    lua.execute("SlashCmdList.CLAUDEGUIDE('questing off')")
+    lua.execute("SlashCmdList.RIDERSOFBROHAN('questing off')")
     check("questing off clears goal", ns.Guide.current is None and not ns.Arrow.GetTarget())
-    lua.execute("ClaudeGuide.char.questing = true ClaudeGuide.Guide:Recompute()")
+    lua.execute("RidersOfBrohan.char.questing = true RidersOfBrohan.Guide:Recompute()")
     check("questing back on picks a goal", ns.Guide.current is not None)
     lua.execute("""
-        ClaudeGuide.ClaudeNotes.updated = 'status-test'
-        ClaudeGuide.ClaudeNotes.waypoints = { { title = 'Kill', zone = 'Westfall', x = 50, y = 50, done = 4242 } }
+        RidersOfBrohan.Plan.updated = 'status-test'
+        RidersOfBrohan.Plan.waypoints = { { title = 'Kill', zone = 'Westfall', x = 50, y = 50, done = 4242 } }
         WOW.quests = { { title = 'Q', questID = 4242, isHeader = false, done = false } }
     """)
-    check("plan status active", lua.eval("ClaudeGuide.Guide:PlanStatus().status") == "active")
+    check("plan status active", lua.eval("RidersOfBrohan.Guide:PlanStatus().status") == "active")
     lua.execute("WOW.quests = {}")
-    check("plan status finished", lua.eval("ClaudeGuide.Guide:PlanStatus().status") == "finished")
-    lua.execute("ClaudeGuide.Guide:Recompute()")
+    check("plan status finished", lua.eval("RidersOfBrohan.Guide:PlanStatus().status") == "finished")
+    lua.execute("RidersOfBrohan.Guide:Recompute()")
     out2 = lua.eval("table.concat(WOW.printed, ' ')")
     check("finished plan tells player to re-plan", "plan my session" in out2)
-    lua.execute("ClaudeGuide.ClaudeNotes.waypoints = {}")
-    check("arrow default above head", lua.eval("ClaudeGuideDB.arrow.y") == 280, lua.eval("ClaudeGuideDB.arrow.y"))
+    lua.execute("RidersOfBrohan.Plan.waypoints = {}")
+    check("arrow default above head", lua.eval("RidersOfBrohanDB.arrow.y") == 280, lua.eval("RidersOfBrohanDB.arrow.y"))
 
-    # /cg plan: records the request and reloads; companion status is reported after login
-    lua.execute("WOW.savedPrinted = WOW.printed WOW.reloaded = false SlashCmdList.CLAUDEGUIDE('plan')")
-    check("/cg plan records request", lua.eval("ClaudeGuide.char.planRequest") is not None)
-    lua.execute("ClaudeGuide.Companion = { state = 'ready', request = ClaudeGuide.char.planRequest, message = 'Go to Darkshire' } WOW.printed = {}")
-    lua.execute("ClaudeGuide:Fire('CG_READY') WOW.RunTimers()")
+    # /rob plan: records the request and reloads; companion status is reported after login
+    lua.execute("WOW.savedPrinted = WOW.printed WOW.reloaded = false SlashCmdList.RIDERSOFBROHAN('plan')")
+    check("/rob plan records request", lua.eval("RidersOfBrohan.char.planRequest") is not None)
+    lua.execute("RidersOfBrohan.Companion = { state = 'ready', request = RidersOfBrohan.char.planRequest, message = 'Go to Darkshire' } WOW.printed = {}")
+    lua.execute("RidersOfBrohan:Fire('CG_READY') WOW.RunTimers()")
     out3 = lua.eval("table.concat(WOW.printed, ' ')")
     check("companion ready is announced", "New plan loaded" in out3, out3[:200])
-    lua.execute("ClaudeGuide.char.planRequest = time() ClaudeGuide.char.planRequestSeen = nil ClaudeGuide.Companion = { state = 'none' } WOW.printed = {}")
-    lua.execute("ClaudeGuide:Fire('CG_READY') WOW.RunTimers()")
+    lua.execute("RidersOfBrohan.char.planRequest = time() RidersOfBrohan.char.planRequestSeen = nil RidersOfBrohan.Companion = { state = 'none' } WOW.printed = {}")
+    lua.execute("RidersOfBrohan:Fire('CG_READY') WOW.RunTimers()")
     out4 = lua.eval("table.concat(WOW.printed, ' ')")
     check("missing companion is reported", "isn't running" in out4, out4[:200])
-    lua.execute("ClaudeGuide.char.planRequest = nil WOW.printed = WOW.savedPrinted")
+    lua.execute("RidersOfBrohan.char.planRequest = nil WOW.printed = WOW.savedPrinted")
 
-    # /cg ask: question rides with the sync; the answer is printed after reload
-    lua.execute("WOW.savedPrinted = WOW.printed WOW.reloaded = false SlashCmdList.CLAUDEGUIDE('ask what do I do with Wool Cloth?')")
-    check("/cg ask stores question + reloads", lua.eval("ClaudeGuide.char.aiAsk.text") == "what do I do with Wool Cloth?" and lua.eval("WOW.reloaded") is True)
-    lua.execute("ClaudeGuide.Companion = { state = 'ready', kind = 'answer', request = ClaudeGuide.char.aiAsk.at, message = 'Keep 20 for First Aid, sell the rest.' } WOW.printed = {}")
-    lua.execute("ClaudeGuide:Fire('CG_READY') WOW.RunTimers()")
+    # /rob ask: question rides with the sync; the answer is printed after reload
+    lua.execute("WOW.savedPrinted = WOW.printed WOW.reloaded = false SlashCmdList.RIDERSOFBROHAN('ask what do I do with Wool Cloth?')")
+    check("/rob ask stores question + reloads", lua.eval("RidersOfBrohan.char.aiAsk.text") == "what do I do with Wool Cloth?" and lua.eval("WOW.reloaded") is True)
+    lua.execute("RidersOfBrohan.Companion = { state = 'ready', kind = 'answer', request = RidersOfBrohan.char.aiAsk.at, message = 'Keep 20 for First Aid, sell the rest.' } WOW.printed = {}")
+    lua.execute("RidersOfBrohan:Fire('CG_READY') WOW.RunTimers()")
     out5 = lua.eval("table.concat(WOW.printed, ' ')")
-    check("AI answer printed once", "Keep 20 for First Aid" in out5 and lua.eval("ClaudeGuide.char.aiAskSeen") is True, out5[:200])
-    lua.execute("WOW.printed = {} ClaudeGuide:Fire('CG_READY') WOW.RunTimers()")
+    check("AI answer printed once", "Keep 20 for First Aid" in out5 and lua.eval("RidersOfBrohan.char.aiAskSeen") is True, out5[:200])
+    lua.execute("WOW.printed = {} RidersOfBrohan:Fire('CG_READY') WOW.RunTimers()")
     check("answer not repeated", "Keep 20" not in lua.eval("table.concat(WOW.printed, ' ')"))
-    lua.execute("ClaudeGuide.char.aiAsk = nil ClaudeGuide.Companion = nil WOW.printed = WOW.savedPrinted")
+    lua.execute("RidersOfBrohan.char.aiAsk = nil RidersOfBrohan.Companion = nil WOW.printed = WOW.savedPrinted")
 
     # bars: snapshot shows keybinds; plan fills EMPTY slots only; macros created
     lua.execute("""
@@ -503,30 +503,30 @@ def main():
         WOW.actions = { [1] = 585 }
         WOW.bindings = { ACTIONBUTTON1 = '1', MULTIACTIONBAR1BUTTON2 = 'SHIFT-2' }
         WOW.macros = {}
-        ClaudeGuide.ClaudeNotes.macros = { { name = 'SP Dots', body = '#showtooltip\\n/cast Shadow Word: Pain' } }
-        ClaudeGuide.ClaudeNotes.bars = {
+        RidersOfBrohan.Plan.macros = { { name = 'SP Dots', body = '#showtooltip\\n/cast Shadow Word: Pain' } }
+        RidersOfBrohan.Plan.bars = {
             { slot = 1, spell = 'Perception' },          -- occupied: must be kept
             { slot = 62, spell = 'Perception' },
             { slot = 63, spell = 'Mind Vision' },
             { slot = 64, macro = 'SP Dots' },
         }
     """)
-    snap = lua.eval("ClaudeGuide.Bars.Snapshot()")
+    snap = lua.eval("RidersOfBrohan.Bars.Snapshot()")
     s1 = [s for s in snap.slots.values() if s.slot == 1][0]
     check("bars snapshot has keybind", s1["keys"] == "1" and s1.name.startswith("Smite"), (s1["keys"], s1.name))
-    lua.execute("ClaudeGuide.Bars.Apply(false)")
+    lua.execute("RidersOfBrohan.Bars.Apply(false)")
     check("bars preview changes nothing", lua.eval("WOW.actions[62]") is None)
-    lua.execute("ClaudeGuide.Bars.Apply(true)")
+    lua.execute("RidersOfBrohan.Bars.Apply(true)")
     check("bars keep occupied slot", lua.eval("WOW.actions[1]") == 585)
     check("bars place unranked + ranked spells", lua.eval("WOW.actions[62]") == 2651 and lua.eval("WOW.actions[63]") == 2096)
     check("bars create + place macro", lua.eval("WOW.macros[1] and WOW.macros[1].name") == "SP Dots" and lua.eval("WOW.actions[64]") == "macro:1")
-    lua.execute("ClaudeGuide.ClaudeNotes.macros = nil ClaudeGuide.ClaudeNotes.bars = nil WOW.actions = {} WOW.book = {}")
+    lua.execute("RidersOfBrohan.Plan.macros = nil RidersOfBrohan.Plan.bars = nil WOW.actions = {} WOW.book = {}")
 
     # error capture: a failing handler is recorded, not thrown
-    lua.execute("ClaudeGuide:On('CG_TEST', function() error('boom') end) ClaudeGuide:Fire('CG_TEST')")
+    lua.execute("RidersOfBrohan:On('CG_TEST', function() error('boom') end) RidersOfBrohan:Fire('CG_TEST')")
     errs_saved = [e for e in ns.char.errors.values() if "boom" in e.msg]
     check("errors captured for Claude", len(errs_saved) == 1)
-    lua.execute("for k, v in pairs(ClaudeGuide.char.errors) do if v.msg:find('boom') then ClaudeGuide.char.errors[k] = nil end end")
+    lua.execute("for k, v in pairs(RidersOfBrohan.char.errors) do if v.msg:find('boom') then RidersOfBrohan.char.errors[k] = nil end end")
 
     out = "\n".join(lua.eval("table.concat(WOW.printed, '\\n')").split("\n"))
     check("printed coaching", "Herb" in out or "herb" in out)

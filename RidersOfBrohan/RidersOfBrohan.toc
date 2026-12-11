@@ -1,0 +1,43 @@
+## Interface: 16001
+## Title: |cffc8a050Riders of Brohan|r
+## Notes: Leveling & gathering guide for WoW: Forever. Arrow, chat coaching, route, AH advice. Never controls your character.
+## Author: RidersOfBrohan
+## Version: 0.1.0
+## IconTexture: Interface\AddOns\RidersOfBrohan\Media\arrow
+## OptionalDeps: Questie, QuestieDB, Auctionator
+## SavedVariables: RidersOfBrohanDB
+## SavedVariablesPerCharacter: RidersOfBrohanCharDB
+## Category: Quests
+## AddonCompartmentFunc: RidersOfBrohan_OnAddonCompartmentClick
+
+# Core first: namespace, events, settings, chat output
+Core.lua
+
+# Static data (sourced from WoW Forever leveling guides - see docs/DATA_SOURCES.md)
+Data\Zones.lua
+Data\Routes.lua
+Data\Dungeons.lua
+Data\Gathering.lua
+# Written by Claude Code between sessions; re-read on /reload
+Data\Plan.lua
+Data\Companion.lua
+
+Modules\Map.lua
+Modules\State.lua
+Modules\QuestData.lua
+Modules\Focus.lua
+Modules\Pins.lua
+Modules\Opportunity.lua
+Modules\QuestLocations.lua
+Modules\Tracker.lua
+Modules\QuestTooltips.lua
+Modules\QuestieBridge.lua
+Modules\Arrow.lua
+Modules\Gathering.lua
+Modules\Auction.lua
+Modules\Ranks.lua
+Modules\Bars.lua
+Modules\Automation.lua
+Modules\Guide.lua
+Modules\SelfTest.lua
+Modules\Commands.lua

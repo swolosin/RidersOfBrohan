@@ -1,9 +1,9 @@
-"""Load ClaudeGuideUI in a stub WoW environment (lupa) and check core behaviour."""
+"""Load RidersOfBrohan_UI in a stub WoW environment (lupa) and check core behaviour."""
 import os, sys
 from lupa import lua51
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-ADDON = os.path.join(ROOT, "ClaudeGuideUI")
+ADDON = os.path.join(ROOT, "RidersOfBrohan_UI")
 fails = []
 
 
@@ -15,7 +15,7 @@ def check(name, cond, detail=""):
 
 def toc():
     out = []
-    for line in open(os.path.join(ADDON, "ClaudeGuideUI.toc"), encoding="utf-8"):
+    for line in open(os.path.join(ADDON, "RidersOfBrohan_UI.toc"), encoding="utf-8"):
         line = line.strip()
         if line and not line.startswith("#"):
             out.append(line.replace("\\", os.sep))
@@ -134,18 +134,18 @@ def boot(plan=None, cls="PRIEST", pre=""):
         if rel.endswith("UIPlan.lua") and plan:
             code = "local _, ns = ...\nns.UIPlan = " + plan
         fn = lua.execute("return function(...) " + code + "\nend")
-        fn("ClaudeGuideUI", ns)
-    lua.globals().CGUI_NS = ns
+        fn("RidersOfBrohan_UI", ns)
+    lua.globals().ROBUI_NS = ns
     return lua, ns
 
 
 def fire(lua, ev, *args):
-    lua.globals().CGUI_NS.Fire(lua.globals().CGUI_NS, ev, *args)
+    lua.globals().ROBUI_NS.Fire(lua.globals().ROBUI_NS, ev, *args)
 
 
 # ---- boot
 lua, ns = boot()
-fire(lua, "ADDON_LOADED", "ClaudeGuideUI")
+fire(lua, "ADDON_LOADED", "RidersOfBrohan_UI")
 fire(lua, "PLAYER_LOGIN")
 check("loads and starts", ns.ready)
 errs = [e for e in ns.errors.values() if "AuraContainer" not in e.err]
@@ -184,8 +184,8 @@ check("parse rejects junk", M.Parse("middle-ish") is None)
 
 # secure queue defers in combat
 lua.execute("WOW.combat = true")
-lua.execute("CGUI_NS.SecureQueue.Run(function() WOW.ran = (WOW.ran or 0) + 1 end, 'k')")
-lua.execute("CGUI_NS.SecureQueue.Run(function() WOW.ran = (WOW.ran or 0) + 1 end, 'k')")
+lua.execute("ROBUI_NS.SecureQueue.Run(function() WOW.ran = (WOW.ran or 0) + 1 end, 'k')")
+lua.execute("ROBUI_NS.SecureQueue.Run(function() WOW.ran = (WOW.ran or 0) + 1 end, 'k')")
 check("deferred in combat", lua.eval("WOW.ran") is None)
 lua.execute("WOW.combat = false")
 fire(lua, "PLAYER_REGEN_ENABLED")
@@ -193,9 +193,9 @@ check("runs once after combat (deduped by key)", lua.eval("WOW.ran") == 1)
 
 # safe helpers (no secret API in the stub -> plain behaviour)
 lua.execute("function UnitHealth() return 50 end function UnitHealthMax() return 200 end")
-check("health percent fallback", lua.eval("CGUI_NS.Safe.HealthPercent('player')") == 25)
-check("short numbers", lua.eval("CGUI_NS.Safe.Short(123456)") == "123K")
-check("hide zero", lua.eval("CGUI_NS.Safe.HideZero(0)") == "")
+check("health percent fallback", lua.eval("ROBUI_NS.Safe.HealthPercent('player')") == 25)
+check("short numbers", lua.eval("ROBUI_NS.Safe.Short(123456)") == "123K")
+check("hide zero", lua.eval("ROBUI_NS.Safe.HideZero(0)") == "")
 
 # ---- unit frames
 lua.execute('WOW.units = { player = { hp = 300, max = 1200 }, target = { hp = 50, max = 100 } }')
@@ -235,8 +235,8 @@ check("healer preset: party across (bottom-centre)", party._attr["point"] == "LE
 check("raid 8 groups x 5", raid._attr["maxColumns"] == 8 and raid._attr["unitsPerColumn"] == 5)
 check("button init snippet sets size from header", "cg-width" in party._attr["initialConfigFunction"])
 # simulate the header creating a button
-btn = lua.eval('CreateFrame("Button", "CGUI_partyUnitButton1")')
-party.InitButton(party, "CGUI_partyUnitButton1")
+btn = lua.eval('CreateFrame("Button", "ROBUI_partyUnitButton1")')
+party.InitButton(party, "ROBUI_partyUnitButton1")
 check("button styled", btn.Health is not None and btn.healthTextKey == "unitframes.raid.healthText")
 ns.Settings.Set("unitframes.raid.sort", "ROLE")
 ns.Settings.RefreshDirty()
@@ -251,10 +251,10 @@ check("action bars off by default", ns.ActionBars.enabled is False and len(list(
 check("priest paging: shadowform -> page 7", "[form:1] 7;" in ns.ActionBars.PageDriver("PRIEST") and ns.ActionBars.PageDriver("PRIEST").endswith(" 1"))
 check("warrior stances page 7/8/9", "[bonusbar:3] 9;" in ns.ActionBars.PageDriver("WARRIOR"))
 check("short keys", ns.ActionBars.ShortKey("SHIFT-BUTTON4") == "SM4" and ns.ActionBars.ShortKey("CTRL-1") == "C1")
-lua.globals().SlashCmdList.CGUI("set actionbars.enabled true")
-check("/cgui set works", ns.Settings.Get("actionbars.enabled") is True)
-lua.globals().SlashCmdList.CGUI("set actionbars.rows 9")
-check("/cgui set clamps", ns.Settings.Get("actionbars.rows") == 3)
+lua.globals().SlashCmdList.ROBUI("set actionbars.enabled true")
+check("/robui set works", ns.Settings.Get("actionbars.enabled") is True)
+lua.globals().SlashCmdList.ROBUI("set actionbars.rows 9")
+check("/robui set clamps", ns.Settings.Get("actionbars.rows") == 3)
 
 # ---- nameplates
 NPm = ns.Nameplates
@@ -264,10 +264,10 @@ check("dps: red when it's on you", list(NPm.ThreatColor(3, False).values()) == [
 check("tank: green when you hold it", list(NPm.ThreatColor(3, True).values()) == [0.25, 0.8, 0.35])
 check("tank: red when loose", list(NPm.ThreatColor(0, True).values()) == [0.9, 0.2, 0.2])
 ns.Settings.Set("nameplates.threatColors", False)
-lua.execute("function CGUI_QuestLog() return { { objectives = { { text = 'Skeletal Warrior slain: 3/8', done = false, have = 3, need = 8 } } } } end")
+lua.execute("function ROBUI_QuestLog() return { { objectives = { { text = 'Skeletal Warrior slain: 3/8', done = false, have = 3, need = 8 } } } } end")
 check("quest mark with progress", NPm.QuestMark("Skeletal Warrior") == "3/8")
 check("no mark for other mobs", NPm.QuestMark("Murloc") is None)
-lua.execute("CGUI_QuestLog = nil")
+lua.execute("ROBUI_QuestLog = nil")
 
 # ---- info bar
 IBm = ns.InfoBar
@@ -284,7 +284,7 @@ CHm = ns.Chat
 check("short trade channel", CHm.ShortChannel("|Hchannel:channel:2|h[2. Trade - City]|h Bob: wts") == "|Hchannel:channel:2|h[T]|h Bob: wts")
 check("short general channel", CHm.ShortChannel("|Hchannel:channel:1|h[1. General - Elwynn Forest]|h hi") == "|Hchannel:channel:1|h[G]|h hi")
 check("unknown channel -> number", CHm.ShortChannel("|Hchannel:channel:5|h[5. MyGuildAlts]|h x") == "|Hchannel:channel:5|h[5]|h x")
-check("links clickable", CHm.Linkify("see https://everlookdb.com/quest/56 now") == "see |cff4fc3f7|Haddon:ClaudeGuideUI:url:https://everlookdb.com/quest/56|h[https://everlookdb.com/quest/56]|h|r now")
+check("links clickable", CHm.Linkify("see https://everlookdb.com/quest/56 now") == "see |cff4fc3f7|Haddon:RidersOfBrohan_UI:url:https://everlookdb.com/quest/56|h[https://everlookdb.com/quest/56]|h|r now")
 check("plain text untouched", CHm.Linkify("no links here") == "no links here")
 check("bag grid: slot 13 starts row 2", tuple(ns.Bags.Cell(13, 12, 34, 3)) == (0, -37) and tuple(ns.Bags.Cell(2, 12, 34, 3)) == (37, 0))
 check("tooltip: class colour for players", list(ns.Tooltip.NameColor("player").values()) == [1, 1, 1])
@@ -300,13 +300,13 @@ adv = [d.path for d in ns.Config.Rows("UnitFrames", True).values()]
 check("basic page is short, advanced shows all", 0 < len(basic) < len(adv) and "unitframes.rangeAlpha" in adv and "unitframes.rangeAlpha" not in basic)
 check("ui scale shown on the Look page", "general.scale" in [d.path for d in ns.Config.Rows("Style", False).values()])
 lua.execute("UISpecialFrames = {} tinsert = table.insert unpack = unpack or table.unpack function InCombatLockdown() return false end")
-lua.globals().SlashCmdList.CGUI("")
-check("/cgui opens the window", lua.eval("CGUI_Config ~= nil"))
+lua.globals().SlashCmdList.ROBUI("")
+check("/robui opens the window", lua.eval("ROBUI_Config ~= nil"))
 
 # ---- AI plan preview + apply
 plan = '{ id = "t1", why = "you heal in dungeons", preset = "TANK", changes = { ["general.fontSize"] = 14, ["bogus.path"] = 1 }, movers = { raid = "LEFT,30,0" } }'
-lua, ns = boot(plan, "WARRIOR", pre="WOW.auraWidget = true CGUI_DB = { version = 1, account = {}, chars = { Tester = 'Tester' }, profiles = { Tester = { preset = 'MELEE', movers = {}, deltas = { ['actionbars.enabled'] = true } } } }")
-fire(lua, "ADDON_LOADED", "ClaudeGuideUI")
+lua, ns = boot(plan, "WARRIOR", pre="WOW.auraWidget = true ROBUI_DB = { version = 1, account = {}, chars = { Tester = 'Tester' }, profiles = { Tester = { preset = 'MELEE', movers = {}, deltas = { ['actionbars.enabled'] = true } } } }")
+fire(lua, "ADDON_LOADED", "RidersOfBrohan_UI")
 fire(lua, "PLAYER_LOGIN")
 AB = ns.ActionBars
 check("bars built when enabled", AB.enabled is True and len(list(AB.buttons.values())) == 60, len(list(AB.buttons.values())))
@@ -315,7 +315,7 @@ check("main bar paged by stance (warrior)", "[bonusbar:1] 7" in AB.bars["bar1"].
 check("button is a secure action button on slot 1", b1._template == "SecureActionButtonTemplate" and b1._attr["type"] == "action" and b1._attr["action"] == 1)
 check("bottom left uses slots 61-72", AB.bars["bar2"].buttons[1]._attr["action"] == 61)
 check("child page snippet", "(message - 1) * 12" in b1._attr["_childupdate-page"])
-check("bindings redirected", lua.eval("WOW.overrides and WOW.overrides['1']") == "CGUI_bar1Button1", lua.eval("tostring(WOW.overrides and next(WOW.overrides)) .. ' ' .. tostring(CGUI_bar1Button1 and CGUI_bar1Button1.GetName)"))
+check("bindings redirected", lua.eval("WOW.overrides and WOW.overrides['1']") == "ROBUI_bar1Button1", lua.eval("tostring(WOW.overrides and next(WOW.overrides)) .. ' ' .. tostring(ROBUI_bar1Button1 and ROBUI_bar1Button1.GetName)"))
 check("auras built with the widget", ns.Auras.containers["buffs"] is not None and ns.Movers["items"]["buffs"] is not None)
 diff = list(ns.AIBridge.Diff().values())
 check("warrior defaults to melee", ns.Settings.profile.preset == "MELEE")
@@ -328,14 +328,14 @@ lua.execute("WOW.combat = true")
 ok = ns.AIBridge.Apply()
 check("apply refused in combat", ok[0] is False if isinstance(ok, tuple) else ok is False)
 lua.execute("WOW.combat = false")
-lua.globals().SlashCmdList.CGUI("setup yes")
+lua.globals().SlashCmdList.ROBUI("setup yes")
 check("applied preset", ns.Settings.profile.preset == "TANK")
 check("applied setting", ns.Settings.Get("general.fontSize") == 14)
 check("applied mover", ns.Settings.profile.movers.raid == "LEFT,30,0")
 check("no diff after apply", len(list(ns.AIBridge.Diff().values())) <= 1)  # only the skipped-unknown line remains
-lua.globals().SlashCmdList.CGUI("reset")
+lua.globals().SlashCmdList.ROBUI("reset")
 check("reset drops deltas", ns.Settings.Get("general.fontSize") == 12 and ns.Settings.profile.movers.raid is None)
-lua.globals().SlashCmdList.CGUI("layout healer")
+lua.globals().SlashCmdList.ROBUI("layout healer")
 check("layout command", ns.Settings.profile.preset == "HEALER")
 snap = ns.AIBridge.Snapshot()
 check("snapshot has screen + preset", snap.screen[1] == 2560 and snap.preset == "HEALER" and snap["class"] == "WARRIOR")
@@ -343,7 +343,7 @@ check("snapshot has screen + preset", snap.screen[1] == 2560 and snap.preset == 
 print()
 # standby next to ElvUI
 lua2, ns2 = boot(None, "PRIEST", "C_AddOns.IsAddOnLoaded = function(n) return n == 'ElvUI' end")
-fire(lua2, "ADDON_LOADED", "ClaudeGuideUI")
+fire(lua2, "ADDON_LOADED", "RidersOfBrohan_UI")
 fire(lua2, "PLAYER_LOGIN")
 check("standby when ElvUI loaded", ns2.standby == "ElvUI" and ns2.UnitFrames.enabled is False and ns2.Chat.enabled is False and ns.Chat.enabled is True)
 print("All UI tests passed." if not fails else f"{len(fails)} failed")

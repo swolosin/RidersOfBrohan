@@ -5,7 +5,7 @@ base-32 encoded (0-9A-V). Prices are copper.
 
 Usage:
   python tools/tsm_prices.py 2589 2592          # item ids
-  python tools/tsm_prices.py --bags             # price everything in the last /cg sync snapshot
+  python tools/tsm_prices.py --bags             # price everything in the last /rob sync snapshot
   python tools/tsm_prices.py --json ...         # machine-readable
 """
 import argparse

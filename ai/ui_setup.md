@@ -1,4 +1,4 @@
-# Playbook: setting up the player's UI (ClaudeGuide UI)
+# Playbook: setting up the player's UI (RidersOfBrohan UI)
 
 Tools: `ui_presets`, `ui_schema`, `get_ui`, `get_character`, `set_ui`.
 
@@ -15,7 +15,7 @@ Tools: `ui_presets`, `ui_schema`, `get_ui`, `get_character`, `set_ui`.
    ("bigger text", "move raid frames left"), accessibility. Never change things they didn't ask
    about just because you prefer them. Keep their keybind logic (e.g. side mouse buttons = heals).
 4. **Propose with `set_ui`**: one-line `why`, one short note per change. Then tell the player:
-   `/reload`, `/cgui setup` to preview, `/cgui setup yes` to apply, `/cgui reset` to undo.
+   `/reload`, `/robui setup` to preview, `/robui setup yes` to apply, `/robui reset` to undo.
 5. **Never** apply anything yourself, never touch other addons' settings, and don't propose
    changes in the middle of combat-heavy content (it applies only out of combat anyway).
 

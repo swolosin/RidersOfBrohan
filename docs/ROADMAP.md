@@ -16,7 +16,7 @@ Decisions so far (2026-12-11):
 
 ## 1. Player profile: what the addon knows about you
 
-Live in game, refreshed on events; written to SavedVariables on `/cg sync`. The AI reads all of it.
+Live in game, refreshed on events; written to SavedVariables on `/rob sync`. The AI reads all of it.
 
 | Area | Fields | Status |
 |---|---|---|
@@ -113,8 +113,8 @@ features are added.
 - One clean in-game settings panel (Blizzard Settings API + our own modern frame): every
   module on or off, a few clear options each. No walls of sliders.
 - **The AI sets it up**: first run (and any time later) the player's AI asks about their
-  goals, then writes a `ui`/`settings` section to the plan file. In game: `/cg setup` previews
-  the changes, one click applies them (out of combat), the same pattern as `/cg bars`.
+  goals, then writes a `ui`/`settings` section to the plan file. In game: `/rob setup` previews
+  the changes, one click applies them (out of combat), the same pattern as `/rob bars`.
 - Profiles per character / class / spec (e.g. Shadow vs Holy), switchable in one click.
 
 ## 6b. Replacing ElvUI (later, big)
@@ -134,7 +134,7 @@ it, and be far simpler to set up.
 
 ## 6. Removing Questie (checklist)
 
-Questie is referenced in: `ClaudeGuide.toc`, `Core.lua`, `Data/Zones.lua`,
+Questie is referenced in: `RidersOfBrohan.toc`, `Core.lua`, `Data/Zones.lua`,
 `Modules/Automation.lua`, `Modules/Commands.lua`, `Modules/Guide.lua`,
 `Modules/QuestieBridge.lua`, `Modules/SelfTest.lua`, `Modules/State.lua`,
 `mcp/wowguide_mcp/game.py` (quest XP DB), `mcp/wowguide_mcp/server.py`
@@ -151,7 +151,7 @@ Questie is referenced in: `ClaudeGuide.toc`, `Core.lua`, `Data/Zones.lua`,
 | # | Phase | Done when |
 |---|---|---|
 | 1 | Data: finish crawl; add trainers, vendors, services, gathering nodes, recipes; bake per-faction Lua | Data file loads in game; size and memory measured |
-| 2 | Profile: completed quests, gear, reputation, recipes, bank, hearth, played time | `/cg sync` shows all of section 1 |
+| 2 | Profile: completed quests, gear, reputation, recipes, bank, hearth, played time | `/rob sync` shows all of section 1 |
 | 2b | Event queue + "Ask AI" button + companion reacts to events; playbook v1 | Turn in a quest, click Ask AI, get reasoned advice |
 | 3 | Availability engine + arrow on our data | Arrow works with Questie disabled |
 | 4 | Map and minimap pins | All available quests pinned, clean style |

@@ -1,7 +1,7 @@
 # Playbook: reasoning on in-game events (the AI "deep brain")
 
 The addon is the instant brain: it reacts in game (arrow, pins, tracker, auto turn-in).
-You are the deep brain: you run when the player syncs (`/cg sync`, `/cg plan`, `/cg ask`, or the
+You are the deep brain: you run when the player syncs (`/rob sync`, `/rob plan`, `/rob ask`, or the
 companion noticing a finished/outleveled plan). Read `get_character` -> `log` (recent events) and
 `profile`, then reason about what changed since the last plan.
 

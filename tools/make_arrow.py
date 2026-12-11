@@ -1,4 +1,4 @@
-"""Generate ClaudeGuide/Media/arrow.tga - a 128x128 32-bit arrow pointing UP.
+"""Generate RidersOfBrohan/Media/arrow.tga - a 128x128 32-bit arrow pointing UP.
 
 White fill (tinted in-game with SetVertexColor) and a dark outline, anti-aliased by
 4x4 supersampling. Pure standard library.
@@ -40,7 +40,7 @@ def coverage(px, py, shrink):
 
 
 def main():
-    out = os.path.join(os.path.dirname(__file__), "..", "ClaudeGuide", "Media", "arrow.tga")
+    out = os.path.join(os.path.dirname(__file__), "..", "RidersOfBrohan", "Media", "arrow.tga")
     os.makedirs(os.path.dirname(out), exist_ok=True)
     pixels = bytearray()
     for py in range(SIZE):

@@ -20,8 +20,8 @@ the addons already installed on this machine (Questie, Auctionator, ElvUI, Leatr
 * Loaded right before `ADDON_LOADED` fires with your addon name — initialise defaults there.
 * Written to disk **only** on `/reload`, logout, disconnect, quit. `PLAYER_LOGOUT` is the last
   chance to change them. Paths:
-  `WTF\Account\<ACCOUNT>\SavedVariables\ClaudeGuide.lua` and
-  `WTF\Account\<ACCOUNT>\<Realm>\<Character>\SavedVariables\ClaudeGuide.lua`.
+  `WTF\Account\<ACCOUNT>\SavedVariables\RidersOfBrohan.lua` and
+  `WTF\Account\<ACCOUNT>\<Realm>\<Character>\SavedVariables\RidersOfBrohan.lua`.
 
 ## Position & direction
 * `C_Map.GetBestMapForUnit("player")` → uiMapID. `C_Map.GetPlayerMapPosition(mapID,"player")`
@@ -62,4 +62,4 @@ we provide a stand-in when the real TomTom isn't installed.
 * `lupa` (pip) — real Lua 5.1 inside Python; used by `tests/run_tests.py` and `tools/read_state.py`.
 * Recommended extras: VS Code + "WoW API" extension (Ketho) for autocomplete;
   BugGrabber + BugSack in game to catch Lua errors; `/console scriptErrors 1` to see errors.
-* `/dump ClaudeGuide.Guide.current`, `/cg debug`, `/fstack`, `/etrace` for in-game debugging.
+* `/dump RidersOfBrohan.Guide.current`, `/rob debug`, `/fstack`, `/etrace` for in-game debugging.

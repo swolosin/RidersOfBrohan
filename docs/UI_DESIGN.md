@@ -85,12 +85,12 @@ ChallengeMode, PvPMatch, Map, Chat variants). Query with
 
 ## 3. Architecture
 
-Separate addon folder **`ClaudeGuideUI`** (final name with the product rename), optional companion
+Separate addon folder **`RidersOfBrohan_UI`** (final name with the product rename), optional companion
 of the quest guide. Every module can be turned off; ElvUI stays usable until we cover a module.
 
 ```
-ClaudeGuideUI/
-  ClaudeGuideUI.toc          ## Interface: 16001, SavedVariables: CGUI_DB, PerCharacter: CGUI_Char
+RidersOfBrohan_UI/
+  RidersOfBrohan_UI.toc          ## Interface: 16001, SavedVariables: ROBUI_DB, PerCharacter: ROBUI_Char
   Libs/                      oUF (upstream, MIT), LibActionButton-1.0, LibSharedMedia-3.0, LibCustomGlow-1.0, LibDispel
   Core/
     Init.lua                 namespace, module registry (explicit order), xpcall per module, events (one shared frame)
@@ -140,15 +140,15 @@ Profile change: modules refresh in explicit order with dirty flags (no timed sta
 
 ## 5. AI control (full access)
 
-- **Snapshot** (`/cg sync`) includes: screen resolution + UI scale, current UI profile (preset id +
+- **Snapshot** (`/rob sync`) includes: screen resolution + UI scale, current UI profile (preset id +
   deltas), mover positions, enabled modules, keybinds, bars, class/role/spec, group context.
 - **MCP tools**:
   - `get_ui()`: current settings, preset, schema summary.
   - `list_ui_presets()`: role/class presets with descriptions.
   - `ui_schema(module?)`: every setting with type, range, meaning.
   - `set_ui(preset?, changes{path: value}, movers?)`: validated against the schema; written to the
-    plan file as a proposal. In game: `/cg setup` previews (what changes, shown with movers),
-    one click applies (out of combat). Same safety pattern as `/cg bars`.
+    plan file as a proposal. In game: `/rob setup` previews (what changes, shown with movers),
+    one click applies (out of combat). Same safety pattern as `/rob bars`.
 - **Playbook** (`ai/ui.md`): how to choose a preset from class + role + screen size; healer vs DPS
   priorities; keep the player's keybind logic (e.g. Naga side buttons = heals); never change
   what the player didn't ask about; explain each change in one line.
@@ -210,7 +210,7 @@ tooltip lines, nameplate quest marks from our data, all styled by `Core/Style.lu
 ## 9. Build order
 
 1. Core: Init, Forever, Safe, Settings (schema), Scale, Style, Movers, SecureQueue, Profiles.
-2. AI bridge + MCP tools (`get_ui`, `set_ui`, `ui_schema`, presets) + `/cg setup` preview/apply.
+2. AI bridge + MCP tools (`get_ui`, `set_ui`, `ui_schema`, presets) + `/rob setup` preview/apply.
 3. Action bars (LAB) with paging, fade, keybind mode.
 4. Unit frames (oUF): player, target, ToT, pet, focus; then party/raid; secret-safe elements only.
 5. Auras (AuraContainer) + cast bars.

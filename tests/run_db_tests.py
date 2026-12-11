@@ -1,8 +1,8 @@
-"""Load the baked ClaudeGuideDB in plain Lua and check the lookup API on real data."""
+"""Load the baked RidersOfBrohan_Data in plain Lua and check the lookup API on real data."""
 import os, sys
 from lupa import lua51
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DBDIR = os.path.join(ROOT, "ClaudeGuideDB")
+DBDIR = os.path.join(ROOT, "RidersOfBrohan_Data")
 fails = []
 def check(name, cond, detail=""):
     print(("ok   " if cond else "FAIL ") + name + ("" if cond or detail == "" else f"  -> {detail}"))
@@ -10,11 +10,11 @@ def check(name, cond, detail=""):
 
 lua = lua51.LuaRuntime(unpack_returned_tuples=True)
 ns = lua.table()
-for line in open(os.path.join(DBDIR, "ClaudeGuideDB.toc"), encoding="utf-8"):
+for line in open(os.path.join(DBDIR, "RidersOfBrohan_Data.toc"), encoding="utf-8"):
     line = line.strip()
     if line and not line.startswith("#"):
         fn = lua.execute("return function(...) " + open(os.path.join(DBDIR, line), encoding="utf-8").read() + "\nend")
-        fn("ClaudeGuideDB", ns)
+        fn("RidersOfBrohan_Data", ns)
 DB = ns.DB
 q56 = DB.Quest(56)
 check("quest 56 loaded", q56 is not None and q56.n == "The Night Watch")

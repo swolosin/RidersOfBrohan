@@ -1,4 +1,4 @@
-# Installs ClaudeGuide into WoW: Forever by linking the repo's addon folder
+# Installs RidersOfBrohan into WoW: Forever by linking the repo's addon folder
 # into Interface\AddOns (a directory junction - no admin needed). Edits in the
 # repo are live in game after /reload.
 #   powershell -ExecutionPolicy Bypass -File tools\install.ps1
@@ -8,9 +8,9 @@ param(
     [switch]$Copy
 )
 $ErrorActionPreference = "Stop"
-$src = Join-Path (Split-Path $PSScriptRoot -Parent) "ClaudeGuide"
+$src = Join-Path (Split-Path $PSScriptRoot -Parent) "RidersOfBrohan"
 $addons = Join-Path $Wow "Interface\AddOns"
-$dst = Join-Path $addons "ClaudeGuide"
+$dst = Join-Path $addons "RidersOfBrohan"
 
 if (-not (Test-Path $addons)) { throw "AddOns folder not found: $addons" }
 

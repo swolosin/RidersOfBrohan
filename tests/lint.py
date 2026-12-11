@@ -15,9 +15,9 @@ from lupa import lua51
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ADDONS = {
     # addon -> globals it may create (exact names or patterns)
-    "ClaudeGuide": [r"ClaudeGuideDB", r"ClaudeGuideCharDB", r"SLASH_CLAUDEGUIDE\d", r"ClaudeGuide\w*", r"BINDING_\w+", r"CG_\w+"],
-    "ClaudeGuideDB": [r"CGDB"],
-    "ClaudeGuideUI": [r"CGUI", r"CGUI_\w+", r"SLASH_CGUI\d", r"BINDING_\w+"],
+    "RidersOfBrohan": [r"RidersOfBrohanDB", r"RidersOfBrohanCharDB", r"SLASH_RIDERSOFBROHAN\d", r"RidersOfBrohan\w*", r"BINDING_\w+", r"CG_\w+"],
+    "RidersOfBrohan_Data": [r"ROBDB"],
+    "RidersOfBrohan_UI": [r"ROBUI", r"ROBUI_\w+", r"SLASH_CGUI\d", r"BINDING_\w+"],
 }
 problems: list[str] = []
 

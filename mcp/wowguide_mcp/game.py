@@ -2,8 +2,8 @@
 
 Paths:
   WOW_FOREVER_DIR  env var, default C:\\Program Files (x86)\\World of Warcraft\\_forever_
-  addon            <WOW>\\Interface\\AddOns\\ClaudeGuide
-  saved data       <WOW>\\WTF\\Account\\*\\...\\SavedVariables\\ClaudeGuide.lua (written on /reload or logout)
+  addon            <WOW>\\Interface\\AddOns\\RidersOfBrohan
+  saved data       <WOW>\\WTF\\Account\\*\\...\\SavedVariables\\RidersOfBrohan.lua (written on /reload or logout)
 """
 from __future__ import annotations
 
@@ -15,8 +15,8 @@ from pathlib import Path
 
 WOW = Path(os.environ.get("WOW_FOREVER_DIR", r"C:\Program Files (x86)\World of Warcraft\_forever_"))
 ADDONS = WOW / "Interface" / "AddOns"
-ADDON = ADDONS / "ClaudeGuide"
-NOTES = Path(os.environ["CG_PLAN_FILE"]) if os.environ.get("CG_PLAN_FILE") else ADDON / "Data" / "ClaudeNotes.lua"
+ADDON = ADDONS / "RidersOfBrohan"
+NOTES = Path(os.environ["CG_PLAN_FILE"]) if os.environ.get("CG_PLAN_FILE") else ADDON / "Data" / "Plan.lua"
 COMPANION = NOTES.parent / "Companion.lua"
 XP_DIR = ADDONS / "QuestieDB" / "support" / "Forever" / "QuestXP"
 TSM_APPDATA = ADDONS / "TradeSkillMaster_AppHelper" / "AppData.lua"
@@ -76,7 +76,7 @@ def lua_value(v, indent="\t") -> str:
 # ---------------------------------------------------------------- characters
 def character_files() -> list[dict]:
     out = []
-    for p in glob.glob(str(WOW / "WTF" / "Account" / "*" / "*" / "*" / "SavedVariables" / "ClaudeGuide.lua")):
+    for p in glob.glob(str(WOW / "WTF" / "Account" / "*" / "*" / "*" / "SavedVariables" / "RidersOfBrohan.lua")):
         parts = Path(p).parts
         out.append({"file": p, "account": parts[-5], "realm": parts[-4], "character": parts[-3], "mtime": os.path.getmtime(p)})
     out.sort(key=lambda c: c["mtime"], reverse=True)
@@ -86,14 +86,14 @@ def character_files() -> list[dict]:
 def load_character(name: str | None = None) -> dict:
     files = character_files()
     if not files:
-        raise FileNotFoundError("No ClaudeGuide data yet. Log in with the addon enabled and type /cg sync in game.")
+        raise FileNotFoundError("No RidersOfBrohan data yet. Log in with the addon enabled and type /rob sync in game.")
     pick = files[0]
     if name:
         match = [f for f in files if f["character"].lower().startswith(name.lower())]
         if not match:
             raise FileNotFoundError(f"No character '{name}'. Known: {', '.join(f['character'] for f in files)}")
         pick = match[0]
-    data = load_saved_vars(pick["file"]).get("ClaudeGuideCharDB", {})
+    data = load_saved_vars(pick["file"]).get("RidersOfBrohanCharDB", {})
     errors = data.get("errors") or {}
     return {
         "character": pick["character"], "account": pick["account"],
@@ -107,7 +107,7 @@ def load_character(name: str | None = None) -> dict:
     }
 
 
-# ---------------------------------------------------------------- the plan file (Data/ClaudeNotes.lua)
+# ---------------------------------------------------------------- the plan file (Data/Plan.lua)
 EMPTY_PLAN = {"updated": "", "message": "", "waypoints": [], "tips": [], "skip_quests": {}, "sell_plan": {}, "focus": {}}
 
 
@@ -117,9 +117,9 @@ def read_plan() -> dict:
     rt = _runtime()
     ns = rt.eval("{}")
     chunk = rt.eval("function(src) return assert(loadstring(src)) end")(NOTES.read_text(encoding="utf-8"))
-    chunk("ClaudeGuide", ns)
+    chunk("RidersOfBrohan", ns)
     ns = lua_to_py(ns)
-    notes = ns.get("ClaudeNotes") or {}
+    notes = ns.get("Plan") or {}
     return {
         "updated": notes.get("updated", ""), "message": notes.get("message", ""), "max_level": notes.get("maxLevel"),
         "bars": notes.get("bars") or [], "macros": notes.get("macros") or [], "focus": notes.get("focus") or {},
@@ -215,7 +215,7 @@ def validate_focus(f: dict) -> dict:
 
 
 def write_plan(plan: dict) -> Path:
-    """Write Data/ClaudeNotes.lua. The player picks it up with /reload."""
+    """Write Data/Plan.lua. The player picks it up with /reload."""
     skip = {int(k): str(v) for k, v in (plan.get("skip_quests") or {}).items()}
     sell = {int(k): v for k, v in (plan.get("sell_plan") or {}).items()}
     notes = {
@@ -237,9 +237,9 @@ def write_plan(plan: dict) -> Path:
         "-- /reload in game to load it. Format: see the MCP tool 'set_plan'.",
         "local _, ns = ...",
         "",
-        "ns.ClaudeNotes = " + lua_value(notes, ""),
+        "ns.Plan = " + lua_value(notes, ""),
         "",
-        "-- Quests the guide never routes to (and /cg cleanup offers to abandon). Value = reason.",
+        "-- Quests the guide never routes to (and /rob cleanup offers to abandon). Value = reason.",
         "ns.SkipQuests = {",
         *[f"\t[{k}] = true, -- {str(v).replace(chr(10), ' ')}" for k, v in sorted(skip.items())],
         "}",
@@ -314,7 +314,7 @@ def write_companion_status(**fields) -> None:
     fields.setdefault("heartbeat", int(time.time()))
     fields.setdefault("at", int(time.time()))
     body = lua_value({k: v for k, v in fields.items() if v is not None}, "")
-    text = ("-- Written by the ClaudeGuide companion app (outside the game). Read on login / reload.\n"
+    text = ("-- Written by the RidersOfBrohan companion app (outside the game). Read on login / reload.\n"
             "local _, ns = ...\nns.Companion = " + body + "\n")
     COMPANION.parent.mkdir(parents=True, exist_ok=True)
     tmp = COMPANION.with_suffix(".tmp")

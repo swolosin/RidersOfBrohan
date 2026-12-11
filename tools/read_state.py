@@ -1,6 +1,6 @@
-"""Read ClaudeGuide's SavedVariables and print them as JSON.
+"""Read RidersOfBrohan's SavedVariables and print them as JSON.
 
-WoW writes SavedVariables only on /reload, logout or quit, so type /cg sync
+WoW writes SavedVariables only on /reload, logout or quit, so type /rob sync
 (or /reload) in game first. Claude Code runs this to "see" your character.
 
 Usage:
@@ -46,15 +46,15 @@ def main():
     ap.add_argument("--all", action="store_true")
     args = ap.parse_args()
 
-    char_files = glob.glob(os.path.join(args.wow, "WTF", "Account", "*", "*", "*", "SavedVariables", "ClaudeGuide.lua"))
-    acct_files = glob.glob(os.path.join(args.wow, "WTF", "Account", "*", "SavedVariables", "ClaudeGuide.lua"))
+    char_files = glob.glob(os.path.join(args.wow, "WTF", "Account", "*", "*", "*", "SavedVariables", "RidersOfBrohan.lua"))
+    acct_files = glob.glob(os.path.join(args.wow, "WTF", "Account", "*", "SavedVariables", "RidersOfBrohan.lua"))
     if not char_files:
-        print("No ClaudeGuide character data yet. Log in, then type /cg sync in game.", file=sys.stderr)
+        print("No RidersOfBrohan character data yet. Log in, then type /rob sync in game.", file=sys.stderr)
         sys.exit(1)
 
     chars = []
     for p in char_files:
-        data = load_sv(p).get("ClaudeGuideCharDB", {})
+        data = load_sv(p).get("RidersOfBrohanCharDB", {})
         snap = data.get("snapshot") or {}
         parts = p.split(os.sep)
         chars.append({
@@ -67,7 +67,7 @@ def main():
     chars.sort(key=lambda c: c["mtime"], reverse=True)
 
     if args.all:
-        acct = {p: load_sv(p).get("ClaudeGuideDB", {}) for p in acct_files}
+        acct = {p: load_sv(p).get("RidersOfBrohanDB", {}) for p in acct_files}
         # node lists can be long - summarise
         for a in acct.values():
             nodes = a.get("nodes") or {}

@@ -1,7 +1,7 @@
-"""Build dist/WoWForeverGuide.zip to give to a friend.
+"""Build dist/RidersOfBrohan.zip to give to a friend.
 
-Contents: ClaudeGuide/ (addon, with an EMPTY plan - no personal data), ClaudeGuideDB/ (quest data),
-ClaudeGuideUI/ (interface, with an empty AI proposal), mcp/ (server source), ai/ (AI playbooks),
+Contents: RidersOfBrohan/ (addon, with an EMPTY plan - no personal data), RidersOfBrohan_Data/ (quest data),
+RidersOfBrohan_UI/ (interface, with an empty AI proposal), mcp/ (server source), ai/ (AI playbooks),
 tests/wow_stub.lua (the MCP server reads addon settings through it), tools/screenshot.ps1,
 docs/research/ (public guide research only), SETUP.md.
 
@@ -11,16 +11,16 @@ import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-OUT = ROOT / "dist" / "WoWForeverGuide.zip"
-TOP = "WoWForeverGuide"
+OUT = ROOT / "dist" / "RidersOfBrohan.zip"
+TOP = "RidersOfBrohan"
 
 BLANK_PLAN = '''-- Your plan. Your AI assistant writes this file through the wow-forever-guide MCP server
--- (tool set_plan) after you /cg sync. /reload in game to load a new one.
+-- (tool set_plan) after you /rob sync. /reload in game to load a new one.
 local _, ns = ...
 
-ns.ClaudeNotes = {
+ns.Plan = {
 \tupdated = "",
-\tmessage = "No plan yet: type /cg sync, then ask your AI assistant to 'plan my session', then /reload.",
+\tmessage = "No plan yet: type /rob sync, then ask your AI assistant to 'plan my session', then /reload.",
 \twaypoints = {},
 \ttips = {},
 }
@@ -44,16 +44,16 @@ def add_tree(z, src: Path, arc: str, skip=lambda p: False):
 def main():
     OUT.parent.mkdir(exist_ok=True)
     with zipfile.ZipFile(OUT, "w", zipfile.ZIP_DEFLATED) as z:
-        add_tree(z, ROOT / "ClaudeGuide", "ClaudeGuide",
-                 skip=lambda r: r.as_posix() in {"Data/ClaudeNotes.lua", "Data/ClaudeNotes.lua.bak", "Data/Companion.lua"})
-        z.writestr(f"{TOP}/ClaudeGuide/Data/ClaudeNotes.lua", BLANK_PLAN)
-        z.writestr(f"{TOP}/ClaudeGuide/Data/Companion.lua",
-                   "-- Written by the ClaudeGuide companion app (outside the game). Read on login / reload.\n"
+        add_tree(z, ROOT / "RidersOfBrohan", "RidersOfBrohan",
+                 skip=lambda r: r.as_posix() in {"Data/Plan.lua", "Data/Plan.lua.bak", "Data/Companion.lua"})
+        z.writestr(f"{TOP}/RidersOfBrohan/Data/Plan.lua", BLANK_PLAN)
+        z.writestr(f"{TOP}/RidersOfBrohan/Data/Companion.lua",
+                   "-- Written by the RidersOfBrohan companion app (outside the game). Read on login / reload.\n"
                    "local _, ns = ...\nns.Companion = { state = \"none\" }\n")
-        add_tree(z, ROOT / "ClaudeGuideDB", "ClaudeGuideDB")
-        add_tree(z, ROOT / "ClaudeGuideUI", "ClaudeGuideUI", skip=lambda r: r.as_posix() == "Data/UIPlan.lua")
-        z.writestr(f"{TOP}/ClaudeGuideUI/Data/UIPlan.lua",
-                   "-- Written by the AI through the MCP tool set_ui. Preview in game with /cgui setup.\n"
+        add_tree(z, ROOT / "RidersOfBrohan_Data", "RidersOfBrohan_Data")
+        add_tree(z, ROOT / "RidersOfBrohan_UI", "RidersOfBrohan_UI", skip=lambda r: r.as_posix() == "Data/UIPlan.lua")
+        z.writestr(f"{TOP}/RidersOfBrohan_UI/Data/UIPlan.lua",
+                   "-- Written by the AI through the MCP tool set_ui. Preview in game with /robui setup.\n"
                    "local _, ns = ...\nns.UIPlan = nil\n")
         add_tree(z, ROOT / "ai", "ai")
         z.write(ROOT / "tests" / "wow_stub.lua", f"{TOP}/tests/wow_stub.lua")

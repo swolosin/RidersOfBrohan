@@ -1,0 +1,16 @@
+## Interface: 16001
+## Title: |cffc8a050Riders of Brohan|r Data
+## Notes: Quest, NPC and item data for RidersOfBrohan (WoW Forever). Loaded on demand.
+## Author: RidersOfBrohan
+## Version: 0.1.0
+## LoadOnDemand: 1
+## Dependencies: RidersOfBrohan
+
+Meta.lua
+Quests.lua
+NPCs.lua
+Items.lua
+Services.lua
+Nodes.lua
+Recipes.lua
+API.lua
