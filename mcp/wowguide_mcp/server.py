@@ -368,20 +368,32 @@ def item_sources(item_ids: list[int]) -> dict:
 
 @mcp.tool()
 def get_quest_xp(quest_ids: list[int]) -> dict:
-    """Full Forever XP and quest level for quest IDs, from QuestieDB's traces of real Forever
-    players (falls back to Classic values). XP is reduced if the player is well above quest level."""
-    db = game.quest_xp_db()
-    return {str(q): ({"level": db[q][0], "xp": db[q][1]} if q in db else None) for q in quest_ids}
+    """Full Forever XP and quest level for quest IDs: our baked Forever data, overridden by QuestieDB's
+    traces of real Forever players when Questie is installed. XP is reduced if the player is well
+    above quest level. Each answer says its source."""
+    db = _xp_table()
+    return {str(q): ({"level": db[q][0], "xp": db[q][1], "source": db[q][2]} if q in db else None) for q in quest_ids}
+
+
+def _xp_table() -> dict[int, tuple[int, int, str]]:
+    out = {q: (lvl, xp, "forever-data") for q, (lvl, xp) in db.quest_xp_all().items()}
+    out.update({q: (lvl, xp, "questie-traces") for q, (lvl, xp) in game.quest_xp_db().items()})
+    return out
 
 
 @mcp.tool()
 def best_xp_quests(min_level: int, max_level: int, limit: int = 30) -> list[dict]:
-    """Highest-XP quests with quest level in [min_level, max_level] (QuestieDB Forever data).
-    Names/locations aren't included - look them up on wowhead.com/forever/quest=<id>."""
-    db = game.quest_xp_db()
-    rows = sorted(((xp, q, lvl) for q, (lvl, xp) in db.items() if min_level <= lvl <= max_level), reverse=True)
-    return [{"quest_id": q, "level": lvl, "xp": xp, "wowhead": f"https://www.wowhead.com/forever/quest={q}"}
-            for xp, q, lvl in rows[:limit]]
+    """Highest-XP quests with quest level in [min_level, max_level], with name, zone, giver and
+    whether it's a dungeon quest (use quest_details for coordinates)."""
+    table = _xp_table()
+    rows = sorted(((xp, q, lvl) for q, (lvl, xp, _) in table.items() if min_level <= lvl <= max_level), reverse=True)
+    out = []
+    for xp, q, lvl in rows[:limit]:
+        s = db.quest_summary(q) or {}
+        out.append({"quest_id": q, "level": lvl, "xp": xp, "name": s.get("name"), "giver": s.get("giver"),
+                    "zone": (s.get("start") or {}).get("zone"), "dungeon": s.get("dungeon"),
+                    "source": table[q][2]})
+    return out
 
 
 @mcp.tool()

@@ -47,6 +47,12 @@ check("available quests in Duskwood for a 23 human priest", any(x["id"] == 56 fo
 hq = db.available_quests(dict(w, faction="H", race="Orc", **{"class": "WARRIOR"}), "Duskwood")
 check("not for horde", not any(x["id"] == 56 for x in hq))
 
+# quest XP works without Questie (baked Forever data), and best-XP quests come with names
+xp = server.get_quest_xp([56])["56"]
+check("quest XP without Questie", xp and xp["xp"] > 0 and xp["level"] == 24, xp)
+best = server.best_xp_quests(22, 24, 5)
+check("best XP quests named, levels in range", best and all(r["name"] and 22 <= r["level"] <= 24 for r in best), best[:1])
+
 # plan focus validation
 check("focus validated", game.validate_focus({"map": "focus", "gather": 1, "min_xp_pct": 100}) == {"map": "focus", "gather": True, "min_xp_pct": 25.0})
 try:

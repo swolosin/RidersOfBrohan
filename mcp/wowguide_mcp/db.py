@@ -170,6 +170,18 @@ def available_quests(w: dict, zone: str | None = None, above: int = 3, limit: in
     return out
 
 
+def quest_xp_all() -> dict[int, tuple[int, int]]:
+    """{questID: (quest level, full XP)} from the baked Forever data (EverlookDB)."""
+    if "xp" not in _cache:
+        lua, ns = _ns()
+        out = {}
+        for qid, q in ns.quests.items():
+            if q.xp and q.l:
+                out[int(qid)] = (int(q.l), int(q.xp))
+        _cache["xp"] = out
+    return _cache["xp"]
+
+
 def quest_summary(qid: int) -> dict | None:
     lua, ns = _ns()
     q = ns.quests[qid]
