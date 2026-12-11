@@ -30,5 +30,6 @@ Modules\InfoBar.lua
 Modules\Minimap.lua
 Modules\Tooltip.lua
 Modules\Bags.lua
+Modules\Chat.lua
 
 Config\Window.lua
