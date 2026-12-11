@@ -28,5 +28,6 @@ Modules\ActionBars.lua
 Modules\Nameplates.lua
 Modules\InfoBar.lua
 Modules\Minimap.lua
+Modules\Tooltip.lua
 
 Config\Window.lua

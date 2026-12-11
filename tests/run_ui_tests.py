@@ -279,6 +279,10 @@ check("money format", "1|cffd7b74ag|r 23" in IBm.Money(12345))
 ns.Settings.Set("infobar.shards", True)
 check("warlock shards", any("Shards 1" in x for x in IBm.Segments().values()))
 check("minimap module present", ns.Minimap is not None)
+check("tooltip: class colour for players", list(ns.Tooltip.NameColor("player").values()) == [1, 1, 1])
+lua.execute("UnitIsPlayer = function(u) return u ~= 'target' end")
+check("tooltip: no colour for NPCs", ns.Tooltip.NameColor("target") is None)
+lua.execute("UnitIsPlayer = function() return true end")
 
 # ---- settings window: pages come from the schema
 mods = list(ns.Config.Modules().values())
