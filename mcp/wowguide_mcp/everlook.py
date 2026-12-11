@@ -1,0 +1,241 @@
+"""EverlookDB (https://everlookdb.com) - free WoW Forever database with a documented API
+("JSON over HTTPS, no key needed for 5 requests a second").
+
+Gives what Questie gives the arrow, from the current Forever build: quest giver / turn-in NPC
+and where they stand, objective mobs with every spawn point, items with drop chances, chains,
+levels. Data credits (shown by EverlookDB): game client, Blizzard API, EG Link (CC BY 4.0),
+classic-db / CMaNGOS (GPL-3.0; spawns + drop rates are Classic estimates), AllTheThings (MIT).
+
+Everything fetched is cached on disk (%LOCALAPPDATA%\\WoWForeverGuide\\everlook_cache.json) and
+requests are throttled below the published limit.
+"""
+from __future__ import annotations
+
+import json
+import os
+import threading
+import time
+import urllib.error
+import urllib.request
+
+BASE = "https://everlookdb.com"
+UA = "wow-forever-guide/0.1 (personal companion)"
+CACHE = os.path.join(os.environ.get("LOCALAPPDATA", os.path.expanduser("~")), "WoWForeverGuide", "everlook_cache.json")
+MIN_GAP = 0.3  # seconds between requests (< 5/s)
+
+_lock = threading.Lock()
+_last = 0.0
+_cache: dict | None = None
+
+
+def _load() -> dict:
+    global _cache
+    if _cache is None:
+        try:
+            with open(CACHE, encoding="utf-8") as f:
+                _cache = json.load(f)
+        except (OSError, ValueError):
+            _cache = {}
+    return _cache
+
+
+def _save() -> None:
+    os.makedirs(os.path.dirname(CACHE), exist_ok=True)
+    tmp = CACHE + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(_cache, f)
+    os.replace(tmp, CACHE)
+
+
+def fetch(path: str) -> dict | None:
+    """GET a JSON path, throttled. None on 404."""
+    global _last
+    with _lock:
+        wait = MIN_GAP - (time.time() - _last)
+        if wait > 0:
+            time.sleep(wait)
+        _last = time.time()
+    req = urllib.request.Request(BASE + path, headers={"User-Agent": UA, "Accept": "application/json"})
+    for attempt in range(3):
+        try:
+            with urllib.request.urlopen(req, timeout=30) as r:
+                return json.loads(r.read())
+        except urllib.error.HTTPError as e:
+            if e.code == 404:
+                return None
+            if e.code == 429 and attempt < 2:
+                time.sleep(2 + attempt * 3)
+                continue
+            raise
+    return None
+
+
+def _cached(kind: str, key: str, path: str) -> dict | None:
+    c = _load().setdefault(kind, {})
+    if key not in c:
+        c[key] = fetch(path)
+        _save()
+    return c[key]
+
+
+def _pt(at, zone=None) -> dict | None:
+    if not at:
+        return None
+    return {"zone": zone, "x": round(float(at[1]), 1), "y": round(float(at[2]), 1)}
+
+
+def _players_pt(p) -> dict | None:
+    # player recordings store map percent * 10
+    if not p or p.get("x") is None:
+        return None
+    return {"zone": p.get("map_name"), "x": round(p["x"] / 10, 1), "y": round(p["y"] / 10, 1), "src": "players"}
+
+
+def npc(npc_id: int) -> dict | None:
+    """NPC: name, every known spawn point (zone, x, y), top item drops with chance."""
+    j = _cached("npc", str(int(npc_id)), f"/npc/{int(npc_id)}.json")
+    if not j:
+        return None
+    c = j.get("classic_db") or {}
+    zones = c.get("at_zones") or []
+    spawns = [_pt(a, zones[i] if i < len(zones) else None) for i, a in enumerate(c.get("at") or [])]
+    drops = [{"item": d[0], "chance": d[1]} for d in (c.get("drops") or [])[:15]]
+    return {"id": int(npc_id), "name": j.get("name"), "spawns": [s for s in spawns if s], "drops": drops,
+            "level": c.get("level"), "url": j.get("url")}
+
+
+def item(item_id: int) -> dict | None:
+    """Item: name, which mobs drop it (chance, level), objects/nodes it comes from, vendors."""
+    j = _cached("item", str(int(item_id)), f"/item/{int(item_id)}.json")
+    if not j:
+        return None
+    c = j.get("classic_db") or {}
+    by = c.get("eg_dropped_by") or c.get("dropped_by") or []
+    return {"id": int(item_id), "name": j.get("name"),
+            "dropped_by": [{"name": d.get("name"), "npc": d.get("npc"), "chance": d.get("chance"),
+                            "level": d.get("level"), "zone": d.get("map_name")} for d in by[:8]],
+            "objects": (c.get("node_spots") or [])[:10], "sold_by": (c.get("sold_by") or [])[:5],
+            "url": j.get("url")}
+
+
+def _area(spawns: list[dict]) -> dict | None:
+    """Summarise spawn points: the zone with most spawns, its centre and spread."""
+    if not spawns:
+        return None
+    by: dict[str, list] = {}
+    for s in spawns:
+        by.setdefault(s.get("zone") or "?", []).append(s)
+    zone, pts = max(by.items(), key=lambda kv: len(kv[1]))
+    # densest camp: the spawn with most neighbours within R map units, centred on that group
+    R = 6.0
+    def near(p):
+        return [q for q in pts if (q["x"] - p["x"]) ** 2 + (q["y"] - p["y"]) ** 2 <= R * R]
+    camp = max((near(p) for p in pts), key=len)
+    cx, cy = sum(q["x"] for q in camp) / len(camp), sum(q["y"] for q in camp) / len(camp)
+    best = min(camp, key=lambda q: (q["x"] - cx) ** 2 + (q["y"] - cy) ** 2)
+    xs, ys = [q["x"] for q in pts], [q["y"] for q in pts]
+    return {"zone": zone, "x": best["x"], "y": best["y"], "spawns": len(spawns), "in_camp": len(camp),
+            "spread": round(max(max(xs) - min(xs), max(ys) - min(ys)), 1),
+            "other_zones": sorted(z for z in by if z != zone)}
+
+
+def quest(qid: int, with_spawns: bool = True) -> dict | None:
+    """Where everything for a quest is: giver, turn-in, objective mobs/items/objects with spawn
+    areas, chain, levels. Coordinates are map percent (0-100) in the named zone."""
+    j = _cached("quest", str(int(qid)), f"/quest/{int(qid)}.json")
+    if not j:
+        return None
+    c = j.get("classic_db") or {}
+    p = j.get("players") or {}
+    g = j.get("game_client") or {}
+
+    def ends(lst, players_at):
+        out = []
+        for e in lst or []:
+            out.append({"name": e.get("name"), "npc": e.get("npc"), "object": e.get("object"),
+                        **(_pt(e.get("at"), e.get("at_zone")) or {}), "src": e.get("src")})
+        pa = _players_pt(players_at)
+        if pa and out:
+            out[0].update(recorded=pa)  # where real Forever players actually met them
+        elif pa:
+            out.append({"name": (p.get("from") or {}).get("name"), **pa})
+        return out
+
+    kill = []
+    for k in c.get("kill") or []:
+        e = {"name": k.get("name"), "npc": k.get("npc"), "count": k.get("count"), "level": k.get("level")}
+        if with_spawns and k.get("npc"):
+            n = npc(k["npc"])
+            e["area"] = _area(n["spawns"]) if n else None
+        kill.append(e)
+    get = []  # items to collect ("need"); each with its best drop sources and where they spawn
+    for it in c.get("need") or []:
+        e = {"item": it.get("item"), "count": it.get("count")}
+        drops = sorted(it.get("drops") or [], key=lambda d: -(d.get("chance") or 0))[:3]
+        if not drops and with_spawns and it.get("item"):
+            iv = item(it["item"])
+            drops = iv["dropped_by"][:3] if iv else []
+        out = []
+        for d in drops:
+            dd = {"name": d.get("name"), "npc": d.get("npc"), "chance": d.get("chance"), "level": d.get("level")}
+            if with_spawns and d.get("npc"):
+                n = npc(d["npc"])
+                dd["area"] = _area(n["spawns"]) if n else None
+            out.append(dd)
+        e["dropped_by"] = out
+        if it.get("objects"):
+            e["objects"] = it["objects"][:6]
+        get.append(e)
+    names: dict = {}
+    # player-recorded objectives ('item|10|Ghoul Fang') give the names, in the order of p['needs']
+    for (iid, _cnt), o in zip(p.get("needs") or [], [x for x in (p.get("objectives") or []) if x.startswith("item|")]):
+        names[iid] = o.split("|", 2)[2]
+    for e in get:
+        e["name"] = names.get(e["item"])
+    provided = [{"item": it.get("item"), "count": it.get("count")} for it in c.get("get") or []]
+    return {
+        "id": int(qid), "name": j.get("name"), "zone": g.get("zone"), "level": c.get("level") or g.get("level"),
+        "min_level": c.get("min") or g.get("reqlevel"), "faction": g.get("faction"),
+        "xp": g.get("xp"), "chain": {"previous": c.get("prev") or g.get("previous") or None,
+                                     "next": c.get("chain") or g.get("next") or None,
+                                     "step": g.get("step"), "steps": g.get("steps")},
+        "giver": ends(c.get("from"), p.get("from_at")),
+        "turn_in": ends(c.get("to"), p.get("to_at")),
+        "kill": kill, "collect": get, "provided_items": provided, "spots": c.get("spots") or [],
+        "objectives_text": c.get("goal"), "source": c.get("source"), "build": j.get("build"),
+        "url": j.get("url"),
+    }
+
+
+def check_waypoints(wps: list[dict], max_dist: float = 8.0) -> list[str]:
+    """Warn when a waypoint isn't near where its quest's giver / objective / turn-in really is."""
+    warns = []
+    for i, w in enumerate(wps, 1):
+        for key, field in (("pickup", "giver"), ("done", "kill"), ("turnin", "turn_in")):
+            v = w.get(key)
+            for qid in (v if isinstance(v, list) else [v] if v is not None else []):
+                try:
+                    q = quest(int(qid))
+                except Exception:  # noqa: BLE001 - site down: no check, never block the plan
+                    return warns
+                if not q:
+                    continue
+                if field == "kill":
+                    spots = [k["area"] for k in q["kill"] if k.get("area")]
+                    spots += [d["area"] for g in q["collect"] for d in g.get("dropped_by", []) if d.get("area")]
+                else:
+                    spots = [e for e in q[field] if e.get("x") is not None]
+                if not spots:
+                    continue
+                same = [s for s in spots if (s.get("zone") or "").lower() == (w.get("zone") or "").lower()]
+                if not same:
+                    warns.append(f"waypoint {i} ({w.get('title')!r}): {key}={qid} {q['name']!r} is in "
+                                 f"{spots[0].get('zone')} ({spots[0]['x']}, {spots[0]['y']}), not {w.get('zone')}")
+                    continue
+                d = min(((s["x"] - float(w["x"])) ** 2 + (s["y"] - float(w["y"])) ** 2) ** 0.5 for s in same)
+                if d > max_dist:
+                    s = same[0]
+                    warns.append(f"waypoint {i} ({w.get('title')!r}): {key}={qid} {q['name']!r} is at "
+                                 f"({s['x']}, {s['y']}), {d:.0f} map units from ({w['x']}, {w['y']})")
+                break
+    return warns

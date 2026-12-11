@@ -17,7 +17,7 @@ from pathlib import Path
 
 from mcp.server.mcpserver import Image, MCPServer
 
-from . import bnet, game
+from . import bnet, everlook, game
 
 ROOT = Path(__file__).resolve().parents[2]          # repo / package root (has docs/, tools/)
 RESEARCH = ROOT / "docs" / "research"
@@ -39,7 +39,9 @@ The loop:
    finished/outleveled/none = research and write the next plan without being asked twice.
    You call get_character (level, XP, rested, zone, quest log with objectives and XP, professions,
    bags, spells, talents, recent events, addon errors) - check synced_minutes_ago.
-3. You decide the fastest next steps and call set_plan with ordered waypoints. Each waypoint:
+3. Find quest IDs with blizzard_zone_quests / blizzard_quests (official), then get coordinates with
+   quest_locations (giver, objective camps, drop mobs, turn-in) - never guess coordinates.
+   You decide the fastest next steps and call set_plan with ordered waypoints. Each waypoint:
    {title, zone (exact in-game zone name), x, y (map %), note, and ONE finish condition:
     pickup=<questID or [ids]> (the player has accepted it - ALWAYS use this for "take quest X"
     steps; the player reads and accepts quests by hand, arriving must not advance them),
@@ -120,7 +122,9 @@ def set_plan(message: str, waypoints: list[dict], tips: list[str] | None = None,
     keep_existing_lists: merge skip_quests/sell_plan/tips into the current ones instead of replacing.
     max_level: when the player passes this level the addon says the plan is outleveled and asks for a new one.
     Every quest ID is checked against Blizzard's official Forever data when API keys are set up:
-    unknown IDs are refused (allow_unverified_quests=True overrides), mismatched titles are warned."""
+    unknown IDs are refused (allow_unverified_quests=True overrides), mismatched titles are warned.
+    Waypoints far from where EverlookDB says the giver / objective mobs / turn-in are get a warning:
+    fix them with quest_locations."""
     warns: list[str] = []
     if bnet.available():
         game.validate_waypoints([dict(w) for w in waypoints])
@@ -128,6 +132,10 @@ def set_plan(message: str, waypoints: list[dict], tips: list[str] | None = None,
         if errs and not allow_unverified_quests:
             raise ValueError("Plan refused - fix these quest IDs (use blizzard_zone_quests / blizzard_quests):\n" + "\n".join(errs))
         warns = errs + warns
+    try:
+        warns += everlook.check_waypoints(waypoints)
+    except Exception:  # noqa: BLE001 - location check is best effort
+        pass
     cur = game.read_plan()
     skip = dict(cur["skip_quests"]) if keep_existing_lists else {}
     sell = dict(cur["sell_plan"]) if keep_existing_lists else {}
@@ -177,6 +185,40 @@ def blizzard_zone_quests(zone: str) -> list[dict]:
     """Every quest Blizzard lists for a zone in WoW Forever (id + title), e.g. "Duskwood".
     Use it to find the right quest IDs before set_plan."""
     return bnet.zone_quests(zone)
+
+
+@mcp.tool()
+def quest_locations(quest_ids: list[int]) -> dict:
+    """WHERE everything for a quest is in WoW Forever (EverlookDB, current build): giver and
+    turn-in NPC with map coords (plus where real players recorded them), objective mobs with their
+    densest spawn camp (zone, x, y, spawn count), items to collect with the mobs that drop them
+    (chance) and where those spawn, chain (previous/next), levels. Use these coords for waypoints.
+    Spawns/drop rates for old content are Classic estimates; Forever can differ."""
+    out = {}
+    for q in quest_ids[:25]:
+        try:
+            out[str(q)] = everlook.quest(q)
+        except Exception as e:  # noqa: BLE001
+            out[str(q)] = {"error": str(e)}
+    return out
+
+
+@mcp.tool()
+def npc_info(npc_ids: list[int]) -> dict:
+    """WoW Forever NPC/mob: name, level, every spawn point, densest camp, top item drops."""
+    out = {}
+    for n in npc_ids[:25]:
+        v = everlook.npc(n)
+        if v:
+            v = dict(v, camp=everlook._area(v["spawns"]), spawns=v["spawns"][:40])
+        out[str(n)] = v
+    return out
+
+
+@mcp.tool()
+def item_sources(item_ids: list[int]) -> dict:
+    """WoW Forever item: which mobs drop it (chance, level, zone), objects/nodes, vendors."""
+    return {str(i): everlook.item(i) for i in item_ids[:25]}
 
 
 @mcp.tool()

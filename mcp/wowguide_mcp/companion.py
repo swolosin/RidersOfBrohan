@@ -36,7 +36,7 @@ HEARTBEAT = 60      # seconds between "companion is alive" writes
 STATE_FILE = Path(os.environ.get("LOCALAPPDATA", tempfile.gettempdir())) / "WoWForeverGuide" / "companion_state.json"
 # Planning tools only: no screenshots in the background (the player didn't ask for one).
 PLAN_TOOLS = ["get_character", "get_plan", "set_plan", "get_quest_xp", "best_xp_quests",
-              "blizzard_quests", "blizzard_zone_quests",
+              "blizzard_quests", "blizzard_zone_quests", "quest_locations", "npc_info", "item_sources",
               "get_prices", "list_research", "read_research"]
 
 
