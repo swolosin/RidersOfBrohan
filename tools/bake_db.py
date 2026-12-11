@@ -1,0 +1,220 @@
+"""Bake the EverlookDB crawl into a compact Lua data addon (ClaudeGuideDB).
+
+    uv run --directory mcp python ../tools/bake_db.py
+
+Inputs (from tools/crawl_everlook.py): %LOCALAPPDATA%/WoWForeverGuide/everlook_cache.json and
+quests_bulk.json. Output: ClaudeGuideDB/{Quests,NPCs,Items,Meta}.lua.
+
+Data credits (see ClaudeGuideDB/NOTICE.md): EverlookDB; WoW Forever game client / Blizzard API;
+EG Link output (CC BY 4.0); classic-db (CMaNGOS, GPL-3.0); AllTheThings (MIT).
+"""
+from __future__ import annotations
+
+import json
+import os
+import re
+import sys
+import time
+from collections import Counter
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+OUT = ROOT / "ClaudeGuideDB"
+CACHE = Path(os.environ.get("LOCALAPPDATA", "")) / "WoWForeverGuide"
+
+CLASS_TOKENS = {"Warrior": "WARRIOR", "Paladin": "PALADIN", "Hunter": "HUNTER", "Rogue": "ROGUE", "Priest": "PRIEST",
+                "Shaman": "SHAMAN", "Mage": "MAGE", "Warlock": "WARLOCK", "Druid": "DRUID"}
+MAX_SPAWNS = 40   # per NPC, enough for map pins; densest camp is computed separately
+MAX_DROPS = 6
+
+
+def lstr(s) -> str:
+    return '"' + str(s).replace("\\", "\\\\").replace('"', '\\"').replace("\n", " ").replace("\r", "") + '"'
+
+
+def lval(v) -> str:
+    if v is None:
+        return "nil"
+    if isinstance(v, bool):
+        return "true" if v else "false"
+    if isinstance(v, int):
+        return str(v)
+    if isinstance(v, float):
+        return ("%.1f" % v).rstrip("0").rstrip(".") if abs(v) >= 1 else ("%.4f" % v).rstrip("0").rstrip(".")
+    if isinstance(v, str):
+        return lstr(v)
+    if isinstance(v, (list, tuple)):
+        return "{" + ",".join(lval(x) for x in v) + "}"
+    if isinstance(v, dict):
+        parts = []
+        for k, x in v.items():
+            if x is None or x == [] or x == {}:
+                continue
+            key = k if isinstance(k, str) and re.fullmatch(r"[A-Za-z_]\w*", k) else f"[{lval(k)}]"
+            parts.append(f"{key}={lval(x)}")
+        return "{" + ",".join(parts) + "}"
+    raise TypeError(type(v))
+
+
+def ids(s) -> list[int]:
+    if isinstance(s, list):
+        return [int(x) for x in s if str(x).isdigit()]
+    return [int(x) for x in re.findall(r"\d+", str(s or ""))]
+
+
+def camp(points: list) -> tuple | None:
+    """Densest camp: the spawn with most neighbours within 6 map units (same zone)."""
+    if not points:
+        return None
+    zones = Counter(p[0] for p in points)
+    z = zones.most_common(1)[0][0]
+    pts = [p for p in points if p[0] == z]
+    best = max(pts, key=lambda p: sum(1 for q in pts if (q[1] - p[1]) ** 2 + (q[2] - p[2]) ** 2 <= 36))
+    near = [q for q in pts if (q[1] - best[1]) ** 2 + (q[2] - best[2]) ** 2 <= 36]
+    return (z, round(sum(q[1] for q in near) / len(near), 1), round(sum(q[2] for q in near) / len(near), 1))
+
+
+def loc(entry) -> list | None:
+    at = (entry or {}).get("at")
+    if isinstance(at, list) and len(at) == 3 and all(isinstance(x, (int, float)) for x in at):
+        return [int(at[0]), round(float(at[1]), 1), round(float(at[2]), 1)]
+    return None
+
+
+def main() -> int:
+    cache = json.load(open(CACHE / "everlook_cache.json", encoding="utf-8"))
+    bulk = json.load(open(CACHE / "quests_bulk.json", encoding="utf-8"))["data"]
+    details = cache.get("quest", {})
+    raw_npcs = cache.get("npc", {})
+    raw_items = cache.get("item", {})
+    quests, want_npcs, want_items = {}, set(), set()
+    giver_info: dict = {}  # quest givers / turn-ins: name, title and position from the quest records
+    stats = Counter()
+    for r in bulk:
+        if r.get("internal"):
+            stats["internal"] += 1
+            continue
+        qid = r["id"]
+        q = {"n": r["name"], "l": r.get("level") or None, "r": r.get("reqlevel") or None}
+        fac = r.get("faction")
+        q["f"] = "A" if fac == "alliance" else "H" if fac == "horde" else None
+        cls = [CLASS_TOKENS[c.strip()] for c in str(r.get("class") or "").split(",") if c.strip() in CLASS_TOKENS]
+        q["c"] = cls or None
+        races = [x.strip() for x in str(r.get("race") or "").split(",") if x.strip()]
+        q["ra"] = races or None
+        q["z"] = r.get("zone_id") or None
+        q["xp"] = r.get("xp") or None
+        q["pre"] = ids(r.get("previous")) or None
+        q["nx"] = ids(r.get("next")) or None
+        q["si"] = r.get("start_item") or None
+        q["rep"] = True if r.get("repeat") == "yes" else None
+        q["ev"] = True if r.get("event") == "yes" else None
+        q["cat"] = r.get("category") or None
+        q["s"] = r.get("giver_id") or None
+        q["e"] = r.get("ender_id") or None
+        if r.get("instance_map"):
+            q["im"] = r["instance_map"]
+        d = details.get(str(qid))
+        if d:
+            stats["detailed"] += 1
+            cdb = d.get("classic_db") or {}
+            pl = d.get("players") or {}
+            frm = (cdb.get("from") or [{}])[0] if cdb.get("from") else {}
+            to = (cdb.get("to") or [{}])[0] if cdb.get("to") else {}
+            q["s"] = q["s"] or frm.get("npc") or (d.get("start") or {}).get("npc")
+            q["e"] = q["e"] or to.get("npc") or (d.get("end") or {}).get("npc")
+            q["sl"] = loc(frm)
+            q["el"] = loc(to)
+            if not q["sl"] and isinstance(pl.get("from_at"), dict) and pl["from_at"].get("map"):
+                fa = pl["from_at"]
+                q["sl"] = [fa["map"], round(fa["x"] / 10, 1), round(fa["y"] / 10, 1)]
+            if not q["el"] and isinstance(pl.get("to_at"), dict) and pl["to_at"].get("map"):
+                ta = pl["to_at"]
+                q["el"] = [ta["map"], round(ta["x"] / 10, 1), round(ta["y"] / 10, 1)]
+            kills = [[k["npc"], k.get("count") or 1] for k in (cdb.get("kill") or []) if isinstance(k, dict) and k.get("npc")]
+            q["k"] = kills or None
+            need = []
+            for it in (cdb.get("need") or []):
+                if isinstance(it, dict) and it.get("item"):
+                    need.append([it["item"], it.get("count") or 1])
+                    want_items.add(it["item"])
+            q["it"] = need or None
+            q["g"] = cdb.get("goal") or None
+            q["min"] = q["r"] or cdb.get("min")
+            if not q["l"]:
+                q["l"] = cdb.get("level")
+            for k in kills:
+                want_npcs.add(k[0])
+            for who, where in ((frm, q["sl"]), (to, q["el"])):
+                if who.get("npc") and who.get("name"):
+                    giver_info.setdefault(who["npc"], {"n": who["name"], "t": who.get("title"), "c": where})
+        else:
+            stats["index_only"] += 1
+        for key in ("s", "e"):
+            if q.get(key):
+                want_npcs.add(q[key])
+        quests[qid] = q
+    # NPCs
+    npcs = {}
+    for nid in sorted(want_npcs):
+        raw = raw_npcs.get(str(nid))
+        if not raw:
+            if nid in giver_info:
+                npcs[nid] = giver_info[nid]
+                stats["npc_from_quest"] += 1
+            else:
+                stats["npc_missing"] += 1
+            continue
+        cdb = raw.get("classic_db") or {}
+        pts = [[int(p[0]), round(float(p[1]), 1), round(float(p[2]), 1)] for p in (cdb.get("at") or [])
+               if isinstance(p, list) and len(p) == 3 and isinstance(p[1], (int, float))]
+        c = camp(pts)
+        npcs[nid] = {"n": raw.get("name") or cdb.get("name"), "c": list(c) if c else None,
+                     "sp": [p for p in pts[:MAX_SPAWNS]] or None}
+        stats["npc"] += 1
+    # items: who drops them (for collect objectives)
+    items = {}
+    for iid in sorted(want_items):
+        raw = raw_items.get(str(iid))
+        if not raw:
+            stats["item_missing"] += 1
+            continue
+        cdb = raw.get("classic_db") or {}
+        drops = []
+        for dby in (cdb.get("dropped_by") or [])[:MAX_DROPS]:
+            if isinstance(dby, list) and dby and isinstance(dby[0], int):
+                drops.append([dby[0], round(float(dby[1]), 3) if len(dby) > 1 and isinstance(dby[1], (int, float)) else None])
+            elif isinstance(dby, dict) and dby.get("npc"):
+                drops.append([dby["npc"], dby.get("chance")])
+        for dr in drops:
+            if dr[0] not in npcs and str(dr[0]) in raw_npcs:
+                rn = raw_npcs[str(dr[0])]
+                pts = [[int(p[0]), round(float(p[1]), 1), round(float(p[2]), 1)] for p in ((rn.get("classic_db") or {}).get("at") or [])
+                       if isinstance(p, list) and len(p) == 3 and isinstance(p[1], (int, float))]
+                c = camp(pts)
+                npcs[dr[0]] = {"n": rn.get("name"), "c": list(c) if c else None, "sp": pts[:MAX_SPAWNS] or None}
+        objs = (cdb.get("objects") or [])[:6] if isinstance(cdb.get("objects"), list) else None
+        items[iid] = {"n": raw.get("name") or cdb.get("name"), "d": drops or None, "o": objs or None}
+        stats["item"] += 1
+
+    OUT.mkdir(exist_ok=True)
+    build = bulk and cache.get("quest") and next(iter(details.values()), {}).get("build")
+    header = f"-- ClaudeGuideDB: baked {time.strftime('%Y-%m-%d')} from EverlookDB (build {build}). Generated by tools/bake_db.py; do not edit.\n"
+
+    def write(name, var, table):
+        with open(OUT / name, "w", encoding="utf-8", newline="\n") as f:
+            f.write(header + "local _, ns = ...\nlocal t = {}\nns." + var + " = t\n")
+            for k in sorted(table):
+                f.write(f"t[{k}]={lval(table[k])}\n")
+    write("Quests.lua", "quests", quests)
+    write("NPCs.lua", "npcs", npcs)
+    write("Items.lua", "items", items)
+    with open(OUT / "Meta.lua", "w", encoding="utf-8", newline="\n") as f:
+        f.write(header + "local _, ns = ...\nns.meta = " + lval({"build": build, "baked": time.strftime("%Y-%m-%d"),
+                "quests": len(quests), "detailed": stats["detailed"], "npcs": len(npcs), "items": len(items)}) + "\n")
+    print(dict(stats), {p.name: round(p.stat().st_size / 1e6, 2) for p in OUT.glob("*.lua")})
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

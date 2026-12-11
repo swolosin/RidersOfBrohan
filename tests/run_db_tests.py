@@ -1,0 +1,43 @@
+"""Load the baked ClaudeGuideDB in plain Lua and check the lookup API on real data."""
+import os, sys
+from lupa import lua51
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DBDIR = os.path.join(ROOT, "ClaudeGuideDB")
+fails = []
+def check(name, cond):
+    print(("ok   " if cond else "FAIL ") + name)
+    if not cond: fails.append(name)
+
+lua = lua51.LuaRuntime(unpack_returned_tuples=True)
+ns = lua.table()
+for line in open(os.path.join(DBDIR, "ClaudeGuideDB.toc"), encoding="utf-8"):
+    line = line.strip()
+    if line and not line.startswith("#"):
+        fn = lua.execute("return function(...) " + open(os.path.join(DBDIR, line), encoding="utf-8").read() + "\nend")
+        fn("ClaudeGuideDB", ns)
+DB = ns.DB
+q56 = DB.Quest(56)
+check("quest 56 loaded", q56 is not None and q56.n == "The Night Watch")
+check("giver location", q56.sl[1] == 1431 and abs(q56.sl[2] - 73.5) < 0.5)
+check("kill objectives", q56.k[1][1] == 48 and q56.k[1][2] == 8)
+check("mob camp", DB.Where(48)[0] == 1431)
+human_priest = lua.eval('{ class = "PRIEST", race = "Human", faction = "A", level = 23 }')
+check("alliance quest ok for human", DB.Eligible(q56, human_priest) is True)
+orc = lua.eval('{ class = "WARRIOR", race = "Orc", faction = "H", level = 23 }')
+check("alliance quest blocked for horde", DB.Eligible(q56, orc)[1] == "faction")
+q26 = DB.Quest(26)
+check("druid class quest blocked for priest", DB.Eligible(q26, human_priest)[1] == "class")
+none = lua.eval("{}")
+avail = list(DB.Available(human_priest, none, none).values())
+check("some quests available at 23", len(avail) > 20)
+check("night watch chain start available at 23", 56 in avail)
+check("no horde quests offered", all(ns.quests[i].f != "H" for i in avail))
+done = lua.eval("{ [56] = true }")
+avail2 = list(DB.Available(human_priest, done, none).values())
+check("follow-up unlocks after 56", 57 in avail2 and 57 not in avail)
+low = lua.eval('{ class = "PRIEST", race = "Human", faction = "A", level = 1 }')
+a1 = list(DB.Available(low, none, none).values())
+check("level-1 human sees Northshire start", 783 in a1)
+print(f"meta: {dict(ns.meta)}")
+print("All DB tests passed." if not fails else f"{len(fails)} failed")
+sys.exit(1 if fails else 0)
