@@ -265,6 +265,8 @@ function State.Profile()
 		gear = State.Gear(),
 		reputation = State.Reputation(),
 		logistics = ns.Logistics and ns.Logistics.Profile() or nil,
+		-- recipe IDs each profession window listed as learned (UNCONFIRMED: equal to our data's spell IDs)
+		recipes = ns.QuestData and ns.QuestData.RecipesProfile() or nil,
 	}
 end
 

@@ -481,6 +481,23 @@ def main():
         check("/rob recipes marks a recipe you know", "you know it" in out, out[:300])
         lua.execute("WOW.knownSpells = nil")
         lua.execute("WOW.printed = {}")
+        ns.QuestData.Recipes("alch")
+        check("/rob recipes asks to open the profession window once", "Open your Alchemy window once" in lua.eval("table.concat(WOW.printed, ' ')"))
+        # the profession window's list (C_TradeSkillUI) is cached per profession by skill line, not name
+        lua.execute(f"""C_TradeSkillUI = {{
+            GetBaseProfessionInfo = function() return {{ professionID = 2823, parentProfessionID = 171, professionName = 'Alquimia' }} end,
+            GetAllRecipeIDs = function() return {{ {first.id}, 99999 }} end,
+            GetRecipeInfo = function(id) return {{ recipeID = id, learned = id == {first.id} }} end }}
+            RidersOfBrohan.char.recipes = nil
+            RidersOfBrohan:Fire('TRADE_SKILL_SHOW') WOW.RunTimers() WOW.printed = {{}}""")
+        rec = ns.char.recipes
+        check("profession window: learned recipes cached under the English profession", rec is not None and rec.Alchemy is not None
+              and rec.Alchemy[first.id] is True and rec.Alchemy[99999] is None)
+        ns.QuestData.Recipes("alch")
+        out = lua.eval("table.concat(WOW.printed, '\\n')")
+        check("/rob recipes knows recipes from the profession window", "you know it" in out and "Open your" not in out, out[:300])
+        check("snapshot lists the window's recipes for the AI", ns.State.Profile().recipes.Alchemy[1] == first.id)
+        lua.execute("C_TradeSkillUI = nil RidersOfBrohan.char.recipes = nil WOW.printed = {}")
         check("profession name: empty text is no profession", ns.QuestData.ProfessionName("") is None and ns.QuestData.ProfessionName("  ") is None
               and ns.QuestData.ProfessionName("tail") == "Tailoring")
         # only Tailoring learned: the no-argument form must show Tailoring, not the first name in the list
