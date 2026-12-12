@@ -843,6 +843,50 @@ def main():
         ns.db.flightNudge = True
         prof = ns.State.Profile()
         check("snapshot has logistics for the AI", prof.logistics is not None and prof.logistics.flightMasters[1] == 352)
+        # flight map node states: isUndiscovered wins; state 2 (unreachable) is a path you know
+        NK = LG.NodeKnown
+        check("flight node known: isUndiscovered first, state 0-2 all known", NK(lua.eval("{ isUndiscovered = true, state = 1 }")) is False
+              and NK(lua.eval("{ isUndiscovered = false, state = 2 }")) is True and NK(lua.eval("{ state = 2 }")) is True and NK(lua.eval("{}")) is True)
+        check("log room: free slots above the warning margin", LG.Room(5, 7) == 0 and LG.Room(3, 25) == 20 and LG.Room(9, 7) == 0)
+        # L.Tick for real: no reminder until a flight map has been opened once
+        fm = None
+        for hit in ns.QuestData.db.DB.FindService("flight master", "A").values():
+            c = hit.npc.c
+            if c and c[1] in (1429, 1436, 1433):
+                fm = (hit.id, c[1], c[2], c[3], hit.npc.n)
+                break
+        check("a flight master on the test maps", fm is not None)
+        if fm:
+            lua.execute(f"""WOW.saidLines = {{}} WOW.realSay = RidersOfBrohan.Say
+                RidersOfBrohan.Say = function(m) table.insert(WOW.saidLines, m) end
+                RidersOfBrohan.char.flights = {{}} RidersOfBrohan.char.flightsSeeded = nil
+                WOW.zoneMap = {fm[1]} WOW.px = {fm[2] / 100} WOW.py = {fm[3] / 100}""")
+            LG.Tick(LG.EVERY)
+            check("flight reminder: silent before any flight map was opened", lua.eval("#WOW.saidLines") == 0, lua.eval("WOW.saidLines[1]"))
+            lua.execute("WOW.printed = {} SlashCmdList.RIDERSOFBROHAN('flights')")
+            check("/rob flights asks to open a flight map once", "Open any flight map once" in lua.eval("table.concat(WOW.printed, ' ')"))
+            ns.char.flightsSeeded = True
+            LG.Tick(LG.EVERY)
+            said = lua.eval("WOW.saidLines[1]") or ""
+            check("flight reminder once seeded: names the master you don't have", fm[4] in said and "don't have this flight path" in said, said)
+            LG.Tick(LG.EVERY)
+            check("flight reminder: said once", lua.eval("#WOW.saidLines") == 1)
+            lua.execute("RidersOfBrohan.Say = WOW.realSay WOW.printed = WOW._kl")
+        # O.Tick once: runs end to end; extras are capped to the log's room, most XP first
+        Op = ns.Opportunity
+        lua.execute("WOW.extraFound = 0 RidersOfBrohan.char.extraQuests = {}")
+        Op.Tick(Op.EVERY)
+        check("extras tick runs without a plan and adds nothing", len(list(ns.char.extraQuests.keys())) == 0)
+        realFind = Op.Find
+        Op.Find = lua.eval("""function() return { { id = 9001, q = { n = 'Small', l = 24, xp = 100 } },
+            { id = 9002, q = { n = 'Big', l = 24, xp = 900 } }, { id = 9003, q = { n = 'Mid', l = 24, xp = 500 } } } end""")
+        lua.execute("""C_QuestLog.GetMaxNumQuestsCanAccept = function() return 5 end
+            WOW.quests = { { questID = 1, title = 'A', level = 24 }, { questID = 2, title = 'B', level = 24 } }""")
+        Op.Tick(Op.EVERY)
+        added = sorted(ns.char.extraQuests.keys())
+        check("extras: only as many as the log has room for, the most XP first", added == [9002], added)
+        Op.Find = realFind
+        lua.execute("C_QuestLog.GetMaxNumQuestsCanAccept = nil WOW.quests = {} RidersOfBrohan.char.extraQuests = {} WOW.zoneMap = 1436 WOW.px, WOW.py = 0.5, 0.5")
         # --- quest narration and the journal (Narrator.lua) ---
         N = ns.Narrator
         check("narrator: clean game text", N.Clean("|cffff0000Red|r text|nnext\n line") == "Red text next line")
