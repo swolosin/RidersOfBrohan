@@ -303,6 +303,10 @@ end
 -- (est = "area" or "quest" when the mob's level is an estimate; see DB.SpotLevel).
 -- cost is a multiplier (1 = ideal): level fit x elite x 1/sqrt(drop chance) x small-camp penalty.
 DB.MIN_DROP = 0.04
+-- Droppers with no known chance (QuestieDrops.lua lists every dropper without chances): routed as if
+-- this likely, so a known 40% dropper at your level still wins, but an at-level unknown one beats a
+-- deadly known one.
+DB.UNKNOWN_DROP = 0.15
 function DB.ObjectiveSpots(q, who, done)
 	local out = {}
 	if not q then return out end
@@ -331,7 +335,8 @@ function DB.ObjectiveSpots(q, who, done)
 		local item = ns.items and ns.items[it[1]]
 		if item and not (done and done(item.n)) then
 			for _, d in ipairs(item.d or {}) do
-				if (d[2] or 1) >= DB.MIN_DROP then add(d[1], "drop", d[2] or 1) end
+				local chance = d[2] or DB.UNKNOWN_DROP
+				if chance >= DB.MIN_DROP then add(d[1], "drop", chance) end
 			end
 			if item.o then
 				local pts = {}
@@ -458,23 +463,52 @@ function DB.GroupByArea(ids, who)
 	return groups
 end
 
+-- Continents by UiMap id (Classic maps; 1 Kalimdor, 2 Eastern Kingdoms). Forever's new zones are
+-- left out until a source says where they are (Mount Hyjal is in Kalimdor): UNCONFIRMED.
+DB.CONTINENT = {}
+for _, m in ipairs({ 1411, 1412, 1413, 1438, 1439, 1440, 1441, 1442, 1443, 1444, 1445, 1446, 1447, 1448, 1449,
+	1450, 1451, 1452, 1454, 1456, 1457, 2482 }) do DB.CONTINENT[m] = 1 end
+for _, m in ipairs({ 1416, 1417, 1418, 1419, 1420, 1421, 1422, 1423, 1424, 1425, 1426, 1427, 1428, 1429, 1430,
+	1431, 1432, 1433, 1434, 1435, 1436, 1437, 1453, 1455, 1458 }) do DB.CONTINENT[m] = 2 end
+DB.CITY = { [1453] = true, [1454] = true, [1455] = true, [1456] = true, [1457] = true, [1458] = true }
+
+-- How much a zone's quest XP counts from where you are: staying beats moving, moving on the same
+-- continent beats a boat or zeppelin. Unknown continents sit in between.
+DB.ZONE_STAY, DB.ZONE_SAME_CONT, DB.ZONE_OTHER_CONT, DB.ZONE_UNKNOWN = 1.3, 1.0, 0.55, 0.8
+function DB.ZoneFactor(map, here)
+	if not here then return 1 end
+	if map == here then return DB.ZONE_STAY end
+	local a, b = DB.CONTINENT[map], DB.CONTINENT[here]
+	if not (a and b) then return DB.ZONE_UNKNOWN end
+	return a == b and DB.ZONE_SAME_CONT or DB.ZONE_OTHER_CONT
+end
+
 -- Which zones have the most good questing for `who` right now (completionist view: zones are best
--- done nearly whole). Counts quests a solo player can do at level-1..level+2 by giver zone.
--- { { map, name, quests, xp, group, dungeon, low, high }, ... } best first.
-function DB.ZoneOverview(who, completed, inLog)
+-- done nearly whole). Counts quests a solo player can do at level-1..level+2 by the zone where the
+-- WORK is (a Stormwind giver who sends you to Westfall counts for Westfall); a quest with nothing to
+-- kill or collect counts where you hand it in. With `here` (the map you're on), zones are ranked by
+-- xp x DB.ZoneFactor, so the guide doesn't send you across the sea for a few more quests.
+-- { { map, name, quests, xp, score, group, dungeon, low, high }, ... } best first.
+function DB.ZoneOverview(who, completed, inLog, here)
 	local ids = DB.Available(who, completed or {}, inLog, { above = 2 })
 	local by = {}
 	local level = who.level or 1
 	for _, id in ipairs(ids) do
 		local q = ns.quests[id]
-		local map = q.sl and q.sl[1]
+		local kind = DB.QuestKind(q)
+		local map
+		if kind == "dungeon" or kind == "group" then
+			map = q.sl and q.sl[1]
+		else
+			local a = (q.k or q.it) and DB.Area(q, who)
+			map = (a and a.map) or (q.el and q.el[1]) or (q.sl and q.sl[1])
+		end
 		if map then
 			local z = by[map]
 			if not z then
 				z = { map = map, name = ns.zones and ns.zones[map], quests = 0, xp = 0, group = 0, dungeon = 0, low = 99, high = 0 }
 				by[map] = z
 			end
-			local kind = DB.QuestKind(q)
 			if kind == "dungeon" then z.dungeon = z.dungeon + 1
 			elseif kind == "group" then z.group = z.group + 1
 			elseif not q.l or q.l >= DB.GrayLevel(level) then
@@ -484,8 +518,14 @@ function DB.ZoneOverview(who, completed, inLog)
 		end
 	end
 	local out = {}
-	for _, z in pairs(by) do if z.quests >= 3 then out[#out + 1] = z end end -- one stray quest is no reason to go
-	table.sort(out, function(a, b) if a.xp ~= b.xp then return a.xp > b.xp end return a.map < b.map end)
+	for _, z in pairs(by) do
+		-- one stray quest is no reason to go; a city is a stop, not a questing zone
+		if z.quests >= 3 and not (DB.CITY[z.map] and z.map ~= here) then
+			z.score = z.xp * DB.ZoneFactor(z.map, here)
+			out[#out + 1] = z
+		end
+	end
+	table.sort(out, function(a, b) if a.score ~= b.score then return a.score > b.score end return a.map < b.map end)
 	return out
 end
 

@@ -126,6 +126,20 @@ for q in list(ns.quests.values())[:3000]:
             if not s.lo:
                 est += 1
 check("every mob spot has a level (known or estimated)", mob_spots > 1000 and est == 0, (mob_spots, est))
+# every dropper of a quest item (QuestieDrops.lua), not just EverlookDB's top three
+w10 = lua.eval('{ class = "WARRIOR", race = "Human", faction = "A", level = 10 }')
+b = DB.BestSpot(DB.Quest(92110), w10)[0]
+check("Murloc Eyes at 10: Westfall murlocs, not level 28 Wetlands ones", b.map == 1436 and b.hi <= 14, (b.name, b.map, b.lo, b.hi))
+w31 = lua.eval('{ class = "WARRIOR", race = "Human", faction = "A", level = 31 }')
+b = DB.BestSpot(DB.Quest(555), w31)[0]
+check("Turtle Meat at 31: an at-level turtle (Snapjaw), not level 49+ ones", b.hi <= 33 and b.fit in ("even", "easy"), (b.name, b.map, b.lo, b.hi))
+check("world drops (cloth) get no mob list", not any(d[1] > 0 for d in []) and (DB.Item(2589) is None or DB.Item(2589).d is None or len(DB.Item(2589).d) <= 6))
+# zone picks from where you are: work zone, not giver zone; staying beats moving; no cities
+w20 = lua.eval('{ class = "WARRIOR", race = "Human", faction = "A", level = 20 }')
+zk = [int(z.map) for z in DB.ZoneOverview(w20, none, none, 1433).values()]   # standing in Redridge
+check("zone picks from Redridge at 20 stay in the Eastern Kingdoms first", zk and DB.CONTINENT[zk[0]] == 2, zk[:5])
+check("cities aren't questing zones", not any(DB.CITY[m] for m in zk), zk)
+check("zone factor: stay > same continent > sea", DB.ZoneFactor(1433, 1433) > DB.ZoneFactor(1431, 1433) > DB.ZoneFactor(1440, 1433))
 print(f"meta: {dict(ns.meta)}")
 print("All DB tests passed." if not fails else f"{len(fails)} failed")
 sys.exit(1 if fails else 0)

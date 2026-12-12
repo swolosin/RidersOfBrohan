@@ -76,6 +76,10 @@ for f in ("A", "H"):
     check(f"coverage {f}: mob levels for half or more of placed quests", tot["leveled"] >= 0.5 * tot["placed"], tot)
     check(f"coverage {f}: every level band 1-55 has 50+ solo quests", all(r["quests"] >= 50 for r in rows[f][:11]), [r["quests"] for r in rows[f]])
 check("coverage: class quests counted per class (Paladin is Alliance only)", "PALADIN" not in cls["H"] and sum(cls["A"]["PALADIN"]) > 0)
+import import_questie_drops as iqd  # noqa: E402
+check("questie import: splits a row with strings and nested tables", iqd.fields("'A, b',{1,2},nil,{[3]={{1.0,2.0}}}") == ["'A, b'", "{1,2}", "nil", "{[3]={{1.0,2.0}}}"])
+rows = iqd.parse_items("[730] = {'Murloc Eye',{46,126},nil,nil,nil,nil,nil,nil,11,0,0,7,0},\n[2589] = {'Linen Cloth',{" + ",".join(str(i) for i in range(200)) + "},nil,nil,nil,nil,nil,nil,5,0,0,7,0},\n[765] = {'Silverleaf',{1,2},{1617},nil,nil,nil,nil,nil,5,0,0,7,0},\n")
+check("questie import: mob drops kept, world drops and herbs left out", rows == {730: [46, 126]}, rows)
 lv = bake_db.read_levels(bake_db.ROOT / "RidersOfBrohan_Data" / "NPCLevels.lua")
 check("bake: reads back the shipped NPCLevels.lua", len(lv) > 3000 and all(lo <= hi for lo, hi, _ in lv.values()), len(lv))
 # every quest at a plan's stops must be decided: done by the plan or skipped

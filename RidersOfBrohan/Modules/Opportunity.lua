@@ -16,7 +16,8 @@ O.HANDIN, O.WORK, O.STAY = 60, 150, 250 -- detour distances: hand in, start an o
 
 -- Pure judgement (tested) -----------------------------------------------------------------
 -- q = quest record; ctx = { level, xpMax, turninNear (bool), dropChance (avg 0-1 or nil),
---   kind (DB.QuestKind: "dungeon"/"group"/"kill"/...), completionist (bool), minPct }
+--   kind (DB.QuestKind: "dungeon"/"group"/"kill"/...), completionist (bool), minPct,
+--   spot (DB.BestSpot for this character: { fit, hi, ... } or nil) }
 -- returns verdict, reason, effort (rough number of kills/loots; 99 = not solo now). Verdicts:
 --   "do"    worth doing now
 --   "skip"  not worth the time (gray, or too little XP for the work)
@@ -29,6 +30,11 @@ function O.Judge(q, ctx)
 	if q.im or ctx.kind == "dungeon" then return "group", "it's a dungeon quest - take it when you run the dungeon with a group", 99 end
 	if q.l and q.l - level >= O.LATER then
 		return "later", ("it's level %d - come back at level %d"):format(q.l, q.l - 2), 99
+	end
+	-- every place to do it is 4+ levels above you (ctx.spot = the best spot, DB.BestSpot)
+	local sp = ctx.spot
+	if sp and sp.fit == "deadly" and sp.hi then
+		return "later", ("its mobs are level %d - come back at level %d"):format(sp.hi, sp.hi - 2), 99
 	end
 	if ctx.kind == "group" and not (q.l and level - q.l >= 3) then
 		return "group", "it goes through elite mobs - bring a group, or come back a few levels higher", 99
@@ -109,9 +115,10 @@ function O.Context(q, turninNear)
 		turninNear = d ~= nil and d < 900
 	end
 	local DB = ns.QuestData.db and ns.QuestData.db.DB
+	local spot = DB and DB.BestSpot and (q.k or q.it) and DB.BestSpot(q, ns.QuestData.Who()) or nil
 	return { level = UnitLevel("player"), xpMax = UnitXPMax("player"), turninNear = turninNear, dropChance = AvgDrop(q),
 		minPct = ns.Focus.MinXpPct(), kind = DB and DB.QuestKind and DB.QuestKind(q) or nil,
-		completionist = ns.db.completionist ~= false }
+		completionist = ns.db.completionist ~= false, spot = spot }
 end
 
 -- Good, on-route quests from givers around you that the plan doesn't have: list of { id, q }

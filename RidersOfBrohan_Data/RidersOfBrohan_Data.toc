@@ -15,4 +15,5 @@ Services.lua
 Nodes.lua
 Recipes.lua
 NPCLevels.lua
+QuestieDrops.lua
 API.lua

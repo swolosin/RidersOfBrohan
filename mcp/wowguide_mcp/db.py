@@ -261,11 +261,12 @@ def same_area_groups(ids: list[int], w: dict) -> list[list[int]]:
 
 def zone_overview(w: dict, limit: int = 6) -> list[dict]:
     """Zones with the most solo questing for this character now (quests from level-1 to level+2,
-    gray ones left out), best first. group/dungeon = quests there that need a group."""
+    gray ones left out), counted where the work is, best first from the zone they're in (staying
+    beats moving, another continent counts less). group/dungeon = quests there that need a group."""
     lua, ns = _ns()
     completed = lua.table_from({int(q): True for q in w.get("completed") or []})
     in_log = lua.table_from({int(q): True for q in w.get("in_log") or [] if q})
-    rows = ns.DB.ZoneOverview(_who_t(lua, w), completed, in_log)
+    rows = ns.DB.ZoneOverview(_who_t(lua, w), completed, in_log, w.get("mapID"))
     out = []
     for z in list(rows.values())[:limit]:
         out.append({"zone": zone_name(z.map), "mapID": z.map, "solo_quests": z.quests, "xp": z.xp,

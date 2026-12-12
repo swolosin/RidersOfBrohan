@@ -14,3 +14,4 @@ the attributions above. Personal project; not affiliated with Blizzard or any of
 
 - Profession recipes and recipe-item sources: EverlookDB bulk downloads (everlookdb.com/downloads/spells.json, items.json), same sources and licences as above.
 - Mob levels and elite/boss ranks (`NPCLevels.lua`): **QuestieDB** WoW Forever data (https://github.com/Questie/QuestieDB, `data/Forever/foreverNpcDB.lua`), GPL-3.0, imported by `tools/import_npc_levels.py`. Its levels come from Classic Era data; where Forever retuned a mob, the in-game level wins (see docs/QA/IN_GAME_TEST_PLAN.md, "Mob levels").
+- Every mob that drops a quest item, with its spawns and level (`QuestieDrops.lua`): **QuestieDB** WoW Forever data (`data/Forever/foreverItemDB.lua` and `foreverNpcDB.lua`), GPL-3.0, imported by `tools/import_questie_drops.py`. No drop chances in that source; spawns converted to UiMap ids and thinned to 30 per mob.
