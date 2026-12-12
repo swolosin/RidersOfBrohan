@@ -57,8 +57,11 @@ we provide a stand-in when the real TomTom isn't installed.
 `Auctionator.API.v1.GetAuctionPriceByItemLink(callerID, link)`,
 `GetAuctionAgeByItemLink(callerID, link)`.
 
-## Tooling on this machine
-* `C:\Dev\tools\luacheck\luacheck.exe` (v1.2.0) — lint, config in `.luacheckrc`.
+## Tooling
+* `luacheck` on PATH (Windows: the standalone luacheck.exe; macOS: `brew install luacheck`;
+  Debian/Ubuntu: `apt install lua-check`) — lint, config in `.luacheckrc`. `tests/run_all.py` runs it
+  when it finds it and says so when it doesn't.
+* CI (`.github/workflows/ci.yml`) runs `tests/run_all.py` on Windows, macOS and Linux for every push and PR.
 * `lupa` (pip) — real Lua 5.1 inside Python; used by `tests/run_tests.py` and `tools/read_state.py`.
 * Recommended extras: VS Code + "WoW API" extension (Ketho) for autocomplete;
   BugGrabber + BugSack in game to catch Lua errors; `/console scriptErrors 1` to see errors.

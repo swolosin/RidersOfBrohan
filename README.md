@@ -26,6 +26,11 @@ Works on **Windows, macOS and Linux**.
 | **Your AI writes the plan** | Type `/rob sync`. Your AI reads your level, quests, bags, talents and zone, checks real Forever quest data, and writes the fastest next steps. `/reload` and go. |
 | **Hands-off companion** | Optional app that runs next to the game. Finish a plan and a fresh one shows up a minute later. |
 | **Any brain** | Claude Code, an OpenAI key, or a local model. Local models only choose and order quests; every coordinate comes from our quest data, so a small model can't send you into a lake. |
+| **The camp at your level** | Many quests' mobs live in several camps on the same map at different levels. The arrow picks the one that fits you (a level 13 on Westfall Stew gets the boars and vultures at its level, not the level 30 mobs that drop the same meat) and says the mob's level. |
+| **Fewer trips to town** | Before you walk out, it reminds you to pick up the other quests done at the same camp. At a turn-in, it tells you when the next part sends you straight back. |
+| **Knows a group quest when it sees one** | Elite and dungeon quests are called what they are and left for later ("come back at level 18") instead of getting you killed. |
+| **Camping, Forever's new system** | `/rob camp`: how to unlock camping, your campfire, the camp object your profession can build and its buff, and when a Camp Tent tops up your rested XP. |
+| **Profession coach** | `/rob prof`: when to train the next rank, when a gathering skill has fallen behind your level, free profession slots. |
 | **No quest homework** | The plan already decided which quests are worth it. If it missed a good one on your way, it quietly joins the route. No pop-ups, no asking. |
 | **A map that isn't a mess** | Map modes: **focus** (only your plan), **nearby**, or **all**. Your AI can switch them for you. |
 | **The NPC is the truth** | If a quest giver turns out not to have the quest, the arrow says so once and moves on. Quests that start from a dropped item are never sent to an NPC. |
@@ -103,6 +108,9 @@ Blizzard's design, and it keeps your account safe.
 | `/rob way [zone] x y`, `/rob clear` | point the arrow anywhere, clear it |
 | `/rob ranks`, `/rob bars` | newest spell ranks on your bars, preview the AI's bar plan |
 | `/rob route`, `/rob dungeons` | leveling route and dungeons for your level |
+| `/rob camp` | camping: unlock quest, your campfire and camp objects, rested XP |
+| `/rob prof` | professions: training due, skills behind your level, free slots |
+| `/rob completionist on\|off` | take every at-level quest in your area (on, the default) or only the best XP |
 | `/rob ah` | what's worth selling (at the auction house the list opens by itself) |
 | `/rob selftest` | check everything works |
 
@@ -116,11 +124,16 @@ Seriously: use AI to hack on this. Open the repo in your favorite AI coding tool
 uv run --directory mcp python ../tests/run_all.py     # all checks: lint + every test suite
 ```
 
+The same checks run on Windows, macOS and Linux for every push. Testing in the game itself follows
+**[docs/QA/IN_GAME_TEST_PLAN.md](docs/QA/IN_GAME_TEST_PLAN.md)**; the whole QA cycle is in
+**[docs/QA/QA_PLAN.md](docs/QA/QA_PLAN.md)**.
+
 ## Credits
 
 Quest, NPC, item and recipe data comes from **[EverlookDB](https://everlookdb.com)**, which combines the
 WoW Forever client and Blizzard's Game Data API, EG Link (CC BY 4.0), classic-db / CMaNGOS (GPL-3.0),
-AllTheThings (MIT) and its players' sightings. See [RidersOfBrohan_Data/NOTICE.md](RidersOfBrohan_Data/NOTICE.md).
+AllTheThings (MIT) and its players' sightings. Mob levels also come from **[QuestieDB](https://github.com/Questie/QuestieDB)**
+(GPL-3.0). See [RidersOfBrohan_Data/NOTICE.md](RidersOfBrohan_Data/NOTICE.md).
 
 Fan project; not affiliated with Blizzard Entertainment. World of Warcraft is a trademark of Blizzard
 Entertainment, Inc.
