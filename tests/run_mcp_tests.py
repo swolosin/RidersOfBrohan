@@ -63,6 +63,13 @@ from wowguide_mcp import everlook  # noqa: E402
 check("everlook level: Forever client numbers first", everlook.npc_level({"game_client": {"level": 12, "maxlevel": 13, "classification": 1}, "classic_db": {"lvl": [10, 11]}}) == {"level": [12, 13], "rank": "elite", "level_source": "game_client"})
 check("everlook level: classic-db lvl as fallback", everlook.npc_level({"classic_db": {"lvl": [10, 11], "rank": 0}})["level"] == [10, 11])
 check("everlook level: nothing known", everlook.npc_level({})["level"] is None)
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tools"))
+import bake_db  # noqa: E402
+check("bake: Forever elite becomes rank 1", bake_db.level_of({"game_client": {"level": 30, "maxlevel": 31, "classification": "elite"}}) == (30, 31, 1))
+check("bake: classic-db levels when the client has none", bake_db.level_of({"classic_db": {"lvl": [5, 6], "rank": 0}}) == (5, 6, 0))
+check("bake: no level, no row", bake_db.level_of({"name": "x"}) is None)
+lv = bake_db.read_levels(bake_db.ROOT / "RidersOfBrohan_Data" / "NPCLevels.lua")
+check("bake: reads back the shipped NPCLevels.lua", len(lv) > 3000 and all(lo <= hi for lo, hi, _ in lv.values()), len(lv))
 # every quest at a plan's stops must be decided: done by the plan or skipped
 darkshire = [{"title": "x", "zone": "Duskwood", "x": 73.6, "y": 46.9, "pickup": 56}]
 und = db.undecided_at_stops(w, darkshire, {})
