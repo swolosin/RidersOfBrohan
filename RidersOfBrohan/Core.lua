@@ -34,8 +34,11 @@ ns.defaults = {
 	-- the guide's lines go there instead of chat (chatToo = true prints them in chat as well).
 	panel         = { shown = true, point = "RIGHT", x = -30, y = 120, width = 300, chatToo = false, closed = {} },
 	-- quest narration with the game's text-to-speech (/rob voice). read = "detail" (when you open a
-	-- quest) or "accept"; voice = index into C_VoiceChat.GetTtsVoices(); rate -10..10; volume 0..100.
-	voice         = { on = false, rate = 0, volume = 100, read = "detail", chain = true, progress = true, turnin = true },
+	-- quest) or "accept"; voice = the narrator, an index into C_VoiceChat.GetTtsVoices(); male / female =
+	-- the voices for male / female quest givers (nil = picked from the voice names); acted = quest givers
+	-- speak in their own voice (false = everything in the narrator's); rate -10..10; volume 0..100.
+	voice         = { on = false, rate = 0, volume = 100, read = "detail", chain = true, progress = true, turnin = true,
+		acted = true },
 	questTooltips = true,      -- quest progress lines on mob and item tooltips
 	completionist = true,      -- do every at-level quest in the area you're in (/rob completionist off)
 	nodes         = { herb = {}, mine = {} }, -- account-wide gathered node memory

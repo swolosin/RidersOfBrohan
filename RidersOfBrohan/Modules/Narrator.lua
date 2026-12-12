@@ -8,6 +8,11 @@
 --            before this you did ..."), and who takes it back. When the objectives are done: where
 --            to hand it in. Off by default: /rob voice on. Reads nothing you didn't open; never
 --            presses anything.
+-- Who speaks: the quest giver's own words (quest text, progress and completion text) in a voice that
+-- matches the NPC (male or female, from UnitSex at the quest window), and everything else (title,
+-- your task, the chain, where to hand it in) in the narrator voice the player picks. The game's
+-- voices can't emote, so "acted" here means the right voice per speaker; acted performances are
+-- SpeakStone's AI voice packs, which we leave the quest text to when it's loaded.
 -- If another narration addon is loaded (Forever TTS / VoiceOver, SpeakStone) it reads the quest
 -- text and we only add the chain lines, so you don't hear it twice. Their folder names here are
 -- UNCONFIRMED (docs/research/2026-12-12_quest_narration.md).
@@ -59,6 +64,53 @@ function N.Pieces(s, max)
 	end
 	flush()
 	return out
+end
+
+-- Voices by name -> sex (2 male, 3 female, as UnitSex), so an NPC gets a voice that fits without the
+-- player setting anything. The names are the usual Windows (SAPI / OneCore / natural) and macOS voices;
+-- what a client lists depends on the computer (UNCONFIRMED per machine; /rob voice male|female <n> sets
+-- them by hand).
+N.VOICE_SEX = {}
+for _, n in ipairs({ "david", "mark", "george", "james", "richard", "ravi", "sean", "guy", "davis", "christopher",
+	"eric", "roger", "steffan", "ryan", "william", "liam", "connor", "andrew", "brian", "tony", "jason",
+	"stefan", "paul", "pablo", "raul", "alex", "fred", "daniel", "rishi", "tom", "evan", "nathan", "oliver",
+	"arthur", "aaron", "gordon", "lee", "reed", "rocko", "eddy", "grandpa", "ralph", "junior", "albert",
+	"thomas", "yannick", "jorge", "juan", "luca", "diego", "xander", "otoya", "male" }) do N.VOICE_SEX[n] = 2 end
+for _, n in ipairs({ "zira", "hazel", "susan", "catherine", "linda", "heera", "aria", "jenny", "ana", "michelle",
+	"sonia", "libby", "natasha", "clara", "emily", "ava", "emma", "jane", "nancy", "sara", "katja", "hedda",
+	"hortense", "julie", "helena", "laura", "sabina", "samantha", "victoria", "karen", "moira", "tessa",
+	"fiona", "veena", "allison", "joelle", "noelle", "zoe", "kate", "serena", "martha", "nicky", "sandy",
+	"shelley", "flo", "grandma", "kathy", "amelie", "anna", "monica", "paulina", "alice", "kyoko", "yuna",
+	"female" }) do N.VOICE_SEX[n] = 3 end
+
+-- 2 / 3 / nil for a voice name like "Microsoft Zira Desktop - English (United States)" or "Samantha".
+function N.GuessSex(name)
+	if type(name) ~= "string" then return nil end
+	for w in name:lower():gmatch("%a+") do
+		if w ~= "microsoft" and N.VOICE_SEX[w] then return N.VOICE_SEX[w] end
+	end
+	return nil
+end
+
+-- The voiceID for a speaker: sex nil = the narrator; 2 / 3 = a male / female NPC. cfg.voice, cfg.male
+-- and cfg.female are indexes into the voice list the player chose; otherwise the first voice whose
+-- name fits, preferring one that isn't the narrator's. alt is the game's "alternate" voice, used for
+-- an NPC when no voice fits, so the giver at least sounds different from the narrator.
+function N.PickVoice(voices, cfg, sex, std, alt)
+	local function at(i) return i and voices[i] and voices[i].voiceID end
+	local narrator = at(cfg.voice) or std or (voices[1] and voices[1].voiceID) or 0
+	if sex ~= 2 and sex ~= 3 then return narrator end
+	if cfg.acted == false then return narrator end
+	local chosen = at(sex == 2 and cfg.male or cfg.female)
+	if chosen then return chosen end
+	local fallback
+	for _, v in ipairs(voices) do
+		if N.GuessSex(v.name) == sex then
+			if v.voiceID ~= narrator then return v.voiceID end
+			fallback = fallback or v.voiceID
+		end
+	end
+	return fallback or alt or narrator
 end
 
 local function FirstSentence(s)
@@ -123,12 +175,23 @@ local function EnderName(DB, q)
 	return npc and npc.n
 end
 
--- What the voice says when you open a quest: its title, then its text.
+-- What the voice says when you open a quest: its title (narrator), then its text (the quest giver).
 function N.DetailScript(entry)
 	local out = {}
 	if entry.t then out[1] = entry.t .. "." end
 	for _, p in ipairs(N.Pieces(entry.x or "")) do out[#out + 1] = p end
 	return out
+end
+
+-- The same as speaker parts: { narrator lines }, { giver lines }.
+function N.DetailParts(entry)
+	return entry.t and { entry.t .. "." } or {}, N.Pieces(entry.x or "")
+end
+
+local function SayDetail(entry, replace)
+	local title, words = N.DetailParts(entry)
+	N.Say(title, replace)
+	N.Say(words, false, entry.gs)
 end
 
 -- What it says once you accept and walk off: your task, the chain, who takes it back.
@@ -213,24 +276,32 @@ function N.Voices()
 	return (ok and type(list) == "table") and list or {}
 end
 
-local function VoiceID()
-	local voices, want = N.Voices(), Cfg().voice
-	if want and voices[want] then return voices[want].voiceID end
-	if C_TTSSettings and C_TTSSettings.GetVoiceOptionID and Enum and Enum.TtsVoiceType then
-		local ok, id = pcall(C_TTSSettings.GetVoiceOptionID, Enum.TtsVoiceType.Standard)
-		if ok and id then return id end
-	end
-	return voices[1] and voices[1].voiceID or 0
+-- The game's own two voice choices (Options > Accessibility > Text to Speech): standard and alternate.
+local function GameVoice(kind)
+	if not (C_TTSSettings and C_TTSSettings.GetVoiceOptionID and Enum and Enum.TtsVoiceType) then return nil end
+	local ok, id = pcall(C_TTSSettings.GetVoiceOptionID, Enum.TtsVoiceType[kind])
+	return ok and id or nil
+end
+
+local function VoiceID(sex)
+	return N.PickVoice(N.Voices(), Cfg(), sex, GameVoice("Standard"), GameVoice("Alternate"))
+end
+
+-- 2 male, 3 female, nil unknown: the NPC whose quest window is open (the giver, or the one you hand in to).
+function N.NpcSex()
+	if not (UnitExists and UnitSex and UnitExists("npc")) then return nil end
+	local ok, sex = pcall(UnitSex, "npc")
+	return ok and (sex == 2 or sex == 3) and sex or nil
 end
 
 -- Forever's signature (VoiceChatDocumentation.lua, forever branch):
 --   C_VoiceChat.SpeakText(voiceID, text, rate, volume, overlap)
 -- Retail's older form took a destination after the text; Forever has no
 -- Enum.VoiceTtsDestination, so there is only this one form.
-function N.SpeakNow(text)
+function N.SpeakNow(text, sex)
 	if not (C_VoiceChat and C_VoiceChat.SpeakText) then N.apiError = "C_VoiceChat.SpeakText missing" return false end
 	local c = Cfg()
-	local ok, err = pcall(C_VoiceChat.SpeakText, VoiceID(), text, c.rate or 0, c.volume or 100, false)
+	local ok, err = pcall(C_VoiceChat.SpeakText, VoiceID(sex), text, c.rate or 0, c.volume or 100, false)
 	if ok then N.api, N.apiError = "plain", nil else N.apiError = tostring(err) end
 	return ok
 end
@@ -250,21 +321,24 @@ local function Seconds(text, rate)
 end
 
 local function Next()
-	local text = table.remove(N.queue, 1)
-	if not text then N.speaking = false return end
+	local line = table.remove(N.queue, 1)
+	if not line then N.speaking = false return end
+	local text, sex = line, nil
+	if type(line) == "table" then text, sex = line.text, line.sex end
 	N.seq = N.seq + 1
 	local mine = N.seq
-	if not N.SpeakNow(text) then N.queue, N.speaking = {}, false return end
+	if not N.SpeakNow(text, sex) then N.queue, N.speaking = {}, false return end
 	local wait = Seconds(text, Cfg().rate) * (N.sawFinished and 3 or 1.4) + (N.sawFinished and 5 or 2)
 	if C_Timer then C_Timer.After(wait, function() if N.seq == mine then Next() end end) end
 end
 
--- Speak lines now (replace = drop what was queued) or after what's playing.
-function N.Say(lines, replace)
+-- Speak lines now (replace = drop what was queued) or after what's playing. sex: nil = narrator,
+-- 2 / 3 = in the voice of a male / female NPC.
+function N.Say(lines, replace, sex)
 	if not (Cfg().on and lines and lines[1]) then return end
 	local idle = #N.queue == 0 and not N.speaking
 	if replace then N.Stop() idle = true end
-	for _, l in ipairs(lines) do N.queue[#N.queue + 1] = l end
+	for _, l in ipairs(lines) do N.queue[#N.queue + 1] = sex and { text = l, sex = sex } or l end
 	if idle then N.speaking = true Next() end
 end
 
@@ -285,11 +359,11 @@ ns:On("QUEST_DETAIL", function()
 	if not id or id == 0 then return end
 	local entry = N.Record(Journal(), id, {
 		t = GetTitleText and GetTitleText(), x = GetQuestText and GetQuestText(),
-		o = GetObjectiveText and GetObjectiveText(), g = NpcName(), z = Zone(), lv = Level(),
+		o = GetObjectiveText and GetObjectiveText(), g = NpcName(), z = Zone(), lv = Level(), gs = N.NpcSex(),
 	}, Now())
 	detail = { id = id, entry = entry }
 	local c = Cfg()
-	if c.on and c.read ~= "accept" and not N.OtherVoice() then N.Say(N.DetailScript(entry or {}), true) end
+	if c.on and c.read ~= "accept" and not N.OtherVoice() then SayDetail(entry or {}, true) end
 end)
 
 ns:On("QUEST_ACCEPTED", function(_, a, b)
@@ -306,16 +380,18 @@ ns:On("QUEST_ACCEPTED", function(_, a, b)
 	local db = DB()
 	local q = db and db.Quest(id)
 	if not entry.o and q then entry.goal = q.g end
+	local readText = c.read == "accept" and not N.OtherVoice()
 	local lines = {}
-	if c.read == "accept" and not N.OtherVoice() then
-		for _, l in ipairs(N.DetailScript(entry)) do lines[#lines + 1] = l end
-	end
 	for _, l in ipairs(N.AcceptScript(entry, c.chain ~= false and N.ChainLine(db, id, Who(), Completed(), je) or nil, EnderName(db, q))) do
 		lines[#lines + 1] = l
 	end
 	entry.goal = nil
+	local function speak()
+		if readText then SayDetail(entry) end
+		N.Say(lines)
+	end
 	-- after the quest text (if it's still being read), as you walk away
-	if wasOpen and C_Timer then C_Timer.After(1.5, function() N.Say(lines) end) else N.Say(lines) end
+	if wasOpen and C_Timer then C_Timer.After(1.5, speak) else speak() end
 end)
 
 -- Closed the quest window without accepting: stop reading it.
@@ -335,9 +411,9 @@ end)
 ns:On("QUEST_COMPLETE", function()
 	local id = GetQuestID and GetQuestID()
 	if not id or id == 0 then return end
-	local entry = N.Record(Journal(), id, { r = GetRewardText and GetRewardText() }, Now())
+	local entry = N.Record(Journal(), id, { r = GetRewardText and GetRewardText(), es = N.NpcSex() }, Now())
 	local c = Cfg()
-	if c.on and c.turnin ~= false and entry and entry.r and not N.OtherVoice() then N.Say(N.Pieces(entry.r), true) end
+	if c.on and c.turnin ~= false and entry and entry.r and not N.OtherVoice() then N.Say(N.Pieces(entry.r), true, entry.es) end
 end)
 
 ns:On("QUEST_TURNED_IN", function(_, id)
@@ -390,13 +466,20 @@ function N.PanelStory()
 	return out
 end
 
+-- The voice list's name for a voiceID ("default" when the client gave none).
+local function NameOf(voices, id)
+	for _, v in ipairs(voices) do if v.voiceID == id then return v.name end end
+	return "default"
+end
+
 function N.Status()
 	local c = Cfg()
 	local api = (C_VoiceChat and C_VoiceChat.SpeakText) and (N.api or "untested") or "none"
 	local voices = N.Voices()
-	local vname = voices[c.voice or 1] and voices[c.voice or 1].name
-	return ("Voice %s. TTS: %s. Voice %s (%d available), speed %s, volume %s, reads on %s.%s"):format(
-		c.on and "on" or "off", api, vname or "default", #voices, tostring(c.rate or 0), tostring(c.volume or 100),
+	local who = c.acted == false and "quest givers in the narrator's voice"
+		or ("quest givers: men %s, women %s"):format(NameOf(voices, VoiceID(2)), NameOf(voices, VoiceID(3)))
+	return ("Voice %s. TTS: %s. Narrator %s, %s (%d voices), speed %s, volume %s, reads on %s.%s"):format(
+		c.on and "on" or "off", api, NameOf(voices, VoiceID()), who, #voices, tostring(c.rate or 0), tostring(c.volume or 100),
 		c.read == "accept" and "accept" or "opening the quest",
 		N.OtherVoice() and (" " .. N.OtherVoice() .. " is loaded, so it reads the quest text and I add the chain.") or "")
 end

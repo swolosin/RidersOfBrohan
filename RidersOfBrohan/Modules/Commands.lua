@@ -26,7 +26,7 @@ local function Help()
 		"|cffffff00/rob class|r - class quests worth the trip (pet, totems, stances, forms) and class tips",
 		"|cffffff00/rob completionist on|off|r - take every at-level quest in your area (on) or only the best XP",
 		"|cffffff00/rob ah|r - what's worth selling; at the AH, click an item and the form is filled in",
-		"|cffffff00/rob voice on|off|test|voices|speed <n>|r - read quests aloud   |cffffff00/rob story|r - your quest's chain and how you got here",
+		"|cffffff00/rob voice on|off|test|voices|narrator <n>|male <n>|female <n>|r - read quests aloud   |cffffff00/rob story|r - your quest's chain and how you got here",
 		"|cffffff00/rob sync|r - save your state for your AI (reloads UI)   |cffffff00/rob selftest|r - check everything works",
 		"|cffffff00/rob arrow lock|unlock|reset|hide|show|scale <n>|r",
 		"|cffffff00/rob chat on|off|r, |cffffff00/rob banner on|off|r, |cffffff00/rob pin on|off|r (Blizzard map pin), |cffffff00/rob on|off|r",
@@ -34,7 +34,7 @@ local function Help()
 	for _, l in ipairs(lines) do ns.Print(l) end
 end
 
--- /rob voice [on|off|test|stop|voices|voice N|speed N|volume N|read open|read accept|chain on|off]
+-- /rob voice [on|off|test|stop|voices|narrator N|male N|female N|acted on|off|speed N|volume N|read open|read accept|chain on|off]
 local function Voice(rest)
 	local N, c = ns.Narrator, ns.db.voice
 	local r = rest:lower()
@@ -46,20 +46,29 @@ local function Voice(rest)
 	elseif r == "test" then
 		local was = c.on
 		c.on = true
-		N.Say({ "This is how I'll read your quests. Type slash rob voice speed, or voice, to change me." }, true)
+		N.Say({ "I'm your narrator. I read titles, your task and the chain." }, true)
+		if c.acted ~= false then
+			N.Say({ "And I speak for the men who give you quests." }, false, 2)
+			N.Say({ "And I speak for the women." }, false, 3)
+		end
 		c.on = was
 		if not N.api then ns.Print("No speech from this client: " .. tostring(N.apiError or "no C_VoiceChat.SpeakText")) end
 	elseif r == "stop" or r == "skip" then N.Stop()
 	elseif r == "voices" then
-		for i, v in ipairs(N.Voices()) do ns.Print(("  %d: %s"):format(i, tostring(v.name))) end
+		local tag = { [2] = " (male)", [3] = " (female)" }
+		for i, v in ipairs(N.Voices()) do ns.Print(("  %d: %s%s"):format(i, tostring(v.name), tag[N.GuessSex(v.name)] or "")) end
+		if N.Voices()[1] then ns.Print("Pick with /rob voice narrator <n>, male <n>, female <n>.") end
 		if not N.Voices()[1] then ns.Print("The client lists no text-to-speech voices. On Windows, add a voice in Settings > Time & language > Speech.") end
-	elseif word == "voice" and n then c.voice = n
+	elseif (word == "voice" or word == "narrator") and n then c.voice = n
+	elseif word == "male" and n then c.male = n > 0 and n or nil
+	elseif word == "female" and n then c.female = n > 0 and n or nil
+	elseif r == "acted on" or r == "acted off" then c.acted = (r == "acted on")
 	elseif (word == "speed" or word == "rate") and n then c.rate = math.max(-10, math.min(10, n))
 	elseif word == "volume" and n then c.volume = math.max(0, math.min(100, n))
 	elseif r == "read accept" or r == "read open" or r == "read detail" then c.read = (r == "read accept") and "accept" or "detail"
 	elseif r == "chain on" or r == "chain off" then c.chain = (r == "chain on")
 	elseif r == "done on" or r == "done off" then c.progress = (r == "done on")
-	elseif r ~= "" then ns.Print("Usage: /rob voice on|off|test|stop|voices|voice <n>|speed <-10..10>|volume <0..100>|read open|read accept|chain on|off|done on|off")
+	elseif r ~= "" then ns.Print("Usage: /rob voice on|off|test|stop|voices|narrator <n>|male <n>|female <n>|acted on|off|speed <-10..10>|volume <0..100>|read open|read accept|chain on|off|done on|off")
 	end
 	ns.Print(N.Status())
 end

@@ -35,6 +35,9 @@ function GetZoneText() return WOW.zoneText end
 function GetSubZoneText() return "" end
 function GetRealmName() return "TestRealm" end
 function UnitName() return "Tester" end
+-- WOW.npcSex = 2 / 3 makes a quest-window NPC male / female; nil = no NPC unit
+function UnitExists(unit) return unit ~= "npc" or WOW.npcSex ~= nil end
+function UnitSex(unit) return unit == "npc" and WOW.npcSex or 1 end
 function UnitLevel() return WOW.level end
 function UnitRace() return "Human", WOW.race end
 function UnitClass() return "Priest", "PRIEST" end

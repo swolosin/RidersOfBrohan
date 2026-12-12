@@ -156,7 +156,9 @@ line "text to speech" says whether this client has it and which call works: writ
 | V3 release | Open a quest that's part of a chain (The Night Watch in Duskwood, the Northshire chain) and accept it. | After the text, as you walk off: "Your task: ...", "This is part N of M in its chain. Before this ...", "Hand it in to ...". Check the part numbers against Wowhead. |
 | V4 | Finish a quest's objectives. | One line: "<quest> is done. Take it back to <NPC>." |
 | V5 | Hand in a quest. | It reads the completion text. |
-| V6 | `/rob voice voices`, `/rob voice voice 2`, `/rob voice speed 3`, `/rob voice volume 50`. | The voice, speed and volume change. `/rob voice stop` stops it at once. |
+| V5a release | `/rob voice voices`. Then open a quest from a female quest giver and one from a male quest giver (any zone). | The list marks voices (male) / (female); write down the names it shows and any it doesn't mark. The title is in the narrator's voice; the female giver's text in a female voice, the male giver's in a male voice. `/rob voice test` plays narrator, then male, then female. |
+| V5b | `/rob voice male <n>`, `/rob voice female <n>`, `/rob voice narrator <n>` from that list, then `/rob voice acted off`. | Each pick sticks (`/rob voice` prints narrator and quest-giver voices). Acted off: everything in the narrator's voice. `/rob voice female 0` goes back to picking by name. |
+| V6 | `/rob voice voices`, `/rob voice narrator 2`, `/rob voice speed 3`, `/rob voice volume 50`. | The voice, speed and volume change. `/rob voice stop` stops it at once. |
 | V7 | `/rob story` after accepting a chain quest. | The chain line, the goal, "How you got here:" with the earlier quests and a line of their text. The window's "Quest story" section shows the same. |
 | V8 | With Forever TTS (VoiceOver) or SpeakStone also enabled: open and accept a quest. | You hear the quest text once (theirs), then our chain lines. Write down the folder name of the voice addon you have (`/rob selftest` line "text to speech" names it if we noticed it). |
 | V9 | `/rob voice off`. | Silence. The journal still fills (`/rob story` still works). |

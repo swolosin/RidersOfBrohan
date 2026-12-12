@@ -776,6 +776,48 @@ def main():
         check("story is the current quest when it's in your log", N.Current(ns.char.journal, lua.eval("{ [57] = {} }")) == 57)
         ctx = lua.eval("{ feed = {}, story = { 'The Night Watch (level 24)' } }")
         check("window shows a quest story section", any(s.key == "story" for s in ns.Panel.Sections(ctx).values()))
+        # --- voices: quest givers in their own voice, the narrator for the rest ---
+        V = lua.eval('''{ { voiceID = 1, name = 'Microsoft David Desktop - English (United States)' },
+            { voiceID = 2, name = 'Microsoft Zira Desktop - English (United States)' },
+            { voiceID = 3, name = 'Microsoft Mark - English (United States)' }, { voiceID = 4, name = 'Samantha' } }''')
+        check("guess voice sex from names", N.GuessSex("Microsoft Zira Desktop") == 3 and N.GuessSex("Daniel") == 2
+              and N.GuessSex("Microsoft Aria Online (Natural)") == 3 and N.GuessSex("Voice B") is None and N.GuessSex(None) is None)
+        cfg = lua.eval("{ voice = 1 }")
+        check("narrator is the voice the player picked", N.PickVoice(V, cfg, None) == 1)
+        check("a female NPC gets a female voice", N.PickVoice(V, cfg, 3) == 2)
+        check("a male NPC gets a male voice that isn't the narrator", N.PickVoice(V, cfg, 2) == 3)
+        check("the player's male / female picks win", N.PickVoice(V, lua.eval("{ voice = 1, male = 1, female = 4 }"), 2) == 1
+              and N.PickVoice(V, lua.eval("{ voice = 1, male = 1, female = 4 }"), 3) == 4)
+        check("acted off: everyone in the narrator's voice", N.PickVoice(V, lua.eval("{ voice = 2, acted = false }"), 2) == 2)
+        check("no voice fits: the game's alternate voice", N.PickVoice(lua.eval("{ { voiceID = 7, name = 'Voice A' } }"), lua.eval("{}"), 3, 7, 8) == 8)
+        check("only voice fits is the narrator's: still that voice", N.PickVoice(lua.eval("{ { voiceID = 2, name = 'Zira' } }"), lua.eval("{ voice = 1 }"), 3) == 2)
+        lua.execute('''
+            C_VoiceChat.GetTtsVoices = function() return { { voiceID = 7, name = 'Microsoft David Desktop' },
+                { voiceID = 9, name = 'Microsoft Zira Desktop' } } end
+            C_VoiceChat.said, C_VoiceChat.by = {}, {}
+            local speak = C_VoiceChat.SpeakText
+            C_VoiceChat.SpeakText = function(v, text, ...) table.insert(C_VoiceChat.by, v) return speak(v, text, ...) end
+            WOW.npcSex = 3
+            RidersOfBrohan.db.voice.voice = 1
+            RidersOfBrohan:Fire('QUEST_DETAIL')
+            for _ = 1, 4 do RidersOfBrohan:Fire('VOICE_CHAT_TTS_PLAYBACK_FINISHED') end''')
+        by = list(lua.eval("C_VoiceChat.by").values())
+        check("title in the narrator's voice, a female giver's words in a female voice", by[:2] == [7, 9], by)
+        check("journal keeps the giver's sex", ns.char.journal[57].gs == 3)
+        lua.execute('''C_VoiceChat.said, C_VoiceChat.by = {}, {}
+            WOW.npcSex = 2 WOW.questDialog.reward = 'Well done. The dead will rest now.'
+            RidersOfBrohan:Fire('QUEST_COMPLETE')''')
+        by = list(lua.eval("C_VoiceChat.by").values())
+        check("turn-in words in the ender's voice", by[:1] == [7] and ns.char.journal[57].es == 2, by)
+        check("status names narrator and quest-giver voices", "Narrator Microsoft David" in N.Status() and "women Microsoft Zira" in N.Status(), N.Status())
+        lua.execute("WOW._kv = WOW.printed WOW.printed = {} SlashCmdList.RIDERSOFBROHAN('voice female 1') SlashCmdList.RIDERSOFBROHAN('voice acted off')")
+        check("/rob voice female <n>, acted off", ns.db.voice.female == 1 and ns.db.voice.acted is False and "narrator's voice" in N.Status())
+        lua.execute("WOW.printed = {} SlashCmdList.RIDERSOFBROHAN('voice voices')")
+        check("/rob voice voices marks male and female", "(female)" in lua.eval("table.concat(WOW.printed, ' ')"))
+        lua.execute("for _, l in ipairs(WOW.printed) do table.insert(WOW._kv, l) end WOW.printed = WOW._kv")
+        lua.execute('''SlashCmdList.RIDERSOFBROHAN('voice acted on') SlashCmdList.RIDERSOFBROHAN('voice female 0')
+            WOW.npcSex = nil WOW.questDialog.reward = nil RidersOfBrohan.db.voice.voice = nil''')
+        check("/rob voice female 0 clears it", ns.db.voice.female is None and ns.db.voice.acted is True)
         lua.execute("C_VoiceChat.said = {}")
         N.api = None
         ns.db.voice.volume = 80

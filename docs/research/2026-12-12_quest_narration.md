@@ -60,6 +60,33 @@ time. UNCONFIRMED until V1-V3 pass.
 Quality: Windows' built-in voices (David, Zira, and on newer Windows the "natural" voices if the client
 can see them) and macOS voices. Clear, not acted. It works with no install and no network.
 
+### Who speaks (added 2026-12-12, Steve: "if it's a woman, it should be voiced by a woman")
+
+Two kinds of speaker:
+
+* The quest giver's own words (quest text, progress text, completion text) are said in a voice that
+  matches the NPC. `UnitSex("npc")` (2 male, 3 female, 1 unknown) is read while the quest window is
+  open, at QUEST_DETAIL and QUEST_COMPLETE, and kept in the journal (`gs` giver, `es` ender). The
+  baked data has no NPC sex, so an entry recorded before this change has none.
+* Everything else (title, your task, the chain, where to hand it in, "is done", `/rob story`) is the
+  narrator, a voice the player picks: `/rob voice narrator <n>` (the old `voice <n>` still works).
+
+Which voice is male or female: `C_VoiceChat.GetTtsVoices()` gives only an id and a name, so
+`N.GuessSex` reads the name against a table of the usual Windows (SAPI, OneCore, natural) and macOS
+voices (David, Mark, Guy male; Zira, Hazel, Aria, Jenny female; and on a Mac Alex, Daniel male;
+Samantha, Karen, Moira female; and so on). UNCONFIRMED per machine: what a client lists depends on the computer.
+`/rob voice voices` marks each one (male) or (female); `/rob voice male <n>` and `female <n>` set them
+by hand (0 clears). With no voice of that sex we use the game's "alternate" TTS voice
+(`C_TTSSettings.GetVoiceOptionID(Enum.TtsVoiceType.Alternate)`) so the giver still sounds unlike the
+narrator. `/rob voice acted off` puts everyone in the narrator's voice.
+
+How far "acted" goes: the call takes a voice, rate and volume; there's no pitch, emotion or SSML, so
+we can't make a voice sound like an orc or a ghost. Picking the right voice per speaker is the most
+the built-in speech can do. Acted performances (a gruff dwarf, a hissing undead) are what SpeakStone
+Forever's AI voice packs are. When SpeakStone (or Forever TTS) is loaded we leave the quest text to it
+and only narrate our own lines in the narrator voice. Not using `UnitCreatureType` or `UnitRace` to
+pick a "monster" voice: both return localized names, and the voice list has nothing to map them to.
+
 ### Outside the game (not built, here's why)
 
 An addon can't send data out of the game, and the game only plays sound files that existed when it

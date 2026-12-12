@@ -168,8 +168,13 @@ function T.Run()
 	try("text to speech", function()
 		local N = ns.Narrator
 		local has = C_VoiceChat and C_VoiceChat.SpeakText
-		return has and true or false, ("SpeakText=%s, %d voice(s), %s%s%s"):format(tostring(has ~= nil),
-			#N.Voices(), N.api and "spoke OK" or "not tried yet (/rob voice test)",
+		local m, f = 0, 0
+		for _, v in ipairs(N.Voices()) do
+			local s = N.GuessSex(v.name)
+			if s == 2 then m = m + 1 elseif s == 3 then f = f + 1 end
+		end
+		return has and true or false, ("SpeakText=%s, %d voice(s) (%d male, %d female by name), %s%s%s"):format(tostring(has ~= nil),
+			#N.Voices(), m, f, N.api and "spoke OK" or "not tried yet (/rob voice test)",
 			N.apiError and (", last error: " .. N.apiError) or "", N.OtherVoice() and (", " .. N.OtherVoice() .. " loaded") or "")
 	end)
 	try("quest journal", function()
