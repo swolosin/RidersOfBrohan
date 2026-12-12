@@ -9,17 +9,21 @@ system_info shows which apps are connected, so a connected AI can explain or fix
 
 Rules for writing someone's settings file:
   * change only our own entry ("wow-forever-guide"); keep everything else exactly as it was
-  * keep a .bak copy of the file before the first change
+  * keep a time-stamped .bak-<time> copy before every change (the newest few are kept)
+  * write a temp file next to it and swap it in, so a crash never leaves half a file
   * never write a file we can't parse (a broken file is reported, not overwritten)
   * apps that ship a CLI for this (Claude Code) are changed through that CLI, not by editing its files
 """
 from __future__ import annotations
 
+import glob
 import json
 import os
 import re
 import shutil
 import subprocess
+import tempfile
+import time
 import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -129,10 +133,11 @@ CLIENTS: list[Client] = [
     Client("cursor", "Cursor / Grok Build agents window", "Cursor (xAI)", "Cursor or Grok subscription",
            ALL, "json",
            dict.fromkeys(ALL, "~/.cursor/mcp.json"), entry="typed", skills="~/.cursor/skills"),
-    Client("copilot", "GitHub Copilot (VS Code, Copilot CLI)", "GitHub / Microsoft", "GitHub Copilot plan",
+    Client("copilot", "GitHub Copilot CLI", "GitHub / Microsoft", "GitHub Copilot plan",
            ALL, "json",
            dict.fromkeys(ALL, "$COPILOT_HOME/mcp-config.json"), entry="copilot",
-           exe="copilot", covers="Copilot in VS Code and the Copilot CLI", skills="$COPILOT_HOME/skills"),
+           exe="copilot", skills="$COPILOT_HOME/skills",
+           note="Copilot Chat in VS Code doesn't read this file: it has its own mcp.json (SETUP.md)."),
     Client("lmstudio", "LM Studio", "LM Studio", "free, models run on your computer",
            ALL, "json",
            {"windows": "%USERPROFILE%/.lmstudio/mcp.json", "mac": "~/.lmstudio/mcp.json",
@@ -169,13 +174,29 @@ def toml_block(c: Client | None = None) -> str:
 
 
 # ------------------------------------------------------------------ status
+CONNECTED = ("connected", "out of date")   # both have our entry; "out of date" runs an old folder or a bare "uv"
+
+
+def wanted(c: Client) -> dict:
+    """Our entry exactly as connect() would write it now (parsed, for comparing)."""
+    return entry(c) if c.kind == "json" else tomllib.loads(toml_block(c))["mcp_servers"][NAME]
+
+
 def status(c: Client) -> str:
-    """connected | not connected | not installed | broken settings file | unknown"""
+    """connected | out of date | not connected | not installed | broken settings file | unknown
+
+    "out of date" = our entry is there but differs from what we'd write now (the folder moved, an
+    old "uv" without its full path, an older entry shape): run --connect again to fix it."""
     if not c.installed():
         return "not installed"
     if c.kind == "cli":
         r = _run([c.exe, "mcp", "get", NAME])
-        return "unknown" if r is None else ("connected" if r.returncode == 0 else "not connected")
+        if r is None:
+            return "unknown"
+        if r.returncode != 0:
+            return "not connected"
+        cmd, args = server_command()   # `claude mcp get` prints Command: and Args: lines
+        return "connected" if cmd in r.stdout and str(MCP_DIR) in r.stdout else "out of date"
     p = c.path()
     if not p or not p.exists():
         return "not connected"
@@ -184,7 +205,9 @@ def status(c: Client) -> str:
     except ValueError:
         return "broken settings file"
     table = data.get("mcp_servers" if c.kind == "toml" else "mcpServers")
-    return "connected" if isinstance(table, dict) and NAME in table else "not connected"
+    if not isinstance(table, dict) or NAME not in table:
+        return "not connected"
+    return "connected" if table[NAME] == wanted(c) else "out of date"
 
 
 def overview() -> list[dict]:
@@ -212,7 +235,7 @@ def _connect_file(c: Client) -> str:
     if p is None:
         return f"{c.name}: not available on this system"
     p.parent.mkdir(parents=True, exist_ok=True)
-    old = p.read_text(encoding="utf-8") if p.exists() else ""
+    old = _text(p) if p.exists() else ""
     try:
         data = _read(c, p) if old.strip() else {}
     except ValueError as e:
@@ -231,8 +254,8 @@ def _connect_file(c: Client) -> str:
                     f"Remove that entry by hand, then run again.")
     if new == old:
         return f"{c.name}: already connected"
-    _backup(p, old)
-    p.write_text(new, encoding="utf-8")
+    _backup(p)
+    _write(p, new)
     return f"{c.name}: connected ({p}).{' ' + c.note if c.note else ''}"
 
 
@@ -249,7 +272,7 @@ def _disconnect(c: Client) -> str:
     p = c.path()
     if not p or not p.exists():
         return f"{c.name}: nothing to remove"
-    old = p.read_text(encoding="utf-8")
+    old = _text(p)
     try:
         data = _read(c, p)
     except ValueError:
@@ -263,8 +286,8 @@ def _disconnect(c: Client) -> str:
         new = _toml_without_ours(old)
         if new == old:
             return f"{c.name}: nothing to remove"
-    _backup(p, old)
-    p.write_text(new, encoding="utf-8")
+    _backup(p)
+    _write(p, new)
     return f"{c.name}: removed"
 
 
@@ -351,8 +374,13 @@ def manual_steps(c: Client) -> str:
 
 
 # ------------------------------------------------------------------ helpers
+def _text(p: Path) -> str:
+    """A settings file's text; a byte-order mark (Notepad adds one) is dropped."""
+    return p.read_text(encoding="utf-8-sig")
+
+
 def _read(c: Client, p: Path) -> dict:
-    text = p.read_text(encoding="utf-8")
+    text = _text(p)
     if not text.strip():
         return {}
     try:
@@ -379,10 +407,37 @@ def _toml_without_ours(text: str) -> str:
     return re.sub(r"\n{3,}", "\n\n", "".join(out))
 
 
-def _backup(p: Path, old: str) -> None:
-    bak = p.with_name(p.name + ".bak")
-    if old and not bak.exists():
-        bak.write_text(old, encoding="utf-8")
+KEEP_BACKUPS = 5
+
+
+def _backup(p: Path) -> Path | None:
+    """Copy the file to <name>.bak-<time> before a change and keep the newest KEEP_BACKUPS of them."""
+    if not p.is_file() or not p.stat().st_size:
+        return None
+    stamp = time.strftime("%Y%m%d-%H%M%S")
+    bak, n = p.with_name(f"{p.name}.bak-{stamp}"), 1
+    while bak.exists():
+        n += 1
+        bak = p.with_name(f"{p.name}.bak-{stamp}-{n}")
+    shutil.copyfile(p, bak)
+    old = sorted(p.parent.glob(f"{glob.escape(p.name)}.bak-*"))   # names sort by time
+    for f in old[:-KEEP_BACKUPS]:
+        f.unlink(missing_ok=True)
+    return bak
+
+
+def _write(p: Path, text: str) -> None:
+    """Write next to the file and swap it in: the app never sees half a settings file."""
+    fd, tmp = tempfile.mkstemp(prefix=f".{p.name}.", suffix=".tmp", dir=p.parent)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.write(text)
+        if p.exists():
+            shutil.copymode(p, tmp)
+        os.replace(tmp, p)
+    except BaseException:
+        Path(tmp).unlink(missing_ok=True)
+        raise
 
 
 def _run(cmd: list[str]) -> subprocess.CompletedProcess | None:

@@ -207,10 +207,11 @@ def ai_settings() -> None:
     say("\nConnect an AI so it can read your character and write the in-game plan.")
     if not shutil.which("uv"):
         say(uv_hint())
-    todo = [c for c in found if clients.status(c) not in ("connected",)]
+    states = {c.id: clients.status(c) for c in found}
+    todo = [c for c in found if states[c.id] != "connected"]   # not connected, or connected to an old folder / bare uv
     if todo and sys.stdin and sys.stdin.isatty():
-        say("  Found: " + ", ".join(c.name for c in todo))
-        if input("  Add Riders of Brohan to these apps? [Y/n] ").strip().lower() in ("", "y", "yes"):
+        say("  Found: " + ", ".join(c.name + (" (out of date)" if states[c.id] == "out of date" else "") for c in todo))
+        if input("  Add or update Riders of Brohan in these apps? [Y/n] ").strip().lower() in ("", "y", "yes"):
             for c in todo:
                 say("  " + clients.connect(c))
             todo = []

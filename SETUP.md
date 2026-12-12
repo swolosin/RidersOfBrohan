@@ -29,7 +29,11 @@ The installer needs **uv**, a one-time install that also runs the AI tools. If i
 Then fully restart WoW, tick the **Riders of Brohan** addons in the AddOns list, and type `/rob` in game.
 Questie is no longer needed (RidersOfBrohan_Data has the quest data). If you keep it, both show map pins.
 
-To update later: unzip the new version and run the installer again.
+To update later: close WoW, unzip the new version and run the installer again. It keeps your plan (and
+backs it up first, in the folder `--check` shows as the data folder), swaps the new addons in, and
+checks your AI apps: any app still pointing at an older copy of this folder, or at a bare `uv`, shows as
+**out of date** and the installer offers to update it (or run `--connect <id>` yourself). If you moved
+the folder, run the installer from the new place so the apps follow it.
 
 ## 2. Connect your AI app (one time)
 Use the AI app you already pay for and are signed in to. No API key needed. The installer finds these and
@@ -55,7 +59,7 @@ Capabilities > Skills (menu name UNCONFIRMED; it may move).
 | Gemini CLI | `gemini` | Sign in with Google (free tier, Google AI Pro / Ultra) | |
 | Grok Build | `grok` | your Grok subscription | |
 | Cursor / Grok Build agents window | `cursor` | your Cursor or Grok plan | |
-| GitHub Copilot (VS Code, Copilot CLI) | `copilot` | your Copilot plan | |
+| GitHub Copilot CLI | `copilot` | your Copilot plan | Copilot Chat in VS Code is separate: see below |
 | LM Studio | `lmstudio` | nothing, models run on your computer | pick a model that supports tools |
 
 **ChatGPT in a web browser** can't reach programs on your computer, only servers on the internet. Use the
@@ -76,6 +80,14 @@ terminal's PATH. Codex and Grok use TOML instead:
 command = "/Users/you/.local/bin/uv"
 args = ["run", "--quiet", "--directory", "/Users/you/Downloads/RidersOfBrohan/mcp", "wow-forever-guide-mcp"]
 ```
+**Copilot Chat in VS Code** doesn't read the Copilot CLI's file. It has its own `mcp.json` with a
+top-level `"servers"` key (open it with the command palette: *MCP: Open User Configuration*; command
+name UNCONFIRMED). Add:
+```json
+{ "servers": { "wow-forever-guide": { "type": "stdio", "command": "/Users/you/.local/bin/uv",
+  "args": ["run", "--quiet", "--directory", "/Users/you/Downloads/RidersOfBrohan/mcp", "wow-forever-guide-mcp"] } } }
+```
+
 If WoW is somewhere unusual and the AI can't find your character, run the installer once with `--wow`
 (it remembers), or set `WOW_FOREVER_DIR` to the game's `_forever_` folder.
 

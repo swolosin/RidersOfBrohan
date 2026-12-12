@@ -64,8 +64,9 @@ connect (or "all"), then:
 ```
 uv run --directory "<repo>/mcp" python "<repo>/tools/install.py" --connect <ids or all>
 ```
-It edits only our `wow-forever-guide` entry in each app's settings (keeps a `.bak`, never overwrites a
-file it can't parse) and uses `claude mcp add --scope user` for Claude Code. It also copies our skill
+It edits only our `wow-forever-guide` entry in each app's settings (keeps the newest few time-stamped
+`.bak-<time>` copies, swaps the file in atomically, never overwrites a file it can't parse; `--ai` shows
+an entry pointing at an old folder or a bare `uv` as "out of date" and `--connect` fixes it) and uses `claude mcp add --scope user` for Claude Code. It also copies our skill
 (`skills/wow-forever-guide`) into the app's skills folder: `~/.claude/skills` (Claude Code),
 `~/.agents/skills` (Codex), `~/.gemini/skills`, `~/.cursor/skills`, `$COPILOT_HOME/skills`. Claude Desktop
 and claude.ai take it as an upload: `--skill-zip` makes the zip. The user restarts the app.

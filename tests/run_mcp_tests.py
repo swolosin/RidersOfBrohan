@@ -346,9 +346,28 @@ with tempfile.TemporaryDirectory() as tmp:
         data = json.loads(cd_path.read_text(encoding="utf-8"))
         check("clients: JSON connect adds our server", data["mcpServers"]["wow-forever-guide"]["args"] == args, msg)
         check("clients: JSON connect keeps other servers and settings", data["mcpServers"]["other"] == {"command": "x"} and data["theme"] == "dark")
-        check("clients: backup of the original", json.loads(cd_path.with_name(cd_path.name + ".bak").read_text(encoding="utf-8"))["theme"] == "dark")
+        baks = sorted(cd_path.parent.glob(cd_path.name + ".bak-*"))
+        check("clients: time-stamped backup of the original", len(baks) == 1 and json.loads(baks[0].read_text(encoding="utf-8"))["theme"] == "dark", baks)
         check("clients: second run changes nothing", "already connected" in clients.connect(cd))
         check("clients: status says connected", clients.status(cd) == "connected" or not cd.installed())
+        check("clients: no temp files left next to the settings", not list(cd_path.parent.glob(".*.tmp")))
+        cc = clients.BY_ID["claude-code"]
+        cmd0 = clients.server_command()[0]
+        for out, want in ((f"Command: {cmd0}\nArgs: run --directory {clients.MCP_DIR} wow-forever-guide-mcp", "connected"),
+                          ("Command: uv\nArgs: run --directory /old/mcp wow-forever-guide-mcp", "out of date")):
+            with mock.patch.object(cc, "installed", return_value=True), \
+                 mock.patch.object(clients, "_run", return_value=subprocess.CompletedProcess([], 0, stdout=out, stderr="")):
+                check(f"clients: Claude Code entry {want}", clients.status(cc) == want, clients.status(cc))
+        # an entry from an older install (old folder, bare uv) is "out of date" and connect fixes it
+        data = json.loads(cd_path.read_text(encoding="utf-8"))
+        data["mcpServers"]["wow-forever-guide"] = {"command": "uv", "args": ["run", "--directory", "/old/place/mcp", "wow-forever-guide-mcp"]}
+        cd_path.write_text("\ufeff" + json.dumps(data), encoding="utf-8")   # Notepad's byte-order mark too
+        check("clients: old entry reported out of date", clients.status(cd) == "out of date" or not cd.installed(), clients.status(cd))
+        check("clients: connect replaces the old entry", "connected (" in clients.connect(cd)
+              and json.loads(cd_path.read_text(encoding="utf-8"))["mcpServers"]["wow-forever-guide"] == clients.entry(cd))
+        for _ in range(8):
+            clients._backup(cd_path)
+        check("clients: only the newest backups kept", len(list(cd_path.parent.glob(cd_path.name + ".bak-*"))) == clients.KEEP_BACKUPS)
         clients.disconnect(cd)
         data = json.loads(cd_path.read_text(encoding="utf-8"))
         check("clients: disconnect removes only ours", "wow-forever-guide" not in data["mcpServers"] and "other" in data["mcpServers"])
@@ -357,6 +376,8 @@ with tempfile.TemporaryDirectory() as tmp:
 
         # entry shapes each app asks for
         check("clients: Copilot entry typed stdio with tools", (lambda e: e["type"] == "stdio" and e["tools"] == ["*"])(clients.entry(clients.BY_ID["copilot"])))
+        check("clients: Copilot row claims the CLI only (VS Code has its own mcp.json)", "VS Code" not in clients.BY_ID["copilot"].name
+              and "VS Code" not in clients.BY_ID["copilot"].covers)
         check("clients: Cursor entry typed stdio", clients.entry(clients.BY_ID["cursor"])["type"] == "stdio")
         check("clients: Gemini entry trusted (background runs can call our tools)", clients.entry(clients.BY_ID["gemini"])["trust"] is True)
         check("clients: Claude Desktop entry plain", "type" not in clients.entry(cd))
@@ -372,6 +393,10 @@ with tempfile.TemporaryDirectory() as tmp:
         check("clients: TOML connect replaces the old entry", ours["args"] == args and "env" not in ours, msg)
         check("clients: TOML connect keeps other settings", conf["model"] == "gpt-5" and conf["mcp_servers"]["other"]["command"] == "o")
         check("clients: TOML status connected", clients.status(cx) == "connected" or not cx.installed())
+        cx.path().write_text(cx.path().read_text(encoding="utf-8").replace(str(clients.MCP_DIR), "/old/mcp"), encoding="utf-8")
+        check("clients: TOML entry for an old folder is out of date", clients.status(cx) == "out of date" or not cx.installed(), clients.status(cx))
+        clients.connect(cx)
+        check("clients: TOML reconnect fixes it", clients.status(cx) == "connected" or not cx.installed())
         clients.disconnect(cx)
         conf = tomllib.loads(cx.path().read_text(encoding="utf-8"))
         check("clients: TOML disconnect removes only ours", "wow-forever-guide" not in conf["mcp_servers"] and conf["model"] == "gpt-5")

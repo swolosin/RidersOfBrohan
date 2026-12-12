@@ -246,7 +246,7 @@ def _need(exe_name: str, app: str) -> str:
     if not exe:
         raise RuntimeError(f"{app} ('{exe_name}') isn't installed or not on PATH.")
     c = clients.BY_ID[exe_name]
-    if clients.status(c) != "connected":
+    if clients.status(c) not in clients.CONNECTED:  # "out of date" may still work; the installer offers the fix
         raise RuntimeError(f"{app} can't see the guide yet. In the Riders of Brohan folder run: {clients.installer('--connect ' + c.id)}")
     return exe
 
@@ -352,7 +352,7 @@ def pick_backend(name: str | None) -> str:
     if shutil.which("claude"):
         return "claude"
     for b in ("codex", "gemini", "grok"):
-        if shutil.which(b) and clients.status(clients.BY_ID[b]) == "connected":
+        if shutil.which(b) and clients.status(clients.BY_ID[b]) in clients.CONNECTED:
             return b
     found = local_ai.running()
     if found:

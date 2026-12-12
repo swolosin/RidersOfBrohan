@@ -15,7 +15,7 @@ locations move.
   `<full path to uv> run --quiet --directory <repo>/mcp wow-forever-guide-mcp`. The full path matters:
   desktop apps (macOS especially) don't get the shell's PATH. `--http PORT` exists for apps that
   only take a URL, bound to 127.0.0.1.
-* **We only edit our own entry.** Keep everything else, back up to `.bak` once, refuse to write a
+* **We only edit our own entry.** Keep everything else, back up to a time-stamped `.bak-<time>` (newest 5 kept), write a temp file and swap it in, refuse to write a
   file we can't parse, write nothing unless the player runs `--connect` or says yes in the
   installer. Claude Code is changed through its own CLI (`claude mcp add --scope user`).
 * **Tool annotations** on every tool (`readOnlyHint`, `openWorldHint` for the web lookups, and
@@ -38,7 +38,7 @@ locations move.
 | gemini | Gemini CLI | Sign in with Google | `~/.gemini/settings.json` | JSON `mcpServers` (+ `trust`) |
 | grok | Grok Build (terminal) | Grok subscription | `~/.grok/config.toml` | TOML `[mcp_servers.<name>]` |
 | cursor | Cursor / Grok Build agents window | Cursor or Grok plan | `~/.cursor/mcp.json` | JSON `mcpServers`, `"type": "stdio"` |
-| copilot | GitHub Copilot (VS Code, Copilot CLI) | Copilot plan | `$COPILOT_HOME/mcp-config.json` (default `~/.copilot/`) | JSON `mcpServers`, `type`, `tools: ["*"]` |
+| copilot | GitHub Copilot CLI | Copilot plan | `$COPILOT_HOME/mcp-config.json` (default `~/.copilot/`) | JSON `mcpServers`, `type`, `tools: ["*"]` |
 | lmstudio | LM Studio | none (local models) | `%USERPROFILE%\.lmstudio\mcp.json` / `~/.lmstudio/mcp.json` | JSON `mcpServers` (UNCONFIRMED: one report of `~/.cache/lm-studio/mcp.json`) |
 
 Notes per vendor:
@@ -60,8 +60,11 @@ Notes per vendor:
   `~/.claude.json`, `.cursor/mcp.json` and `.mcp.json` (its own config wins). `grok mcp doctor`
   checks the setup. Headless: `grok -p`. Its permissions page didn't load during research, so how
   a headless run approves MCP calls is UNCONFIRMED.
-* **GitHub.** `~/.copilot/mcp-config.json` is read by Copilot in VS Code and the Copilot CLI; the
-  older `.vscode/mcp.json` (`servers` key) is deprecated.
+* **GitHub.** `~/.copilot/mcp-config.json` is the Copilot CLI's file. Copilot Chat in VS Code keeps its
+  own `mcp.json` (user profile, or `.vscode/mcp.json` per workspace) with a top-level `servers` key, so
+  `--connect copilot` doesn't reach it; SETUP.md shows the entry to add by hand. (Corrected 2026-12-12
+  after review: the earlier note said VS Code read the CLI's file. Exact VS Code file location and
+  menu names UNCONFIRMED.)
 * **Local models.** LM Studio as an MCP host (above). Ollama and llama.cpp have no MCP host of
   their own; the companion talks to them directly (`local_ai.py`) and feeds them our tools.
 
