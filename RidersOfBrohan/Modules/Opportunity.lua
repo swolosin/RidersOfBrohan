@@ -214,7 +214,7 @@ function O.Detour(skipped)
 	local done = ns.QuestData.Completed()
 	for id in pairs(extra) do
 		local q = not inLog[id] and not done[id] and not skipped("a" .. id) and ns.QuestData.Quest(id)
-		if q and q.sl and not ns.QuestData.FromItem(q) and not ns.Guide.NotOffered(id) then
+		if q and q.sl and not ns.QuestData.FromItem(q) and not ns.Guide.NotOffered(id) and not ns.QuestLoc.Reported(id, "giver", q.sl) then
 			local npc = q.s and ns.QuestData.NPC(q.s)
 			local t = { mapID = q.sl[1], x = q.sl[2] / 100, y = q.sl[3] / 100, npc = npc and npc.n }
 			Offer(t, DistOf(t), O.GIVER, "pickup", id, "Pick up: " .. (q.n or "quest"), npc and npc.n and ("From " .. npc.n) or nil)

@@ -220,7 +220,8 @@ function Guide.BatchPickup(target)
 	local best, bestD
 	for _, id in ipairs(QD.Available()) do
 		local q = QD.Quest(id)
-		if q and q.sl and not Skipped("a" .. id) and not notOffered[id] and not (ns.SkipQuests and ns.SkipQuests[id]) then
+		if q and q.sl and not Skipped("a" .. id) and not notOffered[id] and not (ns.SkipQuests and ns.SkipQuests[id])
+			and not ns.QuestLoc.Reported(id, "giver", q.sl) then -- /rob wrong
 			local d = ns.Map.FromPlayer(q.sl[1], q.sl[2] / 100, q.sl[3] / 100)
 			if d and d <= Guide.BATCH_GIVER and (not bestD or d < bestD)
 				and ns.Opportunity.Judge(q, ns.Opportunity.Context(q, true)) == "do"

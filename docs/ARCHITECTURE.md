@@ -13,6 +13,8 @@ RidersOfBrohan/        the guide (always on)               -> junctioned into th
     Map, State        position/zone maths; everything about the character (snapshot for the AI)
     QuestData         bridge to RidersOfBrohan_Data (loads it, caches Available/InLog/Completed)
     QuestLocations    where to go for a quest: our data first, Questie fallback  <- arrow uses this
+    WrongSpots        /rob wrong: the player marks the arrow's spot wrong (RidersOfBrohanDB.wrongSpots,
+                      account-wide); QuestLocations leaves it out (same quest + kind within 40 yards)
     Focus             map modes (focus/nearby/all), gathering hotspots, extra-quest setting
     Pins, Tracker,    map pins, quest tracker, tooltips (replace Questie's UI)
     QuestTooltips
@@ -77,7 +79,8 @@ tools/              install.py (any OS installer + --ai/--connect), update_forev
                     migrate_names, crawlers, bake_db, import_npc_levels,
                     import_questie_drops, import_questie_quests, coverage_report (docs/QA/data-coverage.md),
                     spot_check (our data vs docs/QA/spot-check-reference.txt),
-                    route_sim (docs/QA/route-simulation.md: 1-60 for 8 race/class starts), package, read_state
+                    route_sim (docs/QA/route-simulation.md: 1-60 for 8 race/class starts), package, read_state,
+                    wrong_spots_report (player /rob wrong reports -> a data-fix checklist)
 Install.* / Start Companion.* / *.sh   launchers: .cmd Windows, .command macOS, .sh Linux
 tests/              run_all.py runs everything: luacheck, ruff, check_api (every name exists on Forever),
                     lint, guide/DB/MCP suites, spot check
@@ -101,6 +104,11 @@ docs/QA/            QA_PLAN.md (the cycle), IN_GAME_TEST_PLAN.md, results/, data
 4. Before a long trip, `Guide.BatchPickup` looks for another quest from a giver near you whose work
    is at the same place (`DB.WorkableAt`), and points at that giver first.
 5. At a turn-in, `DB.ReturnsHere` tells you when the next part sends you back where you were.
+5b. A spot the player marked with `/rob wrong` (same quest and kind - giver, turn-in, objective -
+   within 40 yards, `WrongSpots.Match`) is left out in `QuestLocations` (objective spots, the turn-in,
+   the giver: another camp or spawn of the NPC, or none), so the arrow, detours, batching and pickups
+   all move on; a marked plan step just advances. The MCP side loads the same `WrongSpots.lua`
+   (`db.wrong_near`): `quest_spots` / `quest_details` flag and demote those spots and `set_plan` warns.
 6. Where to quest next (`recommend_zones`, the AI's plan): `DB.ZoneOverview` counts solo quest XP by
    the zone where the work is done, then weighs it by `DB.ZoneFactor`: staying put beats a zone on
    the same continent, which beats a boat ride. Cities only count when you're in one.

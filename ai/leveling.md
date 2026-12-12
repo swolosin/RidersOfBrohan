@@ -23,6 +23,16 @@ feels like someone who knows the zone is driving.
   Never use a spot marked deadly. Gray spots give no XP: only if nothing else drops the item.
 - `quest_details` shows each kill target's level and the quest's **kind**.
 
+## Spots the player marked wrong
+- In game the player types `/rob wrong [note]` when a quest giver isn't there, a camp is empty or an
+  item doesn't drop where the data says. `get_character` shows how many (`wrong_spots`); the
+  `wrong_spots` tool lists them (quest, giver / turnin / objective / plan, zone, x, y, note, date).
+- They are player reports, not verified data, but the player was standing there: don't send them
+  back. `quest_spots` lists such a camp last with `reported_wrong`, `quest_details` flags a giver or
+  turn-in, and `set_plan` warns when a waypoint is within 40 yards of one for the same quest. Use the
+  next camp or spawn; if there's none, skip the quest or say why it's still worth a look.
+- Suggest the player send the report for a data fix (`docs/DATA_SOURCES.md`, "Player reports").
+
 ## Quest kinds
 - **dungeon**: the work is inside an instance. Leave it out unless they're grouping; mention it in
   `tips` with the dungeon's name.
