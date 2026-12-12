@@ -140,11 +140,23 @@ function O.Find()
 	return out
 end
 
+-- Extras already added but not picked up yet: they will take log slots too, so Add counts them
+-- against the free room (otherwise every tick would add a full room's worth again).
+function O.Pending()
+	local extra = ns.char and ns.char.extraQuests
+	if not extra then return 0 end
+	local done, n = ns.QuestData and ns.QuestData.Ready() and ns.QuestData.Completed() or {}, 0
+	for id in pairs(extra) do
+		if not done[id] and not C_QuestLog.GetLogIndexForQuestID(id) and not ns.Guide.NotOffered(id) then n = n + 1 end
+	end
+	return n
+end
+
 function O.Add(list)
 	if #list == 0 then return end
 	-- a nearly full quest log: extras would crowd out the plan's own quests. Add only as many as fit
 	-- above the log warning margin (Logistics.Room), the most XP first.
-	local room = ns.Logistics and ns.Logistics.Room() or math.huge
+	local room = (ns.Logistics and ns.Logistics.Room() or math.huge) - O.Pending()
 	if room <= 0 then return end
 	if #list > room then
 		table.sort(list, function(a, b) return (a.q.xp or 0) > (b.q.xp or 0) end)

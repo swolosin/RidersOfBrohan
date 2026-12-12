@@ -215,7 +215,12 @@ def check_waypoints(wps: list[dict]) -> tuple[list[str], list[str]]:
             v = w.get(k)
             for qid in (v if isinstance(v, list) else [v] if v is not None else []):
                 try:
-                    q = quest(int(qid))
+                    n = int(qid)
+                except (TypeError, ValueError):
+                    errors.append(f"waypoint {i} ({w.get('title')!r}): {k}={qid!r} is not a quest ID (a whole number)")
+                    continue
+                try:
+                    q = quest(n)
                 except (OSError, RuntimeError, ValueError, KeyError) as e:
                     # offline, bad credentials (401), Blizzard down: the check is a help, never a gate
                     warns.append(f"Blizzard check skipped ({type(e).__name__}: {str(e)[:120]}); quest IDs not verified")

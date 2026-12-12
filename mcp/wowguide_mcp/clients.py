@@ -207,7 +207,25 @@ def status(c: Client) -> str:
     table = data.get("mcp_servers" if c.kind == "toml" else "mcpServers")
     if not isinstance(table, dict) or NAME not in table:
         return "not connected"
-    return "connected" if table[NAME] == wanted(c) else "out of date"
+    return "connected" if same_entry(table[NAME], wanted(c)) else "out of date"
+
+
+def same_entry(have, want) -> bool:
+    """Does a stored entry start the same server as the one we'd write now? Only the command and its
+    arguments count: keys an app adds (e.g. "disabled": false) and env differences don't make an
+    entry stale. A stored command counts when it is the same program by another full path (a
+    different PATH in this process); a bare name where we'd write a full path doesn't (apps started
+    from the desktop often lack the user's PATH)."""
+    if not (isinstance(have, dict) and isinstance(want, dict)):
+        return have == want
+    if list(have.get("args") or []) != list(want.get("args") or []):
+        return False
+    hc, wc = have.get("command"), want.get("command")
+    if hc == wc:
+        return True
+    if not (isinstance(hc, str) and isinstance(wc, str)) or not os.path.isabs(hc):
+        return False
+    return os.path.isfile(hc) and Path(hc).stem.lower() == Path(wc).stem.lower()
 
 
 def overview() -> list[dict]:
@@ -427,7 +445,10 @@ def _backup(p: Path) -> Path | None:
 
 
 def _write(p: Path, text: str) -> None:
-    """Write next to the file and swap it in: the app never sees half a settings file."""
+    """Write next to the file and swap it in: the app never sees half a settings file.
+    A symlinked settings file (dotfiles managers) is written through: the swap happens at the
+    link's target, so the link stays a link."""
+    p = Path(os.path.realpath(p))
     fd, tmp = tempfile.mkstemp(prefix=f".{p.name}.", suffix=".tmp", dir=p.parent)
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as f:

@@ -117,9 +117,9 @@ def install_addon(name: str, addons: Path, link: bool) -> None:
         (stage / rel).parent.mkdir(parents=True, exist_ok=True)
         (stage / rel).write_bytes(data)
     ensure_player_files(stage, name)
-    if dst.exists():
-        os.replace(dst, old)
     try:
+        if dst.exists():
+            os.replace(dst, old)
         os.replace(stage, dst)
     except OSError as e:
         if old.exists() and not dst.exists():

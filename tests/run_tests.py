@@ -399,6 +399,11 @@ def main():
         cnt = lua.eval("function(id) return id == 900 and 5 or 0 end")
         r = DF(want, lua.eval("{ { type = 'monster', numFulfilled = 3, numRequired = 8 }, { type = 'monster', numFulfilled = 6, numRequired = 6 } }"), cnt, False)
         check("done: kills matched in order by count, items by what you carry", r.kills[1] is False and r.kills[2] is True and r["items"][900] is True)
+        r = DF(want, lua.eval("{ { type = 'monster', numFulfilled = 6, numRequired = 6 }, { type = 'monster', numFulfilled = 3, numRequired = 8 } }"), cnt, False)
+        check("done: client lists kills in another order -> paired by count", r.kills[1] is False and r.kills[2] is True)
+        same = lua.eval("{ kills = { { 48, 5, 'Skeletal Warrior' }, { 203, 6, 'Skeletal Mage' } }, items = {} }")
+        r = DF(same, lua.eval("{ { type = 'monster', numFulfilled = 5, numRequired = 5 }, { type = 'monster', numFulfilled = 0, numRequired = 5 } }"), cnt, False)
+        check("done: counts disagree and are ambiguous -> nothing marked done", r.kills[1] is False and r.kills[2] is False)
         objs = lua.eval("{ { text = 'Skeletal Mage slain: 6/6', finished = true }, { text = 'Bone Dust: 1/5', finished = false } }")
         r = DF(want, objs, lua.eval("function() return 0 end"), True)
         check("done: no objective types -> English text match as a last resort", r.kills[2] is True and r.kills[1] is False and r["items"][900] is False)
@@ -843,10 +848,13 @@ def main():
         ns.db.flightNudge = True
         prof = ns.State.Profile()
         check("snapshot has logistics for the AI", prof.logistics is not None and prof.logistics.flightMasters[1] == 352)
-        # flight map node states: isUndiscovered wins; state 2 (unreachable) is a path you know
+        # flight map node states: isUndiscovered wins; without it state 2 (unreachable) is ambiguous -> unknown
         NK = LG.NodeKnown
-        check("flight node known: isUndiscovered first, state 0-2 all known", NK(lua.eval("{ isUndiscovered = true, state = 1 }")) is False
-              and NK(lua.eval("{ isUndiscovered = false, state = 2 }")) is True and NK(lua.eval("{ state = 2 }")) is True and NK(lua.eval("{}")) is True)
+        check("flight node known: isUndiscovered first, then state 0/1", NK(lua.eval("{ isUndiscovered = true, state = 1 }")) is False
+              and NK(lua.eval("{ isUndiscovered = false, state = 2 }")) is True and NK(lua.eval("{ state = 2 }")) is False
+              and NK(lua.eval("{ state = 1 }")) is True and NK(lua.eval("{}")) is True)
+        check("flight seeding is per continent", LG.Seeded(lua.eval("{ [12] = true }"), 12) is True
+              and LG.Seeded(lua.eval("{ [12] = true }"), 13) is False and LG.Seeded(True, 12) is False)
         check("log room: free slots above the warning margin", LG.Room(5, 7) == 0 and LG.Room(3, 25) == 20 and LG.Room(9, 7) == 0)
         # L.Tick for real: no reminder until a flight map has been opened once
         fm = None
@@ -864,8 +872,12 @@ def main():
             LG.Tick(LG.EVERY)
             check("flight reminder: silent before any flight map was opened", lua.eval("#WOW.saidLines") == 0, lua.eval("WOW.saidLines[1]"))
             lua.execute("WOW.printed = {} SlashCmdList.RIDERSOFBROHAN('flights')")
-            check("/rob flights asks to open a flight map once", "Open any flight map once" in lua.eval("table.concat(WOW.printed, ' ')"))
-            ns.char.flightsSeeded = True
+            flights_out = lua.eval("table.concat(WOW.printed, ' ')")
+            check("/rob flights asks to open a flight map once", "Open any flight map on this continent once" in flights_out)
+            lua.execute("RidersOfBrohan.char.flightsSeeded = { [99999] = true }")
+            LG.Tick(LG.EVERY)
+            check("flight reminder: silent when only another continent's map was opened", lua.eval("#WOW.saidLines") == 0, lua.eval("WOW.saidLines[1]"))
+            lua.execute(f"RidersOfBrohan.char.flightsSeeded = {{ [RidersOfBrohan.Map.World({fm[1]}, 0.5, 0.5)] = true }}")
             LG.Tick(LG.EVERY)
             said = lua.eval("WOW.saidLines[1]") or ""
             check("flight reminder once seeded: names the master you don't have", fm[4] in said and "don't have this flight path" in said, said)
@@ -885,6 +897,10 @@ def main():
         Op.Tick(Op.EVERY)
         added = sorted(ns.char.extraQuests.keys())
         check("extras: only as many as the log has room for, the most XP first", added == [9002], added)
+        check("extras not picked up yet count against the room", ns.Opportunity.Pending() == 1)
+        Op.Tick(Op.EVERY)
+        added = sorted(ns.char.extraQuests.keys())
+        check("extras: the next tick doesn't add another room's worth", added == [9002], added)
         Op.Find = realFind
         lua.execute("C_QuestLog.GetMaxNumQuestsCanAccept = nil WOW.quests = {} RidersOfBrohan.char.extraQuests = {} WOW.zoneMap = 1436 WOW.px, WOW.py = 0.5, 0.5")
         # --- quest narration and the journal (Narrator.lua) ---

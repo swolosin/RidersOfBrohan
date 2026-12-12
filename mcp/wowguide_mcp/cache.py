@@ -31,20 +31,34 @@ class JsonCache:
         self._lock = threading.RLock()
         self._data: dict | None = None
         self._dirty: dict[tuple[str, str], tuple[object, float]] = {}
+        self._seen: tuple[int, int] | None = None  # the file as we last read or wrote it
 
-    def _read(self) -> dict:
+    def _read(self) -> dict | None:
+        """The file's contents; {} when there is no file; None when it exists but can't be read
+        right now (locked by the other process mid-swap on Windows, cut short): callers then keep
+        what they have rather than treat the cache as empty."""
         try:
             with open(self.path, encoding="utf-8") as f:
                 d = json.load(f)
-            return d if isinstance(d, dict) else {}
-        except (OSError, ValueError):
+            return d if isinstance(d, dict) else None
+        except FileNotFoundError:
             return {}
+        except (OSError, ValueError):
+            return None
+
+    def _stamp(self) -> tuple[int, int] | None:
+        try:
+            st = os.stat(self.path)
+            return st.st_mtime_ns, st.st_size
+        except OSError:
+            return None
 
     def data(self) -> dict:
         """The whole cache (read-only use: counts, bulk readers)."""
         with self._lock:
             if self._data is None:
-                self._data = self._read()
+                self._data = self._read() or {}
+                self._seen = self._stamp()
             return self._data
 
     def fresh(self, kind: str, key: str) -> tuple[bool, object]:
@@ -79,7 +93,19 @@ class JsonCache:
         with self._lock:
             if not self._dirty:
                 return
-            merged = self._read()  # what other processes saved meanwhile
+            # What other processes saved meanwhile: re-read only when the file changed since we last
+            # saw it (the crawl cache is large and the server saves after every miss). An unreadable
+            # file merges into what we hold in memory, never into an empty cache.
+            current = self._data if self._data is not None else {}
+            if self._data is None or self._stamp() != self._seen:
+                fresh = self._read()
+                merged = fresh if fresh is not None else json.loads(json.dumps(current))
+                if fresh is not None and self._data is not None:
+                    for kind, table in self._data.items():
+                        if isinstance(table, dict) and not isinstance(merged.get(kind), dict):
+                            merged[kind] = {}
+            else:
+                merged = current
             for (kind, key), (value, stamp) in self._dirty.items():
                 table = merged.get(kind)
                 if not isinstance(table, dict):
@@ -96,5 +122,6 @@ class JsonCache:
                 with contextlib.suppress(OSError):
                     os.unlink(tmp)
                 raise
+            self._seen = self._stamp()
             self._data = merged
             self._dirty.clear()

@@ -522,6 +522,48 @@ with tempfile.TemporaryDirectory() as tmp:
     check("cache: threads saving at once lose nothing", all(f"{n}-{i}" in final["quest"] for n in range(4) for i in range(40))
           and not list(pathlib.Path(tmp).glob("*.tmp")))
 
+# a cache file that can't be read at save time (locked mid-swap, cut short) never wipes the cache
+with tempfile.TemporaryDirectory() as tmp:
+    f = pathlib.Path(tmp) / "c.json"
+    f.write_text(json.dumps({"npc": {str(i): {"n": i} for i in range(50)}}), encoding="utf-8")
+    c = JsonCache(f)
+    check("cache: loads", c.fresh("npc", "7") == (True, {"n": 7}))
+    f.write_text('{"npc": {"1": ', encoding="utf-8")  # another process cut it short
+    c.put("npc", "new", {"n": "x"})
+    c.save()
+    kept = json.loads(f.read_text(encoding="utf-8"))
+    check("cache: unreadable file at save keeps every entry we had", len(kept["npc"]) == 51 and kept["npc"]["new"] == {"n": "x"}, len(kept["npc"]))
+    reads = []
+    real = JsonCache._read
+    with mock.patch.object(JsonCache, "_read", lambda self: reads.append(1) or real(self)):
+        for i in range(5):
+            c.put("npc", f"m{i}", i)
+            c.save()
+    check("cache: saves don't re-read a file nobody else changed", reads == [], len(reads))
+
+# a non-numeric quest ID in a plan is an error, and the check goes on past it
+with mock.patch.object(bnet, "quest", return_value=None):
+    errs, warns = bnet.check_waypoints([{"title": "x", "pickup": "12a"}, {"title": "y", "done": 999999}])
+check("bnet: bad quest ID is an error and later IDs are still checked", len(errs) == 2 and "whole number" in errs[0] and not warns, (errs, warns))
+
+# settings entries: extra keys an app adds don't make an entry stale; a bare command does
+check("clients: extra keys don't make an entry out of date",
+      clients.same_entry({"command": "/x/uv", "args": ["a"], "disabled": False}, {"command": "/x/uv", "args": ["a"], "env": {}}))
+check("clients: different args or a bare command are out of date",
+      not clients.same_entry({"command": "/x/uv", "args": ["b"]}, {"command": "/x/uv", "args": ["a"]})
+      and not clients.same_entry({"command": "uv", "args": ["a"]}, {"command": "/x/uv", "args": ["a"]}))
+
+# a symlinked settings file stays a symlink and the edit reaches its target
+if os.name != "nt":
+    with tempfile.TemporaryDirectory() as tmp:
+        real_f = pathlib.Path(tmp) / "dotfiles" / "settings.json"
+        real_f.parent.mkdir()
+        real_f.write_text("{}", encoding="utf-8")
+        link = pathlib.Path(tmp) / "settings.json"
+        link.symlink_to(real_f)
+        clients._write(link, '{"a": 1}')
+        check("clients: writing a symlinked settings file keeps the link", link.is_symlink() and json.loads(real_f.read_text(encoding="utf-8")) == {"a": 1})
+
 # set_focus is not a new plan (a new `updated` resets the player's place in the waypoints)
 with tempfile.TemporaryDirectory() as tmp, mock.patch.object(game, "NOTES", pathlib.Path(tmp) / "Plan.lua"):
     game.write_plan({"updated": "plan-1", "waypoints": [{"title": "a", "zone": "Duskwood", "x": 1, "y": 1, "travel": True}]})

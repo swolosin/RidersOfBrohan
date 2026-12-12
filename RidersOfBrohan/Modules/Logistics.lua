@@ -83,12 +83,19 @@ function L.Unlearned(masters, learned, said, dist)
 	return best, bestD
 end
 
--- Is a node from C_TaxiMap.GetAllTaxiNodes one you know? isUndiscovered when the client sends it;
--- otherwise state, retail's Enum.FlightPathState: 0 current, 1 reachable, 2 unreachable (known, but no
--- route from here) are all known. The Forever enum dump doesn't list the members: UNCONFIRMED.
+-- Is a node from C_TaxiMap.GetAllTaxiNodes one you know? isUndiscovered when the client sends it.
+-- Otherwise state, retail's Enum.FlightPathState: 0 current and 1 reachable are known; 2 (unreachable)
+-- is ambiguous without isUndiscovered (retail also marks undiscovered nodes that way), so it counts as
+-- unknown: a stray reminder for a known but unconnected path beats never reminding at all.
+-- The Forever enum dump doesn't list the members: UNCONFIRMED (in-game test R8 records them).
 function L.NodeKnown(n)
 	if n.isUndiscovered ~= nil then return not n.isUndiscovered end
-	return n.state == nil or (n.state >= 0 and n.state <= 2)
+	return n.state == nil or n.state == 0 or n.state == 1
+end
+
+-- Has a flight map on this continent been opened? (flight maps show one continent at a time)
+function L.Seeded(seeded, continent)
+	return type(seeded) == "table" and continent ~= nil and seeded[continent] == true
 end
 
 -- Game side -----------------------------------------------------------------------------------
@@ -196,8 +203,13 @@ ns:On("TAXIMAP_OPENED", function()
 		if x and y then nodes[#nodes + 1] = { x = x, y = y, known = L.NodeKnown(n) } end
 	end
 	for mid in pairs(L.MatchNodes(nodes, mapID, Masters(), ns.Map.World)) do learned[mid] = true end
-	-- from now on "you don't have this flight path" means it: the map showed every path you had
-	ns.char.flightsSeeded = true
+	-- from now on "you don't have this flight path" means it on this continent: the map showed every
+	-- path you had there (the other continent stays quiet until you open a flight map on it)
+	local continent = ns.Map.World(mapID, 0.5, 0.5)
+	if continent then
+		if type(ns.char.flightsSeeded) ~= "table" then ns.char.flightsSeeded = {} end
+		ns.char.flightsSeeded[continent] = true
+	end
 end)
 
 local said, acc = {}, 0
@@ -208,9 +220,13 @@ function L.Tick(elapsed)
 	if not ns.Active() or ns.db.flightNudge == false or InCombatLockdown() or UnitIsDeadOrGhost("player") then return end
 	-- until a flight map has been opened we only know the masters we talked to since this version:
 	-- reminding then would tell an old character to learn paths it already has
-	if not ns.char.flightsSeeded then return end
+	if type(ns.char.flightsSeeded) ~= "table" or not next(ns.char.flightsSeeded) then return end
 	if UnitOnTaxi and UnitOnTaxi("player") then return end
-	local m, d = L.Unlearned(Masters(), Learned(), said, function(x) return (ns.Map.FromPlayer(x.c[1], x.c[2] / 100, x.c[3] / 100)) end)
+	local seeded = ns.char.flightsSeeded
+	local m, d = L.Unlearned(Masters(), Learned(), said, function(x)
+		if not L.Seeded(seeded, (ns.Map.World(x.c[1], x.c[2] / 100, x.c[3] / 100))) then return nil end
+		return (ns.Map.FromPlayer(x.c[1], x.c[2] / 100, x.c[3] / 100))
+	end)
 	if not m then return end
 	said[m.id] = true
 	local _, bearing = ns.Map.FromPlayer(m.c[1], m.c[2] / 100, m.c[3] / 100)
@@ -222,8 +238,10 @@ function L.FlightsReport()
 	local learned, list, have = Learned(), Masters(), 0
 	for _, m in ipairs(list) do if learned[m.id] then have = have + 1 end end
 	ns.Print(("Flight paths: %d of %d flight masters known (open any flight map to update this)."):format(have, #list))
-	if not ns.char.flightsSeeded then
-		ns.Print("  Open any flight map once so I know your paths; until then I won't remind you about flight masters.")
+	local here0 = ns.Map.PlayerPos()
+	local hereCont = here0 and ns.Map.World(here0, 0.5, 0.5)
+	if not L.Seeded(ns.char.flightsSeeded, hereCont) then
+		ns.Print("  Open any flight map on this continent once so I know your paths; until then I won't remind you about flight masters here.")
 	end
 	local here = ns.Map.PlayerPos()
 	local zone = here and ns.Map.ZoneOf(here)
@@ -242,7 +260,7 @@ function L.Profile()
 	local known = {}
 	for id in pairs(Learned()) do known[#known + 1] = id end
 	table.sort(known)
-	return { logMax = a.max, logFree = a.free, logDrop = a.drop, flightMasters = known, flightsSeeded = ns.char.flightsSeeded or false }
+	return { logMax = a.max, logFree = a.free, logDrop = a.drop, flightMasters = known, flightsSeeded = type(ns.char.flightsSeeded) == "table" and next(ns.char.flightsSeeded) ~= nil }
 end
 
 ns:On("QUEST_ACCEPTED", function() C_Timer.After(1, function() ns.Safe("quest log", LogNudge) end) end)

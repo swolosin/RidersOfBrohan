@@ -178,7 +178,7 @@ function T.Run()
 		local max = L.LogMax()
 		-- UNCONFIRMED: whether the reported size is Forever's cap or the engine's 35 (test R7)
 		return max ~= nil, ("log size %s (UNCONFIRMED as Forever's cap), %d quests in it; %d flight master(s) known%s; taxi API %s"):format(
-			tostring(max), #ns.State.Quests(), n, ns.char.flightsSeeded and "" or " (no flight map opened yet)",
+			tostring(max), #ns.State.Quests(), n, (type(ns.char.flightsSeeded) == "table" and next(ns.char.flightsSeeded)) and "" or " (no flight map opened yet)",
 			tostring(C_TaxiMap ~= nil and C_TaxiMap.GetAllTaxiNodes ~= nil))
 	end)
 	try("talents (C_Traits)", function()

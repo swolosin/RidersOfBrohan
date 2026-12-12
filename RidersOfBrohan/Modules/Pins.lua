@@ -111,9 +111,33 @@ function Pins.DoneFrom(want, objs, countOf, english)
 	end
 	local out = { kills = {}, items = {} }
 	local kills, mons = want.kills or {}, byType.monster
+	-- Pair our kill entries with the quest's "monster" objectives. Position alone can't be trusted
+	-- (our data's order may differ from the client's), so a pairing must also agree on the count:
+	-- in order when every count matches, otherwise by a count only one objective has.
+	local inOrder = #mons == #kills
+	if inOrder then
+		for i, k in ipairs(kills) do
+			local need = mons[i].numRequired
+			if k[2] and need and k[2] ~= need then inOrder = false break end
+		end
+	end
+	local function byCount(need)
+		if not need then return nil end
+		local hit
+		for _, o in ipairs(mons) do
+			if o.numRequired == need then
+				if hit then return nil end -- two objectives with this count: ambiguous
+				hit = o
+			end
+		end
+		return hit
+	end
+	local sameCount = {}
+	for _, k in ipairs(kills) do if k[2] then sameCount[k[2]] = (sameCount[k[2]] or 0) + 1 end end
 	for i, k in ipairs(kills) do
 		local done
-		if #mons == #kills then done = Finished(mons[i]) else done = byText(k[3]) end
+		local o = inOrder and mons[i] or (k[2] and sameCount[k[2]] == 1 and byCount(k[2]))
+		if o then done = Finished(o) else done = byText(k[3]) end
 		out.kills[i] = done or false
 	end
 	local items, its = want.items or {}, byType.item
