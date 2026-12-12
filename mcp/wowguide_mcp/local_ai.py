@@ -20,7 +20,7 @@ URLS = {"ollama": "http://localhost:11434", "llamacpp": "http://localhost:8080",
 NAMES = {"ollama": "Ollama", "llamacpp": "llama.cpp", "local": "local AI server"}
 CONTEXT = 8192      # tokens; fits 8 GB cards next to the game. Only Ollama takes it from us.
 MAX_OUT = 3000
-ASK_TOOLS = ["recommend_zones", "available_quests", "quest_details", "quest_spots", "find_npc_service", "profession_plan", "gathering_spots", "get_prices"]
+ASK_TOOLS = ["recommend_zones", "coach_advice", "available_quests", "quest_details", "quest_spots", "find_npc_service", "profession_plan", "gathering_spots", "get_prices"]
 
 
 class LocalAIError(RuntimeError):
@@ -220,6 +220,15 @@ def brief(char: dict, quests: dict[int, dict]) -> str:
     if groups:
         lines += ["", "DONE AT THE SAME PLACE (pick these up together and do them in one trip):"]
         lines += ["- " + ", ".join(str(i) for i in g) for g in groups[:6]]
+    try:  # what /rob prof and /rob camp would say: a training stop or the camping unlock is worth a tip
+        from . import coach
+        tips = coach.advice(snap, db.who(char.get("character")))
+        due = [t for t in tips["professions"] if "Train " in t or "To go past" in t] + \
+              [t for t in tips["camping"] if "The Great Outdoors" in t]
+    except Exception:  # noqa: BLE001 - the coach is a nice-to-have; a plan without it is still a plan
+        due = []
+    if due:
+        lines += ["", "ALSO DUE (mention in tips if the route passes a town):"] + ["- " + t for t in due[:3]]
     return "\n".join(lines)
 
 

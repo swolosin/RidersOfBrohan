@@ -22,7 +22,7 @@ def check(name, cond, detail=""):
 
 # tools registered and exposed to the companion
 tools = {t.name for t in asyncio.run(server.mcp.list_tools())}
-for t in ("available_quests", "quest_details", "quest_spots", "recommend_zones", "find_npc_service", "profession_plan", "gathering_spots", "set_focus",
+for t in ("available_quests", "quest_details", "quest_spots", "recommend_zones", "coach_advice", "find_npc_service", "profession_plan", "gathering_spots", "set_focus",
           "get_character", "set_plan"):
     check(f"tool {t} registered", t in tools)
 from wowguide_mcp import companion  # noqa: E402
@@ -227,6 +227,11 @@ with tempfile.TemporaryDirectory() as tmp, mock.patch.object(game, "load_charact
     check("local: item-started quests aren't offered", not {79362, 96137} & set(cand))
     b = local_ai.brief(CHAR, cand)
     check("local: briefing is short and names the zone", len(b) < 9000 and "in Duskwood" in b, len(b))
+    adv = server.coach_advice()
+    check("coach: camping not unlocked -> The Great Outdoors, with where", any("The Great Outdoors" in t and "Elwynn" in t for t in adv["camping"]), adv)
+    check("coach: no colour codes reach the AI", not any("|c" in t for t in adv["camping"] + adv["professions"]))
+    check("coach: two free profession slots", any("2 free profession slots" in t for t in adv["professions"]), adv["professions"])
+    check("local: briefing carries the camping unlock as due", "ALSO DUE" in b and "The Great Outdoors" in b, b[-400:])
     wps, bad = local_ai.build_waypoints([{"quest": 163, "action": "turnin", "note": "x"}, {"quest": 56, "action": "do", "note": ""},
                                          {"quest": 999999, "action": "do", "note": ""}, {"quest": 56, "action": "do", "note": ""}], cand)
     conds = [next(k for k in ("pickup", "done", "turnin") if k in x) for x in wps]

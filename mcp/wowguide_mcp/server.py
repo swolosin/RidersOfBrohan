@@ -18,7 +18,7 @@ from pathlib import Path
 
 from mcp.server.mcpserver import Image, MCPServer
 
-from . import bnet, db, everlook, game, wowpaths
+from . import bnet, coach, db, everlook, game, wowpaths
 
 ROOT = Path(__file__).resolve().parents[2]          # repo / package root (has docs/, tools/)
 RESEARCH = ROOT / "docs" / "research"
@@ -60,14 +60,17 @@ Fast offline data (the same baked Forever data the addon uses - try these before
   levels, XP, chain, kind, best spot for their level), quest_spots (every camp, best first for their
   level - use it for "do" waypoints so they never get sent to a camp 5 levels up), find_npc_service (trainers, vendors, flight masters, innkeepers for their
   faction), profession_plan (what to craft next, reagents, where to learn it), gathering_spots
-  (herb/ore hotspots for their skill).
+  (herb/ore hotspots for their skill), coach_advice (camping and profession tips the addon gives:
+  unlock quest, campfire and camp objects, rested XP, when to train the next profession rank).
 Shape the experience: set_focus (map = focus | nearby | all, gathering layer, and the XP
   threshold for quests the addon adds on its own). We don't do interface addons: players keep ElvUI etc.
 Setup / install trouble: call system_info first (Windows / macOS / Linux+Wine, the WoW folder it found,
   which of our addons are installed). Fix with the installer: `python tools/install.py`
   (`--wow <folder>` if WoW wasn't found). Give OS-specific steps; never assume Windows.
 Playbooks (how to reason; read the matching one first): list_research shows them as playbook_*.md -
-  playbook_leveling.md (how to write a good plan), playbook_events.md (reacting to the event log).
+  playbook_leveling.md (how to write a good plan), playbook_events.md (reacting to the event log),
+  playbook_camping.md (Forever's camps: unlock, buffs, rested XP), playbook_professions.md (ranks,
+  training stops, gathering while leveling).
 
 In-game commands you can tell the player about: /rob (help), /rob sync, /rob quests (log ranked by XP),
 /rob map focus|nearby|all, /rob map herbs on|off, /rob extras on|off, /rob find <service>, /rob recipes,
@@ -292,6 +295,18 @@ def quest_spots(quest_id: int, character: str | None = None, limit: int = 4) -> 
     drop vs kill and camp size. Use it so the plan sends them to the camp at their level, not to a
     closer one 5 levels higher."""
     return db.objective_spots(int(quest_id), _who(character), limit)
+
+
+@mcp.tool()
+def coach_advice(character: str | None = None) -> dict:
+    """What the in-game coaches would tell this character now (`/rob camp` and `/rob prof`): the
+    camping unlock quest and where it is, their campfire and which camp object each profession can
+    build, rested XP and the Camp Tent, profession rank caps and when to train, gathering skills
+    behind their level, free profession slots. Use it before planning a session, and add a training
+    or camping stop to the plan when it says one is due."""
+    w = _who(character)
+    snap = game.load_character(character).get("snapshot") or {}
+    return coach.advice(snap, w)
 
 
 @mcp.tool()

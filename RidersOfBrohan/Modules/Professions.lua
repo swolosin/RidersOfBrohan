@@ -52,7 +52,7 @@ function Prof.Advice(ctx)
 		local r = profs[name] and profs[name].rank
 		local want = level * P.gatherPerLevel
 		if r and level >= 15 and r < want - P.gatherSlack then
-			add("behind:" .. name, ("%s %d: nodes in zones at your level want about %d. Gather everything on your route for a while; Gathering focus (/rob gather) points at the ones you can pick."):format(name, r, want), "behind:" .. name .. ":" .. math.floor(level / 5))
+			add("behind:" .. name, ("%s %d: nodes in zones at your level want about %d. Gather everything on your route for a while; Gathering focus (/rob herb or /rob mine) points at the ones you can pick."):format(name, r, want), "behind:" .. name .. ":" .. math.floor(level / 5))
 		end
 	end
 	-- free slots

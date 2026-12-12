@@ -172,7 +172,7 @@ def main() -> int:
     if old:
         say(f"  Note: old-name folders {', '.join(old)} are still in AddOns - delete them so the addon doesn't load twice.")
     wp.remember(wow)
-    say("Done. Restart WoW (not just /reload) and tick the three Riders of Brohan addons in the AddOns list.")
+    say("Done. Restart WoW (not just /reload) and tick both Riders of Brohan addons in the AddOns list.")
     if not a.no_ai_help:
         ai_settings()
     return 0
