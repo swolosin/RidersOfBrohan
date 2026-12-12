@@ -34,7 +34,6 @@ import os
 import shutil
 import subprocess
 import sys
-import tempfile
 import time
 import traceback
 from pathlib import Path
@@ -210,25 +209,36 @@ def ask_now(backend: str, question: str, char: dict) -> None:
 
 
 # ---------------------------------------------------------------- backends
+# Prompts go to the AI apps on stdin, never as command-line arguments: on Windows an npm-installed
+# app is a .cmd shim run through cmd.exe, which cuts an argument at a line break and treats | < > as
+# its own. The instructions and the player's question are many lines long.
+def workdir() -> Path:
+    """The folder the AI apps run in (and our mcp.json / answer files): inside our own data folder,
+    private to this user. A fixed name under /tmp could be made by someone else first."""
+    work = wowpaths.data_dir() / "companion"
+    work.mkdir(parents=True, exist_ok=True, mode=0o700)
+    if os.name != "nt":
+        os.chmod(work, 0o700)
+    return work
+
+
 def run_claude(prompt: str, instructions: str) -> str:
     exe = shutil.which("claude")
     if not exe:
         raise RuntimeError("Claude Code ('claude') isn't installed or not on PATH.")
-    work = Path(tempfile.gettempdir()) / "wow-forever-guide-companion"
-    work.mkdir(exist_ok=True)
+    work = workdir()
     cfg = work / "mcp.json"
     cfg.write_text(json.dumps({"mcpServers": {"wow-forever-guide": {
         "command": sys.executable, "args": ["-m", "wowguide_mcp.server"], "env": {k: os.environ[k] for k in ("WOW_FOREVER_DIR", "CG_PLAN_FILE") if os.environ.get(k)}}}}), encoding="utf-8")
+    rules = work / "instructions.md"
+    rules.write_text(instructions, encoding="utf-8")
     allowed = [f"mcp__wow-forever-guide__{t}" for t in PLAN_TOOLS] + ["WebSearch", "WebFetch"]
-    cmd = [exe, "-p", prompt, "--mcp-config", str(cfg), "--strict-mcp-config",
+    # `claude -p` with no prompt argument reads the prompt from stdin
+    cmd = [exe, "-p", "--mcp-config", str(cfg), "--strict-mcp-config",
            "--allowedTools", *allowed, "--disallowedTools", "Bash", "Edit", "Write", "NotebookEdit",
            "--permission-mode", "dontAsk", "--no-session-persistence", "--output-format", "text",
-           "--append-system-prompt", instructions]
-    r = subprocess.run(cmd, cwd=work, capture_output=True, text=True, encoding="utf-8", errors="replace",
-                       timeout=20 * 60, stdin=subprocess.DEVNULL, check=False)
-    if r.returncode != 0:
-        raise RuntimeError((r.stderr or r.stdout or f"claude exited {r.returncode}").strip()[-400:])
-    return r.stdout.strip()
+           "--append-system-prompt-file", str(rules)]
+    return _cli(cmd, "claude", stdin=prompt)
 
 
 def _need(exe_name: str, app: str) -> str:
@@ -242,9 +252,7 @@ def _need(exe_name: str, app: str) -> str:
 
 
 def _cli(cmd: list[str], app: str, stdin: str | None = None) -> str:
-    work = Path(tempfile.gettempdir()) / "wow-forever-guide-companion"
-    work.mkdir(exist_ok=True)
-    r = subprocess.run(cmd, cwd=work, input=stdin, capture_output=True, text=True, encoding="utf-8", errors="replace",
+    r = subprocess.run(cmd, cwd=workdir(), input=stdin, capture_output=True, text=True, encoding="utf-8", errors="replace",
                        timeout=20 * 60, stdin=None if stdin is not None else subprocess.DEVNULL, check=False)
     if r.returncode != 0:
         raise RuntimeError((r.stderr or r.stdout or f"{app} exited {r.returncode}").strip()[-400:])
@@ -255,8 +263,7 @@ def run_codex(prompt: str, instructions: str) -> str:
     """OpenAI Codex CLI, signed in with ChatGPT. Read-only sandbox: it can't touch files itself; the plan is
     written by our MCP server's set_plan. Prompt goes on stdin ("-") so long instructions fit on Windows."""
     exe = _need("codex", "Codex")
-    out = Path(tempfile.gettempdir()) / "wow-forever-guide-companion" / "codex_answer.txt"
-    out.parent.mkdir(exist_ok=True)
+    out = workdir() / "codex_answer.txt"
     out.unlink(missing_ok=True)
     text = _cli([exe, "exec", "--skip-git-repo-check", "--sandbox", "read-only", "-o", str(out), "-"],
                 "codex", stdin=instructions + "\n\n---\n\n" + prompt)
@@ -265,16 +272,22 @@ def run_codex(prompt: str, instructions: str) -> str:
 
 def run_gemini(prompt: str, instructions: str) -> str:
     """Google Gemini CLI, signed in with Google. Only our MCP server is offered to it; our entry is
-    marked trusted by install.py so a background run may call our tools without a prompt."""
+    marked trusted by install.py so a background run may call our tools without a prompt.
+    Piped stdin runs it non-interactively with that text as the prompt (Gemini CLI headless docs)."""
     exe = _need("gemini", "Gemini CLI")
-    return _cli([exe, "--allowed-mcp-server-names", clients.NAME, "--output-format", "text",
-                 "-p", instructions + "\n\n---\n\n" + prompt], "gemini")
+    return _cli([exe, "--allowed-mcp-server-names", clients.NAME, "--output-format", "text"], "gemini",
+                stdin=instructions + "\n\n---\n\n" + prompt)
 
 
 def run_grok(prompt: str, instructions: str) -> str:
-    """xAI Grok Build, signed in with a Grok subscription. Headless (-p) run."""
+    """xAI Grok Build, signed in with a Grok subscription. Headless (-p) run.
+    UNCONFIRMED whether Grok Build reads a prompt from stdin, so it stays an argument; on Windows the
+    line breaks become spaces so a .cmd shim (cmd.exe) doesn't cut it off."""
     exe = _need("grok", "Grok Build")
-    return _cli([exe, "-p", instructions + "\n\n---\n\n" + prompt], "grok")
+    text = instructions + "\n\n---\n\n" + prompt
+    if os.name == "nt":
+        text = " ".join(text.split())
+    return _cli([exe, "-p", text], "grok")
 
 
 def run_openai(prompt: str, instructions: str) -> str:

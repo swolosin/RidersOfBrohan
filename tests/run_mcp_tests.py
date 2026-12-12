@@ -584,14 +584,22 @@ def fake_run(cmd, **kw):
     return subprocess.CompletedProcess(cmd, 0, stdout="cli done", stderr="")
 
 
-with mock.patch.object(companion.shutil, "which", side_effect=lambda n: f"/bin/{n}"), \
+with tempfile.TemporaryDirectory() as tmp, mock.patch.object(wowpaths, "data_dir", return_value=pathlib.Path(tmp) / "data"), \
+     mock.patch.object(companion.shutil, "which", side_effect=lambda n: f"/bin/{n}"), \
      mock.patch.object(companion.clients, "status", return_value="connected"), \
      mock.patch.object(companion.subprocess, "run", side_effect=fake_run):
     check("codex: answer read from -o file", companion.run_codex("plan", "rules") == "codex done")
     cmd, stdin = seen[-1]
     check("codex: exec, read-only sandbox, prompt on stdin", cmd[1] == "exec" and "read-only" in cmd and cmd[-1] == "-" and "rules" in stdin and "plan" in stdin, cmd)
-    check("gemini: only our MCP server offered", companion.run_gemini("plan", "rules") == "cli done" and clients.NAME in seen[-1][0], seen[-1][0])
+    check("gemini: only our MCP server offered, prompt on stdin", companion.run_gemini("plan\nline 2", "rules") == "cli done"
+          and clients.NAME in seen[-1][0] and "line 2" in seen[-1][1] and not any("\n" in x for x in seen[-1][0]), seen[-1])
     check("grok: headless -p run", companion.run_grok("plan", "rules") == "cli done" and seen[-1][0][1] == "-p")
+    check("claude: prompt on stdin, instructions from a file", companion.run_claude("plan | <x>\nline 2", "rules\nmore") == "cli done"
+          and "line 2" in seen[-1][1] and not any("\n" in x or "|" in x for x in seen[-1][0])
+          and (companion.workdir() / "instructions.md").read_text(encoding="utf-8") == "rules\nmore", seen[-1][0])
+    work = companion.workdir()
+    check("companion: works in its own data folder, not a shared /tmp name", work == pathlib.Path(tmp) / "data" / "companion"
+          and (os.name == "nt" or (work.stat().st_mode & 0o777) == 0o700), oct(work.stat().st_mode))
 with mock.patch.object(companion.shutil, "which", side_effect=lambda n: f"/bin/{n}"), \
      mock.patch.object(companion.clients, "status", return_value="not connected"):
     try:
