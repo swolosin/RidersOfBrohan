@@ -18,7 +18,7 @@ from pathlib import Path
 
 from mcp.server.mcpserver import Image, MCPServer
 
-from . import bnet, db, everlook, game, wowpaths
+from . import bnet, coach, db, everlook, game, wowpaths
 
 ROOT = Path(__file__).resolve().parents[2]          # repo / package root (has docs/, tools/)
 RESEARCH = ROOT / "docs" / "research"
@@ -55,17 +55,22 @@ The loop:
 4. Tell the player to /reload. The arrow walks them through the waypoints; chat explains each step.
 
 Fast offline data (the same baked Forever data the addon uses - try these before network tools):
-  available_quests (what this character can pick up, per zone), quest_details (giver, turn-in,
-  objectives, XP, chain), find_npc_service (trainers, vendors, flight masters, innkeepers for their
+  recommend_zones (where to quest at their level, and which quests share a camp), available_quests
+  (what this character can pick up, per zone), quest_details (giver, turn-in, objectives with mob
+  levels, XP, chain, kind, best spot for their level), quest_spots (every camp, best first for their
+  level - use it for "do" waypoints so they never get sent to a camp 5 levels up), find_npc_service (trainers, vendors, flight masters, innkeepers for their
   faction), profession_plan (what to craft next, reagents, where to learn it), gathering_spots
-  (herb/ore hotspots for their skill).
+  (herb/ore hotspots for their skill), coach_advice (camping and profession tips the addon gives:
+  unlock quest, campfire and camp objects, rested XP, when to train the next profession rank).
 Shape the experience: set_focus (map = focus | nearby | all, gathering layer, and the XP
   threshold for quests the addon adds on its own). We don't do interface addons: players keep ElvUI etc.
 Setup / install trouble: call system_info first (Windows / macOS / Linux+Wine, the WoW folder it found,
   which of our addons are installed). Fix with the installer: `python tools/install.py`
   (`--wow <folder>` if WoW wasn't found). Give OS-specific steps; never assume Windows.
 Playbooks (how to reason; read the matching one first): list_research shows them as playbook_*.md -
-  playbook_leveling.md (how to write a good plan), playbook_events.md (reacting to the event log).
+  playbook_leveling.md (how to write a good plan), playbook_events.md (reacting to the event log),
+  playbook_camping.md (Forever's camps: unlock, buffs, rested XP), playbook_professions.md (ranks,
+  training stops, gathering while leveling).
 
 In-game commands you can tell the player about: /rob (help), /rob sync, /rob quests (log ranked by XP),
 /rob map focus|nearby|all, /rob map herbs on|off, /rob extras on|off, /rob find <service>, /rob recipes,
@@ -75,6 +80,10 @@ The addon accepts/turns in quests and sells junk only after the player opens the
 never posts auctions, moves, targets or casts. Don't suggest botting or input automation.
 Prefer: quests at or below the player's level, short travel, chains that are already started,
 group elites only if the player has a group. Coordinates: only ones you can source.
+Routing rules (the player's own): finish zones nearly whole; pick up every quest that is done at the
+same place before leaving town (recommend_zones / quest_details show them); send them to the camp
+that matches their level (quest_spots), even if another camp is closer; when a quest's next part is
+done at the same place, plan for it; dungeon and group (elite) quests only with a group - say so.
 """
 
 mcp = MCPServer(name="wow-forever-guide", title="WoW: Forever Guide", instructions=INSTRUCTIONS, version="0.1.0")
@@ -267,9 +276,53 @@ def available_quests(zone: str | None = None, character: str | None = None, abov
 
 
 @mcp.tool()
-def quest_details(quest_ids: list[int]) -> dict:
-    """Baked quest data (offline, instant): giver/turn-in with map positions, objectives, XP, chain."""
-    return {str(q): db.quest_summary(int(q)) for q in quest_ids}
+def quest_details(quest_ids: list[int], character: str | None = None) -> dict:
+    """Baked quest data (offline, instant): giver/turn-in with map positions, objectives (with mob
+    levels), XP, chain, kind (dungeon / group / kill / collect / delivery / talk). For a synced
+    character also best_spot (the objective camp that suits their level, not just the nearest) and
+    next_part_returns_here (follow-ups done at the same place)."""
+    try:
+        w = _who(character)
+    except ValueError:
+        w = None
+    return {str(q): db.quest_summary(int(q), w) for q in quest_ids}
+
+
+@mcp.tool()
+def quest_spots(quest_id: int, character: str | None = None, limit: int = 4) -> list[dict]:
+    """Every place to work on a quest, best first for the character's level: each mob camp or object
+    spot with the mob's level, how it plays for them (fit: gray / easy / even / hard / deadly), elite,
+    drop vs kill and camp size. Use it so the plan sends them to the camp at their level, not to a
+    closer one 5 levels higher."""
+    return db.objective_spots(int(quest_id), _who(character), limit)
+
+
+@mcp.tool()
+def coach_advice(character: str | None = None) -> dict:
+    """What the in-game coaches would tell this character now (`/rob camp` and `/rob prof`): the
+    camping unlock quest and where it is, their campfire and which camp object each profession can
+    build, rested XP and the Camp Tent, profession rank caps and when to train, gathering skills
+    behind their level, free profession slots. Use it before planning a session, and add a training
+    or camping stop to the plan when it says one is due."""
+    w = _who(character)
+    snap = game.load_character(character).get("snapshot") or {}
+    return coach.advice(snap, w)
+
+
+@mcp.tool()
+def recommend_zones(character: str | None = None, limit: int = 6) -> dict:
+    """Where the character should quest now: zones ranked by solo quest XP at their level (gray and
+    far-too-high quests left out), with how many quests there need a group or a dungeon. Forever
+    zones are best done nearly whole, so plan around the top one or two. Also groups the quests they
+    can take there by where the work is, so a plan can pick up a whole group before heading out."""
+    w = _who(character)
+    zones = db.zone_overview(w, limit)
+    top = zones[0]["zone"] if zones else None
+    batch = []
+    if top:
+        ids = [q["id"] for q in db.available_quests(w, top, 2, limit=200) if q["kind"] not in ("dungeon", "group")]
+        batch = [g for g in db.same_area_groups(ids, w) if len(g) > 1][:6]
+    return {"zones": zones, "same_place_groups_in_top_zone": batch}
 
 
 @mcp.tool()

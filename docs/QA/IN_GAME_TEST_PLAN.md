@@ -1,0 +1,125 @@
+# In-game and on-machine test plan
+
+For a person at a Windows PC or a Mac with WoW: Forever, and for the coding agent who reads the
+results afterwards. The overall cycle is in `QA_PLAN.md`; this file is the part that needs the game.
+
+Each test has an id, what to do, and what you should see. Tick it, or write what happened instead.
+Copy `docs/QA/results/TEMPLATE.md` to a new file first and fill it in as you go.
+
+**Rules while testing:** play normally. The addon never moves, targets, casts or buys for you, and a
+test that seems to need that is a bug in this plan.
+
+**Release** marks the tests a release needs (QA_PLAN.md, "Entry and exit"). The others are for
+the change you're testing.
+
+## 0. Before you start (on the machine)
+
+| Id | Do | Expect |
+|---|---|---|
+| M1 release | Windows: double-click `Install.cmd`. macOS: right-click `Install.command` > Open (the first time macOS asks). Linux: `./install.sh`. WoW must be closed. | It finds the game's `_forever_` folder by itself and prints "installed" for both addons. On a second run it adds "(kept your current plan)" when you have one. Its last line asks you to restart WoW and tick both Riders of Brohan addons. |
+| M2 | `uv run --directory mcp python ../tests/run_all.py` | "All checks passed." (luacheck shows up only if it's installed.) |
+| M3 | `uv run --directory mcp python ../tools/install.py --check` | Reports the WoW folder, both addons present, no changes made. |
+| M4 release | Start the companion launcher for your system (`Start Companion.cmd`, `Start Companion.command`, `start-companion.sh`). | A window that says it's watching for `/rob plan`. macOS: no "unidentified developer" block after the first right-click > Open. |
+| M5 | Note the client build: log in, then the WoW launcher's version, or `/rob selftest` (S2). | Write it in the results file. Our TOC says Interface 16001 (builds 71091-71309 when this plan was written). |
+
+## 1. Smoke (every release, every client patch)
+
+| Id | Do | Expect |
+|---|---|---|
+| S1 release | Log in with addons enabled. | No Lua error popup. `/rob` prints the help list, including `/rob camp` and `/rob prof`. |
+| S2 release | `/rob selftest` | Every line `ok`, or a reason you can explain (Questie and Auctionator lines are fine to fail if you don't use them). New lines: **mob levels data** says thousands of NPCs and "Young Wolf = 1-1"; **camping** shows unlocked true or false and a tip count; **profession coach** shows a tip count. |
+| S3 release | `/rob sync` (reloads the UI), then on the machine `python -I tools/read_state.py` (needs lupa, or run it with `uv run --directory mcp python -I ../tools/read_state.py`). | JSON with your character, `selftest`, and an empty or explainable `errors` list. Attach the `errors` part to the results file if it's not empty. |
+| S4 | Enter combat (fight anything) for 30 seconds with the arrow showing. | No error, no "action blocked" message, the arrow keeps pointing. |
+| S5 | Enter a dungeon or a battleground and leave again. | No Lua error inside (the client gives no map position in most instances, so the arrow may hide). It points again once you're outside. |
+
+## 2. Mob levels (after a re-bake, and once per release on each faction)
+
+Our mob levels come from EverlookDB where it had them and from QuestieDB (Classic numbers) otherwise.
+Forever may have retuned some. Target each mob and compare its level with the addon's.
+
+| Id | Do | Expect |
+|---|---|---|
+| L1 release | Alliance, Westfall: target a Fleshripper, a Young Goretusk and a Defias Pillager. Hover the arrow's note or run `/rob next` while on Westfall Stew (38). | The level the note gives ("Fleshripper, level 13-14") matches the target frame. Write down any that differ, with the mob name and its real level. |
+| L2 release | Horde, The Barrens: target a Zhevra Runner, Zhevra Charger and Zhevra Courser. | Same comparison. The data says 13-14, 17-18 and 20-21. |
+| L3 | Any zone: target 5 more mobs that quests send you to, including one elite (gold dragon on the portrait). | Levels match; the elite is called a group quest by the guide (R4). |
+| L4 | A Forever-only zone or quest (Zephras Isle, Riverglades, Shen'dralas, Mount Hyjal, or a new quest in an old zone): follow the arrow to a quest mob whose note says "about level N". | The real level is within about 3 of N. Write down the mob, its real level and the N the note gave: these feed the next data fix. |
+
+## 3. Routing (what Steve asked for: the camp that fits your level, not the one 5 levels higher)
+
+| Id | Do | Expect |
+|---|---|---|
+| R1 release | Alliance level 12-14 with Westfall Stew (38) in the log. Stand at Sentinel Hill. | The arrow goes to a camp of mobs at or near your level (Fleshripper, Young Goretusk), not to the level 30+ mobs that also drop the meat. The note names the mob and says "your level" or "easy". |
+| R2 release | Horde level 13 with The Zhevra (845). | The arrow goes to Zhevra Runners (13-14), not Coursers (20-21). Level up past 17 (or test on a higher character): it moves to the Chargers once they're the better fit. |
+| R3 | Pick up a quest 4+ levels above you (any). | The guide calls it "later" and says "come back at level N" (N = quest level minus 2). It isn't the arrow's target. |
+| R4 | Have a quest whose targets are elites, at its level. | The guide calls it a group quest. 3+ levels above the quest's level, it treats it as soloable again. |
+| R5 | Have a dungeon quest in the log (any instance quest). | The guide calls it a group/dungeon quest and doesn't point at it. `/rob dungeons` lists the dungeon. |
+| R6 | Alliance level 14: ask your AI app (MCP connected) which zones to quest in; it uses `recommend_zones`. Horde level 14: same. | Alliance gets Westfall, Loch Modan or Darkshore near the top; Horde gets no Alliance zones. |
+
+## 4. Fewer trips to town (batching and follow-ups)
+
+| Id | Do | Expect |
+|---|---|---|
+| B1 release | In a quest hub, pick up one quest whose work is out of town, but leave a second quest from the same hub that's done at the same camp. Walk toward the door. | Before you leave, a line: "Before you head out, pick up <quest> from <NPC> ... it's done at the same place as <first quest>", and the arrow points at that giver first. Once you're at the camp it doesn't ask again. |
+| B2 | Note the distance it asks you to walk back for the pickup. | Within about 200 yards. If it sends you much further, or never triggers in a hub where it should, write the hub name and both quests: the thresholds (`Guide.BATCH_GIVER`, `Guide.BATCH_TRIP`) were set from map maths, not tested in game. |
+| B3 release | Turn in a quest whose next part is done at the same place (Northshire: Investigate Echo Ridge (15) then Skirmish at Echo Ridge (21); Tirisfal: Rude Awakening (363) then The Mindless Ones (364)). | At the turn-in the guide says the next part sends you back where you just were, so you know to take it now. |
+| B4 | Completionist on (`/rob completionist on`, the default). Stand in a hub with several at-level quests. | Short at-level quests in this area are kept ("part of finishing this area"). `/rob completionist off`: only the best XP ones are kept. |
+
+## 5. Camping (Forever's new system)
+
+Facts are from Blizzard's article (news 24301516) and warcrafttavern; see
+`docs/research/2026-12-12_forever_camping_and_leveling.md`. There is no "campfire reputation" in any
+source; if you find one in game, write down exactly what the game calls it.
+
+| Id | Do | Expect |
+|---|---|---|
+| C1 release | A level 3 character: `/rob camp`. | Nothing about camping yet (unlock needs level 4). |
+| C2 release | Level 4-6, camping not unlocked: `/rob camp`. | It names The Great Outdoors and where to get it (your race's starting area). Check that the NPC and place are right. |
+| C3 | After The Great Outdoors: `/rob camp` with Cooking learned. | "Your campfire: Basic Campfire (3 camp objects ...)". At Cooking 60-89 it also names the Journeyman Campfire and Lord Serpentis (Wailing Caverns). |
+| C4 | A profession at skill 20+ (any of the ten): `/rob camp`. | It names that profession's camp object, its buff and materials, and Camping 101 or the trainer. Build the object: does the game's buff match the text? If your class has the buff it doesn't stack with (for example a Mage and the Incense Candle), it says so. |
+| C5 | Sit at a camp for a minute. | You get the other objects' buffs for an hour (game behavior; note if it differs). |
+| C6 | Leatherworking 20+, rested XP under 5% of a level: `/rob camp`. | It suggests the Camp Tent. Put it up and sit: does rested XP rise to 5% of a level? Write the before and after numbers. |
+| C7 | Level 14-30: `/rob camp`. | It mentions the sleeping bag chain ("... and that note you found", quests 79007 Horde / 79008 Alliance). Check the quest exists for your faction. |
+| C8 | Level up or gain a profession point to 20. | One short chat line about the new camping option, once, not every login. |
+
+## 6. Professions
+
+Ranks and trainer levels are Classic numbers (Apprentice 75, Journeyman 150 at level 10, Expert 225
+at level 20, Artisan 300 at level 35). They're UNCONFIRMED for Forever: this section confirms them.
+
+| Id | Do | Expect |
+|---|---|---|
+| P1 release | `/rob prof` on a character with professions. | One line per useful tip. No tip for a profession that's nowhere near its cap. |
+| P2 release | A profession within 15 points of its cap, character below the next rank's level. | "it can't go past N until level L, when you can learn <rank>". Visit the trainer: does the trainer agree on the level? |
+| P3 | Same, at or above that level. | "Train <rank> <profession> at your trainer". For Cooking, Fishing or First Aid at 225, it names the book or quest instead. Check that the vendor or quest giver it names exists on Forever. |
+| P4 | Skinning well below your level (for example 60 at level 24). | It says what skill your level's mobs need (24 needs 120). Try skinning an at-level beast: does the game agree? |
+| P5 | Herbalism or Mining far below 5 x your level. | It suggests gathering on your route and Gathering focus (`/rob herb` or `/rob mine`). |
+| P6 | One or zero primary professions at level 5+. | It says how many slots are free and suggests a gathering pair. |
+| P7 | Get a skill point that reaches a cap. | One chat line, once per cap. |
+| P8 | `/rob selftest`, "professions" line. | Says which API the client has (`GetSkillLineInfo` or `GetProfessions`) and lists your skills with rank/max. Write the API name in the results: it decides how the coach reads skills. |
+
+## 7. Companion and AI (on the machine)
+
+| Id | Do | Expect |
+|---|---|---|
+| A1 release | `/rob plan`, wait for the companion's notice, `/reload`. | A new plan; the arrow follows it. No quest in it is 4+ levels above you, a dungeon or an elite group quest (unless you asked). |
+| A2 | Ask your AI app (with the MCP server connected) "where should I do Westfall Stew at level 13?" | It calls `quest_spots` and names an at-level camp with the mob's level. |
+| A3 | Ask "which zones should I quest in?" | It calls `recommend_zones`; the zones fit your faction and level. |
+| A4 | A local model (Ollama or llama.cpp) as the companion's AI: `--test-ai`, then `/rob plan`. | A plan that groups quests done at the same place. |
+
+## 8. Every platform
+
+Run S1-S3 and M1/M4 on each system you have. Note anything specific:
+
+| Id | Do | Expect |
+|---|---|---|
+| X1 release | Windows 10/11. | M1-M4 and S1-S3 pass. |
+| X2 release | macOS (Apple silicon or Intel). | M1-M4 and S1-S3 pass; launchers open after right-click > Open. |
+| X3 | Linux with Wine, Lutris, Steam/Proton or Bottles. | The installer finds WoW inside the prefix. |
+| X4 | A non-English client (if you have one). | No errors. Profession and camping tips stay quiet (they read English skill names); routing still works. |
+
+## Reporting
+
+Fill in the results file and commit it on a branch, or paste it to Claude Code with the output of
+`read_state.py`. For each failure give: the test id, what you did, what you saw, your level, class,
+faction and zone, and a screenshot if the screen shows it (macOS: Cmd+Shift+4; in game: Print Screen,
+saved in the game's `Screenshots` folder).

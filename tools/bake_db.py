@@ -121,6 +121,47 @@ def object_spots(cdb: dict, qd: dict | None, fallback: str | None = None) -> lis
     return out[:12]
 
 
+
+RANK_NUM = {"elite": 1, "rare elite": 2, "rareelite": 2, "boss": 3, "worldboss": 3, "rare": 4}
+
+
+def level_of(raw: dict) -> tuple[int, int, int] | None:
+    """(lo, hi, rank) from an EverlookDB npc record, via everlook.npc_level (same rules as the companion)."""
+    from wowguide_mcp.everlook import npc_level
+    info = npc_level(raw or {})
+    if not info["level"]:
+        return None
+    lo, hi = (int(x) for x in info["level"])
+    r = info["rank"]
+    rank = r if isinstance(r, int) else RANK_NUM.get(str(r or "").lower().replace("_", " "), 0)
+    return (lo, max(hi, lo), rank) if lo > 0 else None
+
+
+def read_levels(path: Path) -> dict[int, tuple[int, int, int]]:
+    """Rows of an existing NPCLevels.lua: t[id]={lo,hi[,rank]}."""
+    if not path.exists():
+        return {}
+    return {int(m[1]): (int(m[2]), int(m[3]), int(m[4] or 0))
+            for m in re.finditer(r"^t\[(\d+)\]=\{(\d+),(\d+)(?:,(\d+))?\}", path.read_text(encoding="utf-8"), re.M)}
+
+
+def write_npc_levels(npcs: dict, raw_npcs: dict, stats) -> None:
+    sys.path.insert(0, str(ROOT / "tools"))
+    from import_npc_levels import OUT as LV, render
+    old = read_levels(LV)
+    out = {}
+    for nid in npcs:
+        lv = level_of(raw_npcs.get(str(nid)))
+        if lv:
+            out[nid] = lv
+            stats["level_everlook"] += 1
+        elif nid in old:
+            out[nid] = old[nid]
+            stats["level_questie"] += 1
+    if out:
+        LV.write_text(render(out, "EverlookDB, QuestieDB where EverlookDB has none"), encoding="utf-8", newline="\n")
+
+
 def main() -> int:
     cache = json.load(open(CACHE / "everlook_cache.json", encoding="utf-8"))
     bulk = json.load(open(CACHE / "quests_bulk.json", encoding="utf-8"))["data"]
@@ -351,6 +392,9 @@ def main() -> int:
         for kind in ("herb", "mine"):
             for m in sorted(nodes[kind]):
                 f.write(f"t.{kind}[{m}]={lval(nodes[kind][m])}\n")
+    # mob levels: EverlookDB (Forever client numbers first), then whatever tools/import_npc_levels.py
+    # already wrote from QuestieDB for NPCs the cache has no level for
+    write_npc_levels(npcs, raw_npcs, stats)
     write("Quests.lua", "quests", quests)
     write("NPCs.lua", "npcs", npcs)
     write("Items.lua", "items", items)

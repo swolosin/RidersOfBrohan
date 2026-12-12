@@ -113,6 +113,8 @@ local function QuestGoal(quests, level)
 					best = t
 					best.kind, best.key, best.title = "turnin", "q" .. q.id, "Turn in: " .. q.title
 					best.note = t.npc and ("Talk to " .. t.npc) or "Return to the quest giver"
+					local back = ns.QuestData.Ready() and ns.QuestData.db.DB.ReturnsHere(q.id, ns.QuestData.Who())
+					if back and #back > 0 then best.note = best.note .. "\nIts next part sends you back to where you just were" end
 					bestScore = score
 					bestLine = ("|cff00ff00Quest complete:|r %s - turn in to %s%s"):format(q.title, t.npc or "the quest giver", Where(t))
 				end
@@ -130,12 +132,14 @@ local function QuestGoal(quests, level)
 			if not d or d > FAR then score = score + 100000 end -- other zone: only if nothing local
 			if not bestScore or score < bestScore then
 				local obj = FirstObjective(q)
+				local spot = ns.QuestLoc.SpotText and ns.QuestLoc.SpotText(t)
 				best = t or {}
-				best.kind, best.key, best.title = "quest", "q" .. q.id, q.title
+				best.kind, best.key, best.title, best.questID = "quest", "q" .. q.id, q.title, q.id
 				best.note = obj or ""
+				if spot and t.lo then best.note = (obj and (obj .. "\n") or "") .. spot end
 				bestScore = score
 				bestLine = ("Work on |cffffd100%s|r: %s%s%s"):format(q.title, obj or "see quest log",
-					t and t.npc and (" - near " .. t.npc) or "", Where(t))
+					spot and (" - " .. spot) or "", Where(t))
 			end
 		end
 	end
@@ -201,6 +205,39 @@ local function RouteGoal(level)
 		hubName and (" - " .. hubName) or "", step.note)
 end
 
+-- Town batching (tested): before you walk out to an objective, pick up the quests given right here
+-- whose work is at the same place, so you don't come back to town just to be sent out again.
+-- Returns a pickup target or nil. BATCH_GIVER = yards to the giver, BATCH_TRIP = only for trips at
+-- least this long (a camp next door isn't worth stopping for).
+Guide.BATCH_GIVER, Guide.BATCH_TRIP = 200, 300
+function Guide.BatchPickup(target)
+	local QD = ns.QuestData
+	if not (target and target.mapID and QD and QD.Ready()) then return nil end
+	local trip = DistOf(target)
+	if not trip or trip < Guide.BATCH_TRIP then return nil end
+	local DB, who = QD.db.DB, QD.Who()
+	local there = { map = target.mapID, x = target.x * 100, y = target.y * 100 }
+	local best, bestD
+	for _, id in ipairs(QD.Available()) do
+		local q = QD.Quest(id)
+		if q and q.sl and not Skipped("a" .. id) and not notOffered[id] and not (ns.SkipQuests and ns.SkipQuests[id]) then
+			local d = ns.Map.FromPlayer(q.sl[1], q.sl[2] / 100, q.sl[3] / 100)
+			if d and d <= Guide.BATCH_GIVER and (not bestD or d < bestD)
+				and ns.Opportunity.Judge(q, ns.Opportunity.Context(q, true)) == "do"
+				and DB.WorkableAt(q, who, there) then
+				best, bestD = id, d
+			end
+		end
+	end
+	if not best then return nil end
+	local q = QD.Quest(best)
+	local n = q.s and QD.NPC(q.s)
+	local t = { mapID = q.sl[1], x = q.sl[2] / 100, y = q.sl[3] / 100, npc = n and n.n,
+		kind = "pickup", key = "a" .. best, title = "Pick up: " .. q.n, note = "Its work is where you're headed next" }
+	return t, ("Before you head out, pick up |cffffd100%s|r from %s%s - it's done at the same place as %s."):format(
+		q.n, t.npc or "the quest giver", Where(t), target.title or "your next objective")
+end
+
 function Guide:Pick()
 	if self.manual then
 		return self.manual, ("Waypoint: %s%s"):format(self.manual.title or "", Where(self.manual))
@@ -216,7 +253,13 @@ function Guide:Pick()
 	local level = UnitLevel("player")
 	local quests = ns.State.Quests()
 	t, line = QuestGoal(quests, level)
-	if t then return t, line end
+	if t then
+		if t.kind == "quest" then
+			local bt, bline = Guide.BatchPickup(t)
+			if bt then return bt, bline end
+		end
+		return t, line
+	end
 	t, line = AvailableGoal(level)
 	if t then return t, line end
 	return RouteGoal(level)

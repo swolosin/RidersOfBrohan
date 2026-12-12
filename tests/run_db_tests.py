@@ -70,6 +70,62 @@ check("recipe source text", isinstance(DB.RecipeSource(cook[0]), str))
 # objects
 with_obj = [i for i in ns["items"].values() if i.o]
 check("quest items picked from objects", len(with_obj) > 100, len(with_obj))
+# routing: mob levels, camps, level-matched spots, quest kinds, follow-ups, zone picks
+lo, hi, rank = DB.MobLevel(4154)
+check("mob levels baked", lo >= 28 and hi <= 34, (lo, hi))
+check("gray level (Classic formula)", DB.GrayLevel(5) == 0 and DB.GrayLevel(20) == 13 and DB.GrayLevel(50) == 39)
+check("level fit", DB.LevelFit(13, 14, 13)[0] == "even" and DB.LevelFit(30, 32, 13)[0] == "deadly" and DB.LevelFit(15, 16, 13)[0] == "hard" and DB.LevelFit(5, 6, 13)[0] == "gray")
+camps = list(DB.Camps(1109).values())
+check("a mob can have several camps, biggest first", len(camps) >= 2 and camps[0][4] >= camps[1][4], [tuple(c.values()) for c in camps])
+stew = DB.Quest(38)
+w13 = lua.eval('{ class = "WARRIOR", race = "Human", faction = "A", level = 13 }')
+w33 = lua.eval('{ class = "WARRIOR", race = "Human", faction = "A", level = 33 }')
+best13 = DB.BestSpot(stew, w13)[0]
+best33 = DB.BestSpot(stew, w33)[0]
+check("Westfall Stew at 13: an at-level mob", best13.hi <= 15 and best13.fit in ("even", "easy"), (best13.name, best13.lo, best13.hi))
+check("every drop mob is considered, not just the top three", len({s.npc for s in DB.ObjectiveSpots(stew, w13).values()}) >= 6)
+check("deadly spots cost the most", all(s.cost >= 8 for s in DB.ObjectiveSpots(stew, w13).values() if s.fit == "deadly"))
+check("Westfall Stew at 33: nothing gray-only wins when a real camp exists", best33 is not None)
+check("quest kinds", DB.QuestKind(DB.Quest(56)) == "kill" and DB.QuestKind(stew) == "collect" and DB.QuestKind(DB.Quest(783)) in ("delivery", "talk"))
+dq = [i for i, q in ns.quests.items() if q.im]
+check("dungeon quests are kind dungeon", len(dq) > 50 and all(DB.QuestKind(DB.Quest(i)) == "dungeon" for i in dq[:50]))
+gq = [i for i, q in ns.quests.items() if not q.im and DB.QuestKind(q) == "group"]
+check("some open-world quests need a group (elites)", len(gq) > 20, len(gq))
+w5 = lua.eval('{ class = "WARRIOR", race = "Human", faction = "A", level = 5 }')
+check("follow-up that returns to the same camp", 21 in list(DB.ReturnsHere(15, w5).values()), list(DB.ReturnsHere(15, w5).values()))
+w14 = lua.eval('{ class = "WARRIOR", race = "Human", faction = "A", level = 14 }')
+zones = list(DB.ZoneOverview(w14, none, none).values())
+check("zone picks at 14 (Alliance) put Westfall/Loch Modan/Darkshore up top", zones[0].map in (1436, 1432, 1439), [(z.map, z.quests) for z in zones[:4]])
+o14 = lua.eval('{ class = "WARRIOR", race = "Orc", faction = "H", level = 14 }')
+hzz = list(DB.ZoneOverview(o14, none, none).values())
+hz = [z.map for z in hzz if z.quests >= 3]  # a neutral quest or two (Keeper of the Flame) can sit in an Alliance zone
+check("zone picks at 14 (Horde) have no Alliance zones", 1436 not in hz and 1429 not in hz and len(hz) > 2, hz[:5])
+check("workable here: stew mobs near the Saldean farm", DB.WorkableAt(stew, w13, DB.Area(stew, w13)) is True)
+for race, fac, m, x, y, want in (("Human", "A", 1429, 48, 42, 95998), ("Orc", "H", 1411, 50, 50, 96604), ("Night Elf", "A", 1438, 57, 60, 96606), ("Undead", "H", 1420, 60, 50, 96607)):
+    cq = DB.CampingQuests(lua.eval(f'{{ class = "WARRIOR", race = "{race}", faction = "{fac}", level = 5 }}'), none, m, x, y)
+    check(f"camping unlock quest for a new {race}", cq.unlocked is False and cq.outdoors == want, cq.outdoors)
+cq = DB.CampingQuests(lua.eval('{ class = "WARRIOR", race = "Human", faction = "A", level = 8 }'), lua.eval("{ [95998] = true }"))
+check("Camping 101 per profession after the unlock", cq.unlocked is True and cq.course["Leatherworking"] and cq.course["Cooking"] == 96626, dict(cq.course))
+# unknown mob levels: estimated per camp from the mobs around it, or from the quest level
+al = DB.AreaLevel(1436, 50, 50)  # middle of Westfall
+check("area level in mid-Westfall is Westfall's", al and 10 <= al[0] <= 20, al)
+check("no area level without known mobs", DB.AreaLevel(999999, 50, 50) is None)
+sl = DB.SpotLevel(-1, 1436, 50, 50, 15)
+check("unknown mob near Westfall camps: area estimate", sl[3] == "area" and 10 <= sl[0] <= 20, sl)
+sl = DB.SpotLevel(-1, 1436, 50, 50, 40)
+check("area far from the quest level: the quest level wins (Forever's new quests in old zones)", sl[3] == "quest" and sl[0] == 39 and sl[1] == 41, sl)
+sl = DB.SpotLevel(4154, 1, 1, 1, 5)
+check("known levels are never replaced by an estimate", len(sl) == 3 or sl[3] is None, sl)
+mob_spots = est = 0
+for q in list(ns.quests.values())[:3000]:
+    if q.ev or not q.l or not (q.k or q.it):
+        continue
+    for s in DB.ObjectiveSpots(q, lua.table_from({"level": int(q.l)})).values():
+        if s.kind != "object":
+            mob_spots += 1
+            if not s.lo:
+                est += 1
+check("every mob spot has a level (known or estimated)", mob_spots > 1000 and est == 0, (mob_spots, est))
 print(f"meta: {dict(ns.meta)}")
 print("All DB tests passed." if not fails else f"{len(fails)} failed")
 sys.exit(1 if fails else 0)

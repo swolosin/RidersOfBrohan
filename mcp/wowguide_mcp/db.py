@@ -204,31 +204,74 @@ def quest_xp_all() -> dict[int, tuple[int, int]]:
     return _cache["xp"]
 
 
-def objective_spot(qid: int) -> dict | None:
-    """One good place to work on a quest: the camp of what it wants killed or what drops its items,
-    preferring the quest's own zone. None when our data doesn't know."""
+def _who_t(lua, w: dict | None):
+    if not w:
+        return None
+    return lua.table_from({"class": w.get("class"), "race": w.get("race"), "faction": w.get("faction"), "level": w.get("level")})
+
+
+def _spot(s) -> dict:
+    lv = None
+    if s.lo:
+        lv = f"{int(s.lo)}-{int(s.hi)}" if s.hi and s.hi != s.lo else str(int(s.lo))
+    return {"zone": zone_name(s.map), "mapID": s.map, "x": s.x, "y": s.y, "what": s.name, "how": s.kind,
+            "mob_level": lv, "level_estimated": s.est or None, "fit": s.fit, "elite": bool(s.elite), "camp_size": s.size}
+
+
+def objective_spots(qid: int, w: dict | None = None, limit: int = 4) -> list[dict]:
+    """Where to work on a quest, best first for this character's level (the addon's DB.BestSpot):
+    every camp of every mob it wants killed or that drops its items, scored by level fit, elite,
+    drop chance and camp size. fit = gray/easy/even/hard/deadly for w's level ("unknown" without w)."""
     lua, ns = _ns()
     q = ns.quests[qid]
     if q is None:
-        return None
-    spots = []
-    for k in _py(q.k) or []:
-        n = ns.npcs[k[0]]
-        if n is not None and n.c:
-            spots.append(_loc(n.c))
-    for it in _py(q.it) or []:
-        item = ns["items"][it[0]]   # ns.items would be lupa's own method
-        if item is None:
-            continue
-        for d in _py(item.d) or []:
-            n = ns.npcs[d[0]]
-            if n is not None and n.c:
-                spots.append(_loc(n.c))
-        for o in _py(item.o) or []:
-            spots.append({"zone": zone_name(o["m"]), "mapID": o["m"], "x": o["x"], "y": o["y"]})
-    spots = [s for s in spots if s and s["zone"]]
-    home = {c[1] for c in (q.sl, q.el) if c}
-    return next((s for s in spots if s["mapID"] in home), spots[0] if spots else None)
+        return []
+    _, spots = ns.DB.BestSpot(q, _who_t(lua, w))
+    out = [_spot(s) for s in spots.values()]
+    return [s for s in out if s["zone"]][:limit]
+
+
+def objective_spot(qid: int, w: dict | None = None) -> dict | None:
+    """The best place to work on a quest for this character (see objective_spots). None when our data
+    doesn't know."""
+    got = objective_spots(qid, w, 1)
+    return got[0] if got else None
+
+
+def quest_kind(qid: int) -> str | None:
+    """dungeon (needs a group in the instance), group (only through elites), kill, collect, delivery, talk."""
+    _, ns = _ns()
+    q = ns.quests[qid]
+    return ns.DB.QuestKind(q) if q is not None else None
+
+
+def returns_here(qid: int, w: dict) -> list[int]:
+    """Follow-ups of qid whose work is at the same place as qid's: after handing qid in, the player
+    goes straight back out there."""
+    lua, ns = _ns()
+    return [int(i) for i in ns.DB.ReturnsHere(qid, _who_t(lua, w)).values()]
+
+
+def same_area_groups(ids: list[int], w: dict) -> list[list[int]]:
+    """Quests grouped by where their work is (biggest group first): pick up a whole group before going."""
+    lua, ns = _ns()
+    groups = ns.DB.GroupByArea(lua.table_from([int(i) for i in ids]), _who_t(lua, w))
+    return [[int(i) for i in g.ids.values()] for g in groups.values()]
+
+
+def zone_overview(w: dict, limit: int = 6) -> list[dict]:
+    """Zones with the most solo questing for this character now (quests from level-1 to level+2,
+    gray ones left out), best first. group/dungeon = quests there that need a group."""
+    lua, ns = _ns()
+    completed = lua.table_from({int(q): True for q in w.get("completed") or []})
+    in_log = lua.table_from({int(q): True for q in w.get("in_log") or [] if q})
+    rows = ns.DB.ZoneOverview(_who_t(lua, w), completed, in_log)
+    out = []
+    for z in list(rows.values())[:limit]:
+        out.append({"zone": zone_name(z.map), "mapID": z.map, "solo_quests": z.quests, "xp": z.xp,
+                    "quest_levels": f"{int(z.low)}-{int(z.high)}" if z.high else None,
+                    "group_quests": z.group, "dungeon_quests": z.dungeon})
+    return out
 
 
 def start_item(qid: int) -> dict | None:
@@ -260,15 +303,30 @@ def item_start_pickups(waypoints: list[dict]) -> list[str]:
     return out
 
 
-def quest_summary(qid: int) -> dict | None:
+def _mob_level(npc_id) -> str | None:
+    _, ns = _ns()
+    lvl = ns.npcLevels[npc_id] if ns.npcLevels is not None else None
+    if lvl is None:
+        return None
+    lo, hi, rank = lvl[1], lvl[2], lvl[3]
+    txt = f"{lo}-{hi}" if hi != lo else str(lo)
+    return txt + {1: " elite", 2: " rare elite", 3: " boss", 4: " rare"}.get(rank, "")
+
+
+def quest_summary(qid: int, w: dict | None = None) -> dict | None:
+    """Quest facts. With w (a character), also the best spot for their level and follow-ups that
+    send them straight back to the same place."""
     lua, ns = _ns()
     q = ns.quests[qid]
     if q is None:
         return None
     npc = lambda i: (ns.npcs[i].n if i and ns.npcs[i] else None)  # noqa: E731
-    return {"id": qid, "name": q.n, "level": q.l, "min_level": q.min, "xp": q.xp, "class": _py(q.c),
+    extra = {}
+    if w:
+        extra = {"best_spot": objective_spot(qid, w), "next_part_returns_here": returns_here(qid, w)}
+    return extra | {"id": qid, "kind": ns.DB.QuestKind(q), "name": q.n, "level": q.l, "min_level": q.min, "xp": q.xp, "class": _py(q.c),
             "giver": npc(q.s), "start": _loc(q.sl), "turn_in_to": npc(q.e), "end": _loc(q.el),
-            "kill": [{"npc": k[0], "name": npc(k[0]), "count": k[1]} for k in _py(q.k) or []],
+            "kill": [{"npc": k[0], "name": npc(k[0]), "count": k[1], "mob_level": _mob_level(k[0])} for k in _py(q.k) or []],
             "items": [{"item": it[0], "name": ns.DB.ItemName(it[0]), "count": it[1]} for it in _py(q.it) or []],
             "goal": q.g, "dungeon": bool(q.im), "previous": _py(q.pre), "next": _py(q.nx),
             "repeatable": bool(q.rep), "category": q.cat, "starts_from_item": start_item(qid)}

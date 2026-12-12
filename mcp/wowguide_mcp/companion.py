@@ -43,7 +43,8 @@ STATE_FILE = wowpaths.data_dir() / "companion_state.json"
 PLAN_TOOLS = ["get_character", "get_plan", "set_plan", "get_quest_xp", "best_xp_quests",
               "blizzard_quests", "blizzard_zone_quests", "quest_locations", "npc_info", "item_sources",
               "get_prices", "list_research", "read_research", "set_bars", "set_focus",
-              "available_quests", "quest_details", "find_npc_service", "profession_plan", "gathering_spots"]
+              "available_quests", "quest_details", "quest_spots", "recommend_zones", "find_npc_service", "profession_plan",
+              "gathering_spots", "coach_advice"]
 
 
 LAST: dict = {"state": "watching"}   # last result, re-sent with every heartbeat

@@ -87,6 +87,26 @@ function T.Run()
 		local h, m = name(2366), name(2575)
 		return ns.GatherSpell[h or ""] == "herb" and ns.GatherSpell[m or ""] == "mine", ("2366=%s 2575=%s"):format(tostring(h), tostring(m))
 	end)
+	-- leveling coach data and Forever's camping (added 2026-12-12; see docs/QA/IN_GAME_TEST_PLAN.md)
+	try("mob levels data", function()
+		local QD = ns.QuestData
+		if not (QD and QD.Ready()) then return false, "quest data not loaded" end
+		local n = 0
+		for _ in pairs(QD.db.npcLevels or {}) do n = n + 1 end
+		local lo, hi = QD.db.DB.MobLevel(299)   -- Young Wolf, Elwynn Forest: level 1 in Classic
+		return n > 0, ("%d NPCs with levels; Young Wolf = %s-%s"):format(n, tostring(lo), tostring(hi))
+	end)
+	try("camping", function()
+		local ctx = ns.Camp.Context()
+		local q = ctx.quests
+		if not q then return false, "quest data not loaded" end
+		return true, ("unlocked=%s, The Great Outdoors=%s, rested %.1f%%, %d tip(s)"):format(tostring(q.unlocked),
+			tostring(q.outdoors), ctx.restedPct or 0, #ns.Camp.Advice(ctx))
+	end)
+	try("profession coach", function()
+		local list = ns.Professions.Advice(ns.Professions.Context())
+		return true, ("%d tip(s)%s"):format(#list, list[1] and (": " .. list[1].text) or "")
+	end)
 	try("bags", function()
 		local free, total = ns.State.BagSpace()
 		return total > 0, ("%d/%d free"):format(free, total)

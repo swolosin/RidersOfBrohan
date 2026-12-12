@@ -11,9 +11,18 @@ Read on 2026-12-04.
 | Herb / ore skill levels and gathering zones | Classic values | Good for classic zones; Forever's new zones not mapped |
 | Forever mechanics | ConquestCapped summary: classic XP curve (4,084,700 to 60); dungeon mob XP 60% of Classic (later raised 50% by hotfix?); no dungeon finder; 5 instances/hour; quests not shareable in dungeons; rested doubles kill XP | Medium |
 
+| Mob levels (NPCLevels.lua) | QuestieDB `foreverNpcDB` levels (Classic-derived); `tools/bake_db.py` prefers EverlookDB's game-client levels when it can reach them | Good for Classic mobs; Forever-only mobs and changed levels need a bake from EverlookDB. Coverage: `docs/QA/data-coverage.md` (about 75% of placed objectives know every mob level; the rest, mostly Forever-only mobs, are estimated per camp from the known mobs around it or from the quest level, shown as "about level N") |
+| Camping (The Great Outdoors, campfire tiers, objects, buffs, Camp Tent rested top-up) | Blizzard news 24301516 (read 2026-12-12), warcrafttavern Forever camping guide | Good for the system; exact buff values and object recipes UNCONFIRMED. No source mentions a "campfire reputation", so the addon has none |
+| Profession ranks and level gates | Classic values (Journeyman 10/50, Expert 20/125, Artisan 35/200; Expert/Artisan Cooking, Fishing, First Aid from books and quests) | UNCONFIRMED for Forever — in-game tests P1-P8 in `docs/QA/IN_GAME_TEST_PLAN.md` |
+| Skinning skill per mob level | Classic formula: (level−10)×10 up to level 20, level×5 above | Classic-good, UNCONFIRMED for Forever |
+
+Research notes for these: `docs/research/2026-12-12_forever_camping_and_leveling.md`.
+
 Could not read (HTTP 403): overgear.com Forever 1-60 guide, icy-veins Forever leveling news.
 
 ## To improve next
 * Verify hub coordinates in game (`/rob way` + report back) and fix `Data/Zones.lua`.
 * Hubs + gathering data for Zephras Isle, Riverglades, Shen'dralas, Mount Hyjal.
 * Dungeon entrance coordinates for the new Forever dungeons.
+* Run `tools/bake_db.py` where EverlookDB is reachable, then `tools/coverage_report.py`, to raise mob-level coverage.
+* Confirm the camping and profession facts marked UNCONFIRMED with the in-game test plan.

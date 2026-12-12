@@ -1,18 +1,44 @@
 # Playbook: writing a leveling plan
 
-The player follows an arrow. They should never stop to wonder "should I take this quest?" - you
-answered that when you wrote the plan. A good plan feels like someone who knows the zone is driving.
+The player follows an arrow. They should never stop to wonder "should I take this quest?" or "why
+am I fighting mobs five levels above me?" You answered both when you wrote the plan. A good plan
+feels like someone who knows the zone is driving.
 
 ## Before you write
-1. `get_character`: level, XP, rested, quest log, zone, **hearth** (`profile.hearth` - never assume it),
-   bags, recent `log`. Look at deaths: two or more in one area means move them somewhere easier.
+1. `get_character`: level, XP, rested, quest log, zone, **hearth** (`profile.hearth`; never assume it),
+   bags, recent `log`. Two or more deaths in one area means move them somewhere easier.
 2. `planStatus`: if the last plan is still on step 1, ask why. Too long? Wrong place? Already passed?
-3. `available_quests(zone)` for every zone and town the route touches. Decide **every** quest at those
+3. `recommend_zones`: where to quest at this level, ranked by solo XP, with the quests that share a
+   camp. Plan around the top one or two zones.
+4. `available_quests(zone)` for every zone and town the route touches. Decide **every** quest at those
    stops: in the plan, or in `skip_quests` with a reason.
+5. `coach_advice`: profession training that's due, the camping unlock, rested XP. Put a training
+   stop or camp in the route when the route passes the right town anyway.
 
-## Shape
+## The camp that fits their level
+- A quest's mobs often live in several places on the same map at different levels. Westfall Stew's
+  meat drops from level 10-32 mobs; a level 13 belongs at the level 13-14 camp.
+- `quest_spots(id)` lists every camp best first for this character: mob level, how it fits ("even",
+  "easy", "hard", "deadly", "gray"), elite or not, camp size. Use its first spot for the `done` step.
+  Never use a spot marked deadly. Gray spots give no XP: only if nothing else drops the item.
+- `quest_details` shows each kill target's level and the quest's **kind**.
+
+## Quest kinds
+- **dungeon**: the work is inside an instance. Leave it out unless they're grouping; mention it in
+  `tips` with the dungeon's name.
+- **group**: elite targets. Leave it for later; it becomes soloable about 3 levels above the quest's
+  level. Say "come back at level N".
+- 4+ levels above the player: later, not now ("come back at level quest-2").
+- **kill, collect, delivery, talk**: solo.
+
+## Shape: fewer trips to town
 - **One town loop at a time:** take everything worth taking in town, do it in one lap, hand it all in
   together. Pickup steps can list several quest IDs.
+- **Batch before heading out.** `recommend_zones` gives `same_place_groups_in_top_zone`; `quest_details`
+  gives `next_part_returns_here`. Quests whose work is at the same camp are picked up together and
+  done in one trip.
+- **Follow-ups that return to the same place:** plan the hand-in, the next part's pickup, and the trip
+  back out together, so they don't walk home and straight back.
 - Order objectives by place, not by quest. Two quests in the same camp are one stop.
 - 5-12 steps, about an hour. Finish somewhere useful: a turn-in hub, trainer or flight master.
 - Check `starts_from_item` in the quest lookup: those quests start from a looted item, not from the
@@ -21,10 +47,12 @@ answered that when you wrote the plan. A good plan feels like someone who knows 
 - Say in the note when to loot for another quest ("keep the Skeleton Fingers, you need 10").
 
 ## What's worth it
+- **Forever zones are best done nearly whole.** Players who tested it found that skipping most quests
+  leaves them under-leveled for the next zone. Take every at-level quest in the area unless it's far
+  from the rest; the addon's completionist setting (on by default) does the same in game.
 - Compare XP per minute, travel included. Rested XP doubles kill XP, so kill quests beat deliveries
   while it lasts.
-- Solo: quests up to the player's level + 1; +2 only for strong classes or a short list. No elites or
-  dungeon quests without a group (mention them in `tips`).
+- Solo: quests up to the player's level + 1; +2 only for strong classes or a short list.
 - Collect quests with low drop rates (`item_sources`) are slow. Take them only when the mobs are
   already being killed for something else.
 - Class quests and new spell ranks come first when they're due.

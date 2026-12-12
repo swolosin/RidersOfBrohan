@@ -22,7 +22,7 @@ def check(name, cond, detail=""):
 
 # tools registered and exposed to the companion
 tools = {t.name for t in asyncio.run(server.mcp.list_tools())}
-for t in ("available_quests", "quest_details", "find_npc_service", "profession_plan", "gathering_spots", "set_focus",
+for t in ("available_quests", "quest_details", "quest_spots", "recommend_zones", "coach_advice", "find_npc_service", "profession_plan", "gathering_spots", "set_focus",
           "get_character", "set_plan"):
     check(f"tool {t} registered", t in tools)
 from wowguide_mcp import companion  # noqa: E402
@@ -47,6 +47,37 @@ check("available quests in Duskwood for a 23 human priest", any(x["id"] == 56 fo
 hq = db.available_quests(dict(w, faction="H", race="Orc", **{"class": "WARRIOR"}), "Duskwood")
 check("not for horde", not any(x["id"] == 56 for x in hq))
 
+# level-aware routing on the AI side: same answers as the arrow
+w13 = {"class": "WARRIOR", "race": "Human", "faction": "A", "level": 13, "completed": [], "in_log": []}
+sp = db.objective_spot(38, w13)
+check("AI: Westfall Stew spot fits a level 13", sp and sp["fit"] in ("even", "easy") and sp["zone"] == "Westfall", sp)
+check("AI: spots carry mob levels", sp and sp["mob_level"] and "-" in sp["mob_level"] or sp["mob_level"].isdigit())
+check("AI: quest kinds", db.quest_kind(56) == "kill" and db.quest_kind(38) == "collect")
+check("AI: kill objectives list mob levels", db.quest_summary(56)["kill"][0]["mob_level"] is not None)
+z = db.zone_overview(dict(w13, level=14))
+check("AI: zone picks at 14", z and z[0]["zone"] in ("Westfall", "Loch Modan", "Darkshore") and z[0]["solo_quests"] >= 3, z[:2])
+check("AI: follow-up returns to the same camp", 21 in db.returns_here(15, dict(w13, level=5)))
+groups = db.same_area_groups([q["id"] for q in db.available_quests(w13, "Westfall", 2, 200)], w13)
+check("AI: Westfall quests grouped by place", any(len(g) > 1 for g in groups), groups[:3])
+from wowguide_mcp import everlook  # noqa: E402
+check("everlook level: Forever client numbers first", everlook.npc_level({"game_client": {"level": 12, "maxlevel": 13, "classification": 1}, "classic_db": {"lvl": [10, 11]}}) == {"level": [12, 13], "rank": "elite", "level_source": "game_client"})
+check("everlook level: classic-db lvl as fallback", everlook.npc_level({"classic_db": {"lvl": [10, 11], "rank": 0}})["level"] == [10, 11])
+check("everlook level: nothing known", everlook.npc_level({})["level"] is None)
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tools"))
+import bake_db  # noqa: E402
+check("bake: Forever elite becomes rank 1", bake_db.level_of({"game_client": {"level": 30, "maxlevel": 31, "classification": "elite"}}) == (30, 31, 1))
+check("bake: classic-db levels when the client has none", bake_db.level_of({"classic_db": {"lvl": [5, 6], "rank": 0}}) == (5, 6, 0))
+check("bake: no level, no row", bake_db.level_of({"name": "x"}) is None)
+import coverage_report  # noqa: E402
+rows, cls, unplaced = coverage_report.collect()
+for f in ("A", "H"):
+    tot = {k: sum(r[k] for r in rows[f]) for k in rows[f][0]}
+    check(f"coverage {f}: 80%+ of placeable objectives have a place", tot["placed"] >= 0.8 * tot["obj"], tot)
+    check(f"coverage {f}: mob levels for half or more of placed quests", tot["leveled"] >= 0.5 * tot["placed"], tot)
+    check(f"coverage {f}: every level band 1-55 has 50+ solo quests", all(r["quests"] >= 50 for r in rows[f][:11]), [r["quests"] for r in rows[f]])
+check("coverage: class quests counted per class (Paladin is Alliance only)", "PALADIN" not in cls["H"] and sum(cls["A"]["PALADIN"]) > 0)
+lv = bake_db.read_levels(bake_db.ROOT / "RidersOfBrohan_Data" / "NPCLevels.lua")
+check("bake: reads back the shipped NPCLevels.lua", len(lv) > 3000 and all(lo <= hi for lo, hi, _ in lv.values()), len(lv))
 # every quest at a plan's stops must be decided: done by the plan or skipped
 darkshire = [{"title": "x", "zone": "Duskwood", "x": 73.6, "y": 46.9, "pickup": 56}]
 und = db.undecided_at_stops(w, darkshire, {})
@@ -106,6 +137,13 @@ with tempfile.TemporaryDirectory() as tmp:
     with mock.patch.object(wowpaths, "system", return_value="linux"), mock.patch.object(wowpaths.Path, "home", return_value=home), \
          mock.patch.dict(os.environ, clean_env, clear=True):
         check("linux: data in ~/.local/share", wowpaths.data_dir() == home / ".local" / "share" / "RidersOfBrohan")
+    with mock.patch.object(wowpaths, "system", return_value="windows"), \
+         mock.patch.dict(os.environ, dict(clean_env, LOCALAPPDATA=str(home / "lad")), clear=True):
+        check("windows: data in %LOCALAPPDATA%", wowpaths.data_dir() == home / "lad" / "RidersOfBrohan")
+        (home / "lad" / "WoWForeverGuide").mkdir(parents=True)
+        check("windows: keeps using the pre-rename cache folder", wowpaths.data_dir() == home / "lad" / "WoWForeverGuide")
+        shutil.rmtree(home / "lad")
+        check("windows: default WoW location", str(wowpaths.default_root()).replace("\\", "/").endswith("Program Files (x86)/World of Warcraft"))
     with mock.patch.dict(os.environ, {"WOW_FOREVER_DIR": str(home / "W")}):
         check("env override accepts the root folder", wowpaths.find_wow() == home / "W" / "_forever_")
 
@@ -131,7 +169,9 @@ with tempfile.TemporaryDirectory() as tmp:
     (addons / "RidersOfBrohan_Data" / "x.lua").write_text("", encoding="utf-8")
     r = run()
     check("installer: refuses to delete a folder that isn't ours", r.returncode != 0 and (addons / "RidersOfBrohan_Data" / "x.lua").exists())
-    check("installer: remembered the folder for the AI tools", any((home / "appdata").rglob("config.json")))
+    # Windows: %LOCALAPPDATA%, Linux: $XDG_DATA_HOME, macOS: ~/Library/Application Support (from HOME)
+    where = home / "Library" / "Application Support" if sys.platform == "darwin" else home / "appdata"
+    check("installer: remembered the folder for the AI tools", any(where.rglob("config.json")), where)
     r = run("--check")
     check("installer --check reports", r.returncode == 0 and "RidersOfBrohan:" in r.stdout, r.stdout[-200:])
 
@@ -187,6 +227,11 @@ with tempfile.TemporaryDirectory() as tmp, mock.patch.object(game, "load_charact
     check("local: item-started quests aren't offered", not {79362, 96137} & set(cand))
     b = local_ai.brief(CHAR, cand)
     check("local: briefing is short and names the zone", len(b) < 9000 and "in Duskwood" in b, len(b))
+    adv = server.coach_advice()
+    check("coach: camping not unlocked -> The Great Outdoors, with where", any("The Great Outdoors" in t and "Elwynn" in t for t in adv["camping"]), adv)
+    check("coach: no colour codes reach the AI", not any("|c" in t for t in adv["camping"] + adv["professions"]))
+    check("coach: two free profession slots", any("2 free profession slots" in t for t in adv["professions"]), adv["professions"])
+    check("local: briefing carries the camping unlock as due", "ALSO DUE" in b and "The Great Outdoors" in b, b[-400:])
     wps, bad = local_ai.build_waypoints([{"quest": 163, "action": "turnin", "note": "x"}, {"quest": 56, "action": "do", "note": ""},
                                          {"quest": 999999, "action": "do", "note": ""}, {"quest": 56, "action": "do", "note": ""}], cand)
     conds = [next(k for k in ("pickup", "done", "turnin") if k in x) for x in wps]

@@ -22,8 +22,10 @@ exact command to run themselves.
 - `tools/install.py`: finds WoW on any OS and installs/updates the addons. Safe to re-run; keeps the
   player's plan. Launchers: `Install.cmd` (Windows), `Install.command` (macOS), `install.sh` (Linux).
 - `Start Companion.cmd` / `Start Companion.command` / `start-companion.sh`: launch the companion.
-- `docs/`: ARCHITECTURE.md (how the pieces fit) and `docs/research/`, notes the
-  AI can read with `list_research` (people can keep their own private notes there too; git ignores them).
+- `docs/`: ARCHITECTURE.md (how the pieces fit), `docs/QA/` (the QA cycle, the in-game test plan,
+  test results and the data coverage report) and `docs/research/`, notes the AI can read with
+  `list_research` (people can keep their own private notes there too; git ignores them).
+- `ai/`: playbooks the AI reads (leveling, events, camping, professions).
 
 ## Steps
 
@@ -108,5 +110,17 @@ the spirit and the short ground rules.
 - Every platform: OS paths only through `mcp/wowguide_mcp/wowpaths.py`; file names must match case
   exactly. `docs/ARCHITECTURE.md` explains the layout.
 - Before committing: `uv run --directory mcp python ../tests/run_all.py` must say "All checks passed."
+  CI runs the same file on Windows, macOS and Linux. Text files are LF (`.gitattributes`); the lint
+  rejects CRLF, a byte-order mark, or TOCs with different Interface numbers.
+- New logic gets a pure function and a test (`tests/run_tests.py` for the guide, `run_db_tests.py`
+  for API.lua, `run_mcp_tests.py` for the Python side). Anything that needs the real client gets a
+  line in `docs/QA/IN_GAME_TEST_PLAN.md` with what the tester should see.
+- Routing goes through `DB.BestSpot` / `DB.LevelFit` (the camp that fits the player's level) and
+  `Opportunity.Judge` (do / skip / later / group). Don't add another way of picking a spot.
+- A fact with no Forever source is marked UNCONFIRMED where it's used, with a test in the in-game
+  plan. Don't invent mechanics: no source describes a "campfire reputation", so there isn't one here.
+- When someone hands you in-game results (`docs/QA/results/*.md` and `tools/read_state.py` output),
+  fix each failure, add a test that would have caught it, and update anything it confirmed or
+  corrected.
 - After changing addon Lua, re-run the installer (or use `--link` while developing); the player then
   needs `/reload`, or a full restart if files were added.

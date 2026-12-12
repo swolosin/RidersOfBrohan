@@ -318,6 +318,58 @@ def main():
         lua.execute("WOW.quests[1].done = false")
         near = L.NearestForQuest(56)
         check("nearest objective is a skeleton camp in Duskwood", near is not None and near.mapID == 1431 and "Skeletal" in (near.npc or ""), near and near.npc)
+        # level-aware camps: Westfall Stew's meat drops from 10-32 mobs; a level 13 goes to an at-level one
+        lua.execute("WOW.level = 13 WOW.zoneMap = 1436 WOW.px = 0.56 WOW.py = 0.47 WOW.quests = { { title = 'Westfall Stew', questID = 38, level = 13, isHeader = false, done = false } }")
+        ns.QuestData.Invalidate()
+        near = L.NearestForQuest(38)
+        check("level 13 sent to an at-level stew mob, not the 30+ one", near is not None and near.hi is not None and near.hi <= 15 and near.fit in ("even", "easy"), near and (near.npc, near.lo, near.hi))
+        check("spot text names the mob level", "level" in (L.SpotText(near) or "") and "your level" in L.SpotText(near), L.SpotText(near))
+        est = lua.eval("{ npc = 'Ridge Stalker', lo = 21, hi = 22, fit = 'even', est = 'quest' }")
+        check("an estimated level says 'about'", "about level 21-22" in L.SpotText(est), L.SpotText(est))
+        spots = list(L.ObjectiveSpots(38).values())
+        check("the high camp is still listed, just last", any((s.lo or 0) >= 28 for s in spots) and spots[0].hi < 28)
+        # town batching: standing at a giver, about to walk out - pick up the quest done at the same place first
+        G, DB = ns.Guide, ns.QuestData.db.DB
+        found = None
+        lua.execute("WOW.quests = {}")
+        for lvl, zm in ((8, 1429), (13, 1436), (18, 1433), (6, 1426), (10, 1411), (8, 1438)):
+            lua.execute(f"WOW.level = {lvl}")
+            ns.QuestData.Invalidate()
+            who = ns.QuestData.Who()
+            ids = [i for i in ns.QuestData.Available().values() if ns.QuestData.Quest(i).sl and ns.QuestData.Quest(i).sl[1] == zm and (ns.QuestData.Quest(i).k or ns.QuestData.Quest(i).it)]
+            for g in DB.GroupByArea(lua.table_from(ids), who).values():
+                if len(g.ids) < 2: continue
+                a, b = g.ids[1], g.ids[2]
+                qa, qb = ns.QuestData.Quest(a), ns.QuestData.Quest(b)
+                if qa.sl[1] == qb.sl[1] and (qa.sl[2] - qb.sl[2]) ** 2 + (qa.sl[3] - qb.sl[3]) ** 2 < 49 and (qa.sl[2] - g.area.x) ** 2 + (qa.sl[3] - g.area.y) ** 2 > 400:
+                    found = (lvl, zm, a, b, g.area)
+                    break
+            if found: break
+        check("found two quests from one town done at one camp", found is not None)
+        if found:
+            lvl, zm, a, b, area = found
+            qa = ns.QuestData.Quest(a)
+            lua.execute(f"WOW.level = {lvl} WOW.zoneMap = {zm} WOW.px = {qa.sl[2] / 100} WOW.py = {qa.sl[3] / 100}")
+            lua.execute(f"WOW.quests = {{ {{ title = 'A', questID = {a}, level = {lvl}, isHeader = false, done = false }} }}")
+            ns.QuestData.Invalidate()
+            Op = ns.Opportunity
+            realJ = Op.Judge
+            Op.Judge = lua.eval("function() return 'do', 'test', 1 end")
+            tgt = L.NearestForQuest(a)
+            tgt.title = "A"
+            G.BATCH_TRIP = 50  # the stub's maps are small: 1.0 of a map is a few hundred yards
+            r = G.BatchPickup(tgt)
+            bt, bline = r if isinstance(r, tuple) else (r, None)
+            if bt is None:
+                qb = ns.QuestData.Quest(b)
+                print("     debug:", a, b, "trip", ns.Map.FromPlayer(tgt.mapID, tgt.x, tgt.y), "giver", ns.Map.FromPlayer(qb.sl[1], qb.sl[2] / 100, qb.sl[3] / 100), "avail", b in list(ns.QuestData.Available().values()))
+            check("batching: pick up the same-camp quest before leaving town", bt is not None and bt.kind == "pickup" and bt.key.startswith("a"), bline)
+            lua.execute(f"WOW.px = {tgt.x} WOW.py = {tgt.y}")
+            check("batching: not once you're already at the camp", G.BatchPickup(tgt) is None)
+            Op.Judge = realJ
+            G.BATCH_TRIP = 300
+        lua.execute("WOW.level = 24 WOW.zoneMap = 1431 WOW.px = 0.73 WOW.py = 0.46 WOW.quests = {}")
+        ns.QuestData.Invalidate()
         av = list(L.AvailableQuests(24, 20).values())
         check("available quests with targets", len(av) > 0 and all(a.target and a.target.mapID for a in av))
         check("no gray quests offered", all(a.level == 0 or a.level >= 19 for a in av))
@@ -425,9 +477,58 @@ def main():
         v, why, _ = O.Judge(lua.eval("{ l = 6, xp = 120, it = { { 1, 10 } } }"), lua.eval("{ level = 6, xpMax = 2800, turninNear = true, dropChance = 0.3 }"))
         check("judge: little XP, lots of loot -> skip", v == "skip" and "too much work" in why, why)
         v, why, _ = O.Judge(lua.eval("{ l = 12, xp = 900 }"), lua.eval("{ level = 6, xpMax = 2800 }"))
-        check("judge: too high -> skip", v == "skip" and "too dangerous" in why)
+        check("judge: too high -> later, with the level to come back at", v == "later" and "come back at level 10" in why, why)
+        v, why, _ = O.Judge(lua.eval("{ l = 6, xp = 450, im = 1 }"), lua.eval("{ level = 6, xpMax = 2800 }"))
+        check("judge: dungeon quest -> group", v == "group" and "dungeon" in why, why)
+        v, why, _ = O.Judge(lua.eval("{ l = 6, xp = 450, k = { { 1, 1 } } }"), lua.eval("{ level = 6, xpMax = 2800, kind = 'group' }"))
+        check("judge: elite objective -> group", v == "group" and "elite" in why, why)
+        v, why, _ = O.Judge(lua.eval("{ l = 6, xp = 450, k = { { 1, 1 } } }"), lua.eval("{ level = 10, xpMax = 2800, kind = 'group', turninNear = true }"))
+        check("judge: elite quest soloable 4 levels later", v == "do", why)
+        v, why, _ = O.Judge(lua.eval("{ l = 6, xp = 120, it = { { 1, 10 } } }"), lua.eval("{ level = 6, xpMax = 2800, turninNear = true, dropChance = 0.3, completionist = true }"))
+        check("judge: completionist keeps an in-area quest at your level", v == "do" and "finishing this area" in why, why)
         v, why, _ = O.Judge(lua.eval("{ l = 6, xp = 200, k = { { 1, 6 } } }"), lua.eval("{ level = 6, xpMax = 2800, turninNear = false }"))
         check("judge: turn-in far -> skip", v == "skip" and "far" in why, why)
+        # camping coach (pure)
+        Camp = ns.Camp
+        def advice(ctx):
+            return {a.key: a.text for a in Camp.Advice(lua.eval(ctx)).values()}
+        a = advice("{ level = 5, class = 'WARRIOR', professions = {}, restedPct = 0, quests = { unlocked = false, outdoors = 95998, course = {} }, outdoorsWhere = 'from Sam' }")
+        check("camp: not unlocked -> points to The Great Outdoors, nothing else", list(a) == ["unlock"] and "The Great Outdoors" in a["unlock"], a)
+        a = advice("{ level = 3, class = 'WARRIOR', professions = {}, quests = { unlocked = false, outdoors = 95998, course = {} } }")
+        check("camp: too low to unlock -> quiet", a == {}, a)
+        a = advice("{ level = 16, class = 'MAGE', professions = { Leatherworking = { rank = 25 }, Cooking = { rank = 70 }, Herbalism = { rank = 12 } }, restedPct = 2, quests = { unlocked = true, course = { Leatherworking = 97922 } } }")
+        check("camp: leatherworker low on rest -> Camp Tent", "tent" in a and "Camp Tent" in a["obj:Leatherworking"] and "Camping 101" in a["obj:Leatherworking"], a)
+        check("camp: campfire tier and next kit", "Basic Campfire" in a["fire"] and "Journeyman Campfire" in a["fire_next"] and "Lord Serpentis" in a["fire_next"], a)
+        check("camp: profession under 20 -> what 20 brings", "soon:Herbalism" in a and "Incense Candle" in a["soon:Herbalism"])
+        check("camp: caster told which camps to look for", "Mana Well" in a["role"])
+        check("camp: sleeping bag chain mentioned at 14+", "bag" in a)
+        a = advice("{ level = 20, class = 'MAGE', professions = { Herbalism = { rank = 50 }, Cooking = { rank = 230 } }, restedPct = 40, quests = { unlocked = true, course = {} } }")
+        check("camp: own class buff doesn't stack (mage + Incense Candle)", "Arcane Intellect" in a["obj:Herbalism"], a["obj:Herbalism"])
+        check("camp: expert campfire at 220+", "Expert Campfire" in a["fire"] and "fire_next" not in a)
+        check("camp: no rest nag with plenty of rested XP", "tent" not in a and "rest" not in a)
+        a = advice("{ level = 30, class = 'WARRIOR', professions = { Mining = { rank = 120 }, Cooking = { rank = 10 } }, restedPct = 10, quests = { unlocked = true, course = {} } }")
+        check("camp: tier 2 blueprint named when close", "Rock Garden" in a.get("up:Mining", "") and "Relic Guardian" in a["up:Mining"], a)
+        check("camp: melee told which camps to look for", "Sharpening Wheel" in a["role"])
+        check("camp: nothing invents a campfire reputation", not any("reputation" in t.lower() for t in a.values()))
+        # profession coach (pure)
+        Prof = ns.Professions
+        def padv(ctx):
+            return {a.key: a.text for a in Prof.Advice(lua.eval(ctx)).values()}
+        a = padv("{ level = 9, professions = { Herbalism = { rank = 70, max = 75 }, Mining = { rank = 30, max = 75 } } }")
+        check("prof: capped before level 10 -> says when Journeyman opens", "level 10" in a.get("cap:Herbalism", "") and "Journeyman" in a["cap:Herbalism"], a)
+        check("prof: not near the cap -> no rank advice", not any(k.endswith("Mining") for k in a), a)
+        check("prof: First Aid suggested", "firstaid" in a)
+        check("prof: both primary slots used -> no slot advice", "slot" not in a)
+        a = padv("{ level = 22, professions = { Skinning = { rank = 150, max = 150 }, Tailoring = { rank = 60, max = 150 }, ['First Aid'] = { rank = 150, max = 150 } } }")
+        check("prof: capped at 150, level 20+ -> train Expert", "Expert Skinning" in a.get("train:Skinning", "") and "no more skill-ups" in a["train:Skinning"], a)
+        check("prof: First Aid Expert comes from a book, not the trainer", "Under Wraps" in a.get("train:First Aid", ""), a)
+        a = padv("{ level = 24, professions = { Skinning = { rank = 60, max = 75 }, Herbalism = { rank = 50, max = 150 } } }")
+        check("prof: skinning behind level-24 mobs (need 120)", "need 120" in a.get("behind:Skinning", ""), a)
+        check("prof: herbalism far behind -> gather on route", "about 120" in a.get("behind:Herbalism", ""), a)
+        a = padv("{ level = 24, professions = { Herbalism = { rank = 110, max = 150 } } }")
+        check("prof: herbalism close enough -> quiet", "behind:Herbalism" not in a, a)
+        check("prof: one free slot named", "1 free profession slot" in a.get("slot", ""), a)
+        check("prof: skinning formula", [ns.ProfessionRules.SkinSkill(x) for x in (15, 20, 30)] == [50, 100, 150])
         # extra quests: stand on a quest giver in Elwynn; never asks, only adds what's on the way
         lua.execute("WOW.level = 9 WOW.quests = {} WOW.keepNotes = ns_notes")
         keepNotes = ns.Plan
