@@ -189,6 +189,7 @@ function Trainer.LevelUpLine(cache, level, money)
 	if (money or 0) >= cost then
 		return line .. (" Your %s covers it."):format(Coin(money))
 	end
+	if (money or 0) <= 0 then return line .. " You have no money yet." end -- nothing to save yet
 	return line .. (" You have %s: %s short, so hold off on the auction house."):format(Coin(money or 0), Coin(cost - (money or 0)))
 end
 

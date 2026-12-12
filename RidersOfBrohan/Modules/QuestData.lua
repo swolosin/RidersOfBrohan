@@ -77,17 +77,18 @@ ns:On("QUEST_LOG_UPDATE", function() cache.inLog = nil end)
 ns:On("PLAYER_LEVEL_UP", function() QD.Invalidate() end)
 
 -- Class quests: tell the player once when one becomes available (level-ups, login).
+-- A class quest is limited to a few classes; Vile Familiars lists every class but Warlock (who has its own).
 function QD.ClassQuests()
 	local out = {}
 	for _, id in ipairs(QD.Available()) do
 		local q = QD.Quest(id)
-		if q and q.c then out[#out + 1] = id end
+		if q and q.c and #q.c <= 4 then out[#out + 1] = id end
 	end
 	return out
 end
 
 function QD.AnnounceClassQuests()
-	if not QD.Ready() then return end
+	if not (QD.Ready() and ns.Active()) then return end
 	ns.char.classQuestsSeen = ns.char.classQuestsSeen or {}
 	local seen = ns.char.classQuestsSeen
 	for _, id in ipairs(QD.ClassQuests()) do

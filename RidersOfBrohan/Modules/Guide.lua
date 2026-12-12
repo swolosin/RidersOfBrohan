@@ -301,14 +301,16 @@ function Guide:Recompute()
 	local ok, t, line = xpcall(function() return self:Pick() end, ns.Traceback)
 	if not ok then ns.Error("pick", t) return end
 	self.current, self.line = t, line
-	ns.Arrow.SetTarget(t)
 	local key = t and (t.key or t.title)
 	if key ~= lastKey then
 		lastKey = key
 		arrivedKey = nil
-		if line then ns.Say(line, "goal:" .. tostring(key), true) end
+		-- announced before the arrow moves (SetTarget can say "X should be right here" at once); deduped,
+		-- so a goal that comes back after a short detour isn't announced again within chatRepeat
+		if line then ns.Say(line, "goal:" .. tostring(key)) end
 		if t and t.title then ns.Banner(t.title) end
 	end
+	ns.Arrow.SetTarget(t)
 	lastPick = GetTime()
 end
 
@@ -352,7 +354,7 @@ function Guide:Arrived(t)
 		ns.Say("You're there. " .. (t.note ~= "" and t.note or "Check the quest objective."), "here:" .. t.key)
 		return
 	elseif t.kind == "turnin" or t.kind == "pickup" then
-		ns.Say(("%s should be right here."):format(t.npc or "The NPC"), "here:" .. t.key)
+		ns.Say(("%s should be right here."):format(t.npc or "The NPC"), "here:" .. (t.npc or t.key)) -- once per NPC
 		return
 	end
 	C_Timer.After(0.2, function() ns.Safe("arrived", Guide.Recompute, Guide) end)
@@ -438,6 +440,7 @@ ns:On("PLAYER_LEVEL_UP", function() notOffered = {} end)
 
 -- Contextual coaching ------------------------------------------------------------------
 local function ZoneAdvice()
+	if not ns.Active() then return end
 	local zone = ns.Map.CurrentZone()
 	local z = ns.Zones[zone]
 	if not z then return end
@@ -449,11 +452,15 @@ local function ZoneAdvice()
 	end
 end
 
+-- The route note only when the route moves on (not every level); training is Trainer.lua's level-up line.
 local function LevelAdvice(level)
+	if not ns.Active() then return end
 	local faction = UnitFactionGroup("player")
 	local step = ns.GetRouteStep(faction, level)
-	ns.Say(("|cffffd100Level %d!|r %s"):format(level, step.note), "lvl" .. level, true)
-	if level % 2 == 0 then ns.Say("New spell ranks are probably waiting - visit your class trainer.", "train" .. level, true) end
+	if ns.char.routeSaid ~= step.min then
+		ns.char.routeSaid = step.min
+		ns.Say(("|cffffd100Level %d!|r %s"):format(level, step.note), "lvl" .. level, true)
+	end
 	local ds = ns.DungeonsForLevel(level, faction)
 	if #ds > 0 then
 		local names = {}
@@ -463,6 +470,7 @@ local function LevelAdvice(level)
 end
 
 local function Periodic()
+	if not ns.Active() then return end
 	local free = ns.State.BagSpace()
 	if free <= 2 then ns.Say(("Bags almost full (%d free) - vendor greys on your next town visit."):format(free), "bags") end
 end

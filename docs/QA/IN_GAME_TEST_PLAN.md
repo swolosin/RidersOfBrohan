@@ -237,6 +237,15 @@ line ID (762), and the rough per-level estimate used before your first visit (Cl
 | TR10 (UNCONFIRMED) | `/rob selftest`, "trainer api" line, before and after learning Apprentice Riding. | The riding skill reads a number (0 or nil before, 75 after). If it says nil after learning, skill line 762 is wrong on Forever: `/rob train`'s riding line then says it couldn't read your Riding skill. Write the real number down. |
 | TR11 | Inside an instance (no map position), `/rob train`. | "A <Class> trainer: ..." (not "Nearest"), one on your continent when the game knows it. |
 
+## 7g. A new character's first minutes, and /rob off (from the end-to-end session, 2026-12-12)
+
+| Id | Do | Expect |
+|---|---|---|
+| E1 release | Make a new level 1 character and log in with the guide window shown (the default). | One welcome line in chat that says tips show in the guide window and names `/rob help`. In the window, "New quest nearby: ..." comes before "<NPC> should be right here", and turning in a quest and picking up the next from the same NPC names that NPC once. |
+| E2 | Level from 2 to 5 in the starting zone, with no money and no trainer visit yet. | "Level 2! 1-12: ..." once (the route note shows again only when the route moves on, at 13). No "New spell ranks are probably waiting"; on even levels one trainer line that ends "You have no money yet." An Orc warrior is told about Simple Parchment as a class quest, not Vile Familiars. |
+| E3 release | `/rob off`, then gain a level, change zone, open a vendor with grey items, learn a new rank at the trainer that's on your bars. Then `/rob on` and change zone. | While off: nothing in chat or the window but "Disabled.", greys aren't sold, the bar keeps the old rank. After `/rob on` and the zone change, the bar shows the new rank ("Updated 1 bar slot(s)..."). |
+| E4 | `/rob arrow reset` | The arrow goes back above your character where a fresh install puts it, not lower. |
+
 ## 8. Companion and AI (on the machine)
 
 | Id | Do | Expect |

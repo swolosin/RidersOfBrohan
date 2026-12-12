@@ -81,7 +81,7 @@ end
 
 -- one new line at a time; each piece of advice is said once (per rank cap, per 5 levels behind)
 function Prof.Nudge()
-	if not (ns.char and ns.db) or ns.db.profNudges == false then return end
+	if not (ns.char and ns.db and ns.Active()) or ns.db.profNudges == false then return end
 	ns.char.profSaid = ns.char.profSaid or {}
 	for _, a in ipairs(Prof.Advice(Prof.Context())) do
 		if a.once and not ns.char.profSaid[a.once] then

@@ -239,5 +239,7 @@ end)
 
 ns:On("PLAYER_LOGIN", function()
 	ns:Fire("CG_READY")
-	ns.Print(("v%s loaded. |cffffff00/rob|r for commands. I'll point the way - you do the driving."):format(ns.version))
+	-- one line: where the tips go (the companion window when it's shown, else chat) and how to get help
+	local where = ns.db.panel and ns.db.panel.shown and " Tips show in the guide window (|cffffff00/rob panel|r hides it)." or ""
+	ns.Print(("v%s loaded. I'll point the way - you do the driving.%s |cffffff00/rob help|r for commands."):format(ns.version, where))
 end)

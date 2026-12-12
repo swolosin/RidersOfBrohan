@@ -81,7 +81,7 @@ end
 
 local queued = false
 local function Soon()
-	if not ns.db.autoRanks or queued then return end
+	if not (ns.db.enabled and ns.db.autoRanks) or queued then return end -- /rob off stops the chores
 	queued = true
 	C_Timer.After(1, function() queued = false ns.Safe("ranks", Ranks.Run, false) end)
 end

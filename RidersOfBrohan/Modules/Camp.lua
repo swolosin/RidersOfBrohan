@@ -108,7 +108,7 @@ end
 
 -- One short line when something new opens up (unlock, a profession reaching 20, a kit upgrade)
 function Camp.Nudge()
-	if not ns.char then return end
+	if not (ns.char and ns.Active()) then return end
 	ns.char.campSaid = ns.char.campSaid or {}
 	for _, a in ipairs(Camp.Advice(Camp.Context())) do
 		local k = a.key:match("^(%a+)")

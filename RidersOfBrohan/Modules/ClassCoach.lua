@@ -67,7 +67,7 @@ end
 
 -- One line on level-up: a milestone that just opened (or is still waiting), else one that's close.
 function CC.Nudge()
-	if not ns.char then return end
+	if not (ns.char and ns.Active()) then return end
 	ns.char.classSaid = ns.char.classSaid or {}
 	local said = ns.char.classSaid
 	local level = UnitLevel("player")
