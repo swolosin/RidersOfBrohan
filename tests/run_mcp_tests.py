@@ -564,8 +564,10 @@ check("lookup: ...and a short brief of each, with who drops their items",
 r = lk.lookup("linen cloth")
 check("lookup: item best says who drops it, with camp and chance",
       r["best"]["dropped_by"][0]["chance_pct"] > 10 and r["best"]["dropped_by"][0]["at"]["zone"], r["best"].get("dropped_by"))
-check("lookup: bake-artefact container spots are left out, real ones kept",
-      [o["what"] for o in r["best"].get("objects", [])] == ["Hidden Strongbox"], r["best"].get("objects"))
+check("lookup: no random-loot chest spots for an item mobs drop (fixed in the bake, 2026-12-12)",
+      not r["best"].get("objects"), r["best"].get("objects"))
+ob = lk.item_brief(4363).get("objects") or []
+check("item_info: object spots carry the object's name (Copper Modulator)", {o["what"] for o in ob} == {"Box of Assorted Parts"}, ob)
 r = lk.lookup("mankrik")
 check("lookup: NPC best lists the quests it gives", r["best"]["id"] == 3432 and r["best"].get("gives_quests"), r["best"])
 r = lk.lookup("silverleaf")

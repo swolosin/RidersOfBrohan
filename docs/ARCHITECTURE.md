@@ -88,7 +88,8 @@ ai/                 playbooks the AI reads (served as playbook_*.md by list_rese
                     also the how_to_research tool and the rob://playbooks/research resource)
 skills/             Agent Skills (SKILL.md) for AI apps; clients.install_skills copies them on --connect
 tools/              install.py (any OS installer + --ai/--connect), update_forever_api (client name list),
-                    migrate_names, crawlers, bake_db, import_npc_levels,
+                    migrate_names, crawlers, bake_db (--repair: object rules on baked files), import_npc_levels,
+                    import_questie_objects (tools/data/item_objects.json: object names, loot chests),
                     import_questie_drops, import_questie_quests, coverage_report (docs/QA/data-coverage.md),
                     spot_check (our data vs docs/QA/spot-check-reference.txt),
                     route_sim (docs/QA/route-simulation.md: 1-60 for 8 race/class starts), package, read_state,

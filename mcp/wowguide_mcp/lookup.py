@@ -304,18 +304,14 @@ def _reverse() -> dict:
             gives.setdefault(int(q.s), []).append(int(qid))
         if q.e:
             ends.setdefault(int(q.e), []).append(int(qid))
-    shared = Counter()   # (map, x, y) of objects named like the item they hold -> how many items list it
     for iid, it in ns["items"].items():
         for d in db._py(it.d) or []:
             drops.setdefault(int(d[0]), []).append((int(iid), d[1] if len(d) > 1 else None))
-        for o in db._py(it.o) or []:
-            if isinstance(o, dict) and o.get("n") == it.n:
-                shared[(o.get("m"), o.get("x"), o.get("y"))] += 1
     for prof, recipes in ns["recipes"].items():
         for rid, r in recipes.items():
             if r.cr:
                 made_by.setdefault(int(r.cr), []).append((str(prof), int(rid)))
-    idx["rev"] = {"gives": gives, "ends": ends, "drops": drops, "made_by": made_by, "shared_objects": shared}
+    idx["rev"] = {"gives": gives, "ends": ends, "drops": drops, "made_by": made_by}
     return idx["rev"]
 
 
@@ -361,13 +357,11 @@ def dropped_by(item_id: int, n: int = 4) -> list[dict]:
 
 
 def _objects(item_id: int, n: int = 3) -> list[dict]:
-    """Objects or nodes that hold the item. A spot named like the item that 3+ unrelated items also list
-    is a bake artefact (one container's spots copied to every item it can hold): left out."""
+    """Objects or nodes that hold the item. Random-loot chests aren't in the data for an item with
+    another source (tools/bake_db.py object_spots; the copied-chest-spots artefact is fixed there)."""
     _, ns = db._ns()
     it = ns["items"][item_id]
-    shared = _reverse()["shared_objects"]
-    obj = [o for o in db._py(it.o) or [] if isinstance(o, dict)
-           and not (o.get("n") == it.n and shared.get((o.get("m"), o.get("x"), o.get("y")), 0) >= 3)] if it is not None else []
+    obj = [o for o in db._py(it.o) or [] if isinstance(o, dict)] if it is not None else []
     out = []
     for o in obj[:n]:
         z = db.zone_name(o.get("m"))

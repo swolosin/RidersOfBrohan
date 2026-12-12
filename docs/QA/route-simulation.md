@@ -9,37 +9,37 @@ and bad camps; check those in game (`docs/QA/IN_GAME_TEST_PLAN.md`, section 3).
 
 | Start | Reached | Quests | Zone changes | Boat/zeppelin trips | Grind levels | Hard/deadly camps | Next part at the same place |
 |---|---|---|---|---|---|---|---|
-| Human Warrior | 60 | 986 | 70 | 19 | 4 | 115 | 97 |
-| Dwarf Paladin | 60 | 999 | 70 | 21 | 4 | 117 | 93 |
-| Gnome Mage | 60 | 984 | 69 | 19 | 5 | 122 | 93 |
-| Night Elf Druid | 60 | 1012 | 73 | 20 | 3 | 123 | 90 |
-| Orc Warrior | 60 | 924 | 69 | 16 | 5 | 129 | 87 |
-| Troll Shaman | 60 | 944 | 74 | 20 | 5 | 126 | 91 |
-| Tauren Druid | 60 | 939 | 73 | 18 | 7 | 120 | 92 |
-| Undead Priest | 60 | 931 | 71 | 19 | 6 | 126 | 89 |
+| Human Warrior | 60 | 988 | 68 | 19 | 4 | 117 | 96 |
+| Dwarf Paladin | 60 | 1000 | 70 | 21 | 4 | 114 | 88 |
+| Gnome Mage | 60 | 985 | 69 | 19 | 5 | 119 | 88 |
+| Night Elf Druid | 60 | 1009 | 72 | 20 | 4 | 123 | 88 |
+| Orc Warrior | 60 | 919 | 70 | 17 | 3 | 121 | 90 |
+| Troll Shaman | 60 | 929 | 71 | 19 | 3 | 116 | 94 |
+| Tauren Druid | 60 | 918 | 66 | 16 | 5 | 109 | 88 |
+| Undead Priest | 60 | 914 | 67 | 18 | 2 | 129 | 88 |
 
 ## Human Warrior (Alliance)
 
 Zones in order (level in → out, quests done there):
 
-Elwynn Forest 1→12 (71), Dun Morogh 12→14 (32), Westfall 14→17 (26), Loch Modan 17→19 (24), Redridge Mountains 19→21 (22), Wetlands 21→23 (17), Duskwood 23→24 (22), Redridge Mountains 24→25 (3), Wetlands 25→25 (5), The Barrens 25→25 (9), Ashenvale 25→26 (18), Stonetalon Mountains 26→27 (10), Wetlands 27→28 (17), Hillsbrad Foothills 28→28 (3), Thousand Needles 28→29 (7), Ashenvale 29→30 (10), Arathi Highlands 30→30 (4), Duskwood 30→31 (12), Stranglethorn Vale 31→31 (13), Desolace 31→32 (7), Wetlands 32→33 (5), Stranglethorn Vale 33→33 (8), Swamp of Sorrows 33→33 (5), Desolace 33→34 (15), Alterac Mountains 34→34 (5), Arathi Highlands 34→35 (8), Stranglethorn Vale 35→35 (11), Hillsbrad Foothills 35→36 (3), Riverglades 36→37 (45), Desolace 37→38 (14), Stranglethorn Vale 38→39 (18), Riverglades 39→41 (32), Badlands 41→42 (16), Riverglades 42→42 (10), Dustwallow Marsh 42→43 (16), Tanaris 43→44 (18), Riverglades 44→44 (5), Stranglethorn Vale 44→45 (12), Alterac Mountains 45→45 (6), Swamp of Sorrows 45→45 (10), Arathi Highlands 45→45 (8), The Hinterlands 45→46 (10), Azshara 46→46 (10), Feralas 46→47 (15), Tanaris 47→47 (13), Searing Gorge 47→48 (11), Blasted Lands 48→48 (13), Tanaris 48→49 (5), Teldrassil 49→49 (4), The Barrens 49→49 (3), Shen'dralas 49→49 (14), Desolace 49→50 (4), Un'Goro Crater 50→50 (5), Burning Steppes 50→50 (4), Alterac Mountains 50→51 (3), Azshara 51→51 (15), Un'Goro Crater 51→52 (10), Felwood 52→52 (6), Blasted Lands 52→52 (5), Western Plaguelands 52→53 (4), Azshara 53→53 (9), Un'Goro Crater 53→53 (8), Felwood 53→54 (18), Mount Hyjal 54→54 (19), Western Plaguelands 54→54 (10), Burning Steppes 54→55 (4), Mount Hyjal 55→57 (78), Azshara 57→57 (5), Silithus 57→58 (22), Winterspring 58→59 (30), Eastern Plaguelands 59→60 (27)
+Elwynn Forest 1→12 (71), Dun Morogh 12→14 (37), Westfall 14→17 (27), Loch Modan 17→19 (24), Redridge Mountains 19→22 (23), Wetlands 22→23 (17), Duskwood 23→24 (22), The Barrens 24→25 (10), Ashenvale 25→26 (18), Stonetalon Mountains 26→26 (10), Wetlands 26→28 (22), Hillsbrad Foothills 28→28 (3), Thousand Needles 28→29 (7), Ashenvale 29→30 (10), Arathi Highlands 30→30 (4), Duskwood 30→31 (15), Stranglethorn Vale 31→31 (13), Desolace 31→32 (7), Wetlands 32→33 (5), Stranglethorn Vale 33→33 (8), Swamp of Sorrows 33→33 (5), Desolace 33→34 (15), Alterac Mountains 34→34 (5), Arathi Highlands 34→35 (8), Stranglethorn Vale 35→35 (11), Hillsbrad Foothills 35→36 (3), Riverglades 36→37 (45), Desolace 37→38 (14), Stranglethorn Vale 38→39 (18), Riverglades 39→41 (32), Badlands 41→42 (16), Riverglades 42→42 (10), Dustwallow Marsh 42→43 (16), Tanaris 43→44 (17), Riverglades 44→44 (5), Stranglethorn Vale 44→45 (10), Alterac Mountains 45→45 (6), Swamp of Sorrows 45→45 (10), Arathi Highlands 45→46 (7), The Hinterlands 46→46 (10), Azshara 46→46 (10), Feralas 46→47 (15), Tanaris 47→47 (13), Searing Gorge 47→48 (11), Blasted Lands 48→48 (13), Tanaris 48→49 (5), Teldrassil 49→49 (4), The Barrens 49→49 (3), Shen'dralas 49→49 (14), Desolace 49→50 (4), Un'Goro Crater 50→50 (5), Burning Steppes 50→50 (4), Alterac Mountains 50→51 (3), Azshara 51→51 (15), Un'Goro Crater 51→52 (10), Felwood 52→52 (6), Blasted Lands 52→52 (5), Western Plaguelands 52→53 (4), Azshara 53→53 (9), Un'Goro Crater 53→53 (8), Felwood 53→54 (18), Mount Hyjal 54→54 (19), Western Plaguelands 54→54 (10), Burning Steppes 54→55 (4), Mount Hyjal 55→57 (78), Azshara 57→57 (5), Silithus 57→58 (22), Winterspring 58→59 (30), Eastern Plaguelands 59→60 (25)
 
 Levels with no zone of 3+ quests (grind or dungeons): 49, 50, 51, 52
 
 Quests whose best camp is above you when you take them (first 12):
 
 - level 6: Pie for Billy (86): Rockhide Boar 7-8, hard
+- level 22: An Unwelcome Guest (34): Bellygrub 24-24, hard
 - level 27: Ormer's Revenge (296): Sarltooth 29-29, hard
 - level 28: Lifting the Curse (290): Captain Halyndor 30-30, hard
 - level 28: Death to the Dragonmaw (98291): Dragonmaw Infiltrator 29-31 (estimated), hard
-- level 29: Salt Flat Venom (1104): Scorpid Reaver 31-32, hard
+- level 28: Salt Flat Venom (1104): Scorpid Reaver 31-32, deadly
 - level 29: Hardened Shells (1105): Sparkleshell Tortoise 30-31, hard
 - level 29: Load Lightening (1176): Salt Flats Scavenger 30-32, hard
 - level 30: Insane Druids (1012): Taneel Darkwood 32-32, hard
 - level 30: The Branch of Cenarius (1031): Prince Raze 32-32, hard
+- level 31: Look to the Stars (181): Zzarc' Vul 33-33, hard
 - level 31: Tiger Mastery (186): Stranglethorn Tiger 32-33, hard
-- level 31: Panther Mastery (191): Panther 32-33, hard
-- level 31: The Second Rebellion (203): Kurzen Jungle Fighter 32-33, hard
 
 Zones left with 3+ at-level quests still open: Eastern Plaguelands at 60 (22)
 
@@ -47,7 +47,7 @@ Zones left with 3+ at-level quests still open: Eastern Plaguelands at 60 (22)
 
 Zones in order (level in → out, quests done there):
 
-Dun Morogh 1→12 (59), Elwynn Forest 12→14 (37), Westfall 14→18 (27), Loch Modan 18→19 (22), Redridge Mountains 19→21 (20), Wetlands 21→23 (17), Duskwood 23→24 (22), Redridge Mountains 24→24 (3), The Barrens 24→25 (9), Ashenvale 25→26 (18), Stonetalon Mountains 26→26 (10), Wetlands 26→28 (22), Hillsbrad Foothills 28→28 (3), Thousand Needles 28→29 (7), Ashenvale 29→30 (10), Arathi Highlands 30→30 (4), Duskwood 30→31 (12), Stranglethorn Vale 31→31 (13), Desolace 31→32 (7), Wetlands 32→33 (5), Stranglethorn Vale 33→33 (8), Swamp of Sorrows 33→33 (5), Desolace 33→34 (15), Alterac Mountains 34→34 (5), Arathi Highlands 34→35 (8), Stranglethorn Vale 35→35 (11), Hillsbrad Foothills 35→36 (3), Riverglades 36→37 (45), Desolace 37→38 (15), Stranglethorn Vale 38→39 (18), Riverglades 39→41 (32), Badlands 41→42 (16), Riverglades 42→42 (10), Dustwallow Marsh 42→43 (16), Tanaris 43→44 (18), Riverglades 44→44 (5), Stranglethorn Vale 44→45 (12), Alterac Mountains 45→45 (6), Swamp of Sorrows 45→45 (10), Arathi Highlands 45→45 (8), The Hinterlands 45→46 (10), Azshara 46→46 (10), Feralas 46→47 (15), Tanaris 47→47 (13), Searing Gorge 47→48 (11), Blasted Lands 48→48 (13), Tanaris 48→49 (5), Teldrassil 49→49 (4), The Barrens 49→49 (3), Shen'dralas 49→49 (14), Desolace 49→49 (4), Dun Morogh 49→50 (3), Burning Steppes 50→50 (4), Un'Goro Crater 50→50 (5), Alterac Mountains 50→50 (3), Western Plaguelands 50→51 (3), Alterac Mountains 51→51 (3), Azshara 51→51 (15), Felwood 51→51 (5), Un'Goro Crater 51→52 (10), Blasted Lands 52→53 (9), Felwood 53→53 (21), Azshara 53→54 (11), Mount Hyjal 54→54 (19), Un'Goro Crater 54→54 (9), Western Plaguelands 54→55 (16), Mount Hyjal 55→57 (78), Silithus 57→58 (22), Azshara 58→58 (9), Winterspring 58→59 (30), Eastern Plaguelands 59→60 (29)
+Dun Morogh 1→12 (58), Elwynn Forest 12→14 (44), Westfall 14→17 (26), Loch Modan 17→19 (24), Redridge Mountains 19→21 (20), Wetlands 21→23 (17), Duskwood 23→24 (22), The Barrens 24→25 (10), Ashenvale 25→26 (18), Stonetalon Mountains 26→26 (10), Wetlands 26→28 (22), Hillsbrad Foothills 28→28 (3), Thousand Needles 28→29 (7), Ashenvale 29→29 (6), Redridge Mountains 29→30 (3), Arathi Highlands 30→30 (4), Duskwood 30→31 (15), Stranglethorn Vale 31→31 (13), Desolace 31→32 (7), Wetlands 32→33 (5), Stranglethorn Vale 33→33 (8), Swamp of Sorrows 33→33 (5), Desolace 33→34 (15), Alterac Mountains 34→34 (5), Arathi Highlands 34→35 (8), Stranglethorn Vale 35→35 (11), Hillsbrad Foothills 35→36 (3), Riverglades 36→37 (45), Desolace 37→38 (15), Stranglethorn Vale 38→39 (18), Riverglades 39→41 (32), Badlands 41→42 (16), Riverglades 42→42 (10), Dustwallow Marsh 42→43 (16), Tanaris 43→44 (17), Riverglades 44→44 (5), Stranglethorn Vale 44→45 (10), Alterac Mountains 45→45 (6), Swamp of Sorrows 45→45 (10), Arathi Highlands 45→46 (7), The Hinterlands 46→46 (10), Azshara 46→46 (10), Feralas 46→47 (15), Tanaris 47→47 (13), Searing Gorge 47→48 (11), Blasted Lands 48→48 (13), Tanaris 48→49 (5), Teldrassil 49→49 (4), The Barrens 49→49 (3), Shen'dralas 49→49 (14), Desolace 49→49 (4), Dun Morogh 49→50 (3), Burning Steppes 50→50 (4), Un'Goro Crater 50→50 (5), Alterac Mountains 50→50 (3), Western Plaguelands 50→51 (3), Alterac Mountains 51→51 (3), Azshara 51→51 (15), Felwood 51→51 (5), Un'Goro Crater 51→52 (10), Blasted Lands 52→53 (9), Felwood 53→53 (21), Azshara 53→54 (11), Mount Hyjal 54→54 (19), Un'Goro Crater 54→54 (9), Western Plaguelands 54→55 (16), Mount Hyjal 55→57 (78), Silithus 57→58 (22), Azshara 58→58 (9), Winterspring 58→59 (30), Eastern Plaguelands 59→60 (27)
 
 Levels with no zone of 3+ quests (grind or dungeons): 32, 49, 50, 52
 
@@ -56,15 +56,15 @@ Quests whose best camp is above you when you take them (first 12):
 - level 8: Rime's Wrath (99160): Minor Ice Elemental 9-10 (estimated), hard
 - level 8: Rime's Wrath (99161): Avala 9-10 (estimated), hard
 - level 12: Farsen's Watch (96392): Earthseer Farsen 12-14 (estimated), hard
-- level 18: The Coastal Menace (104): Old Murk-Eye 20-20, hard
-- level 22: Digging Through the Ooze (470): Black Ooze 23-24, hard
 - level 27: Ormer's Revenge (296): Sarltooth 29-29, hard
 - level 28: Lifting the Curse (290): Captain Halyndor 30-30, hard
 - level 28: Death to the Dragonmaw (98291): Dragonmaw Infiltrator 29-31 (estimated), hard
 - level 28: Salt Flat Venom (1104): Scorpid Reaver 31-32, deadly
 - level 29: Hardened Shells (1105): Sparkleshell Tortoise 30-31, hard
 - level 29: Load Lightening (1176): Salt Flats Scavenger 30-32, hard
-- level 30: Insane Druids (1012): Taneel Darkwood 32-32, hard
+- level 30: Look to the Stars (181): Zzarc' Vul 33-33, hard
+- level 31: Tiger Mastery (186): Stranglethorn Tiger 32-33, hard
+- level 31: Panther Mastery (191): Panther 32-33, hard
 
 Zones left with 3+ at-level quests still open: Dun Morogh at 12 (3), Eastern Plaguelands at 60 (23)
 
@@ -72,7 +72,7 @@ Zones left with 3+ at-level quests still open: Dun Morogh at 12 (3), Eastern Pla
 
 Zones in order (level in → out, quests done there):
 
-Dun Morogh 1→12 (59), Elwynn Forest 12→14 (37), Westfall 14→18 (27), Loch Modan 18→19 (22), Redridge Mountains 19→21 (20), Wetlands 21→23 (17), Duskwood 23→24 (22), Redridge Mountains 24→24 (3), The Barrens 24→25 (9), Ashenvale 25→26 (18), Stonetalon Mountains 26→26 (10), Wetlands 26→28 (22), Hillsbrad Foothills 28→28 (3), Thousand Needles 28→29 (7), Ashenvale 29→30 (10), Arathi Highlands 30→30 (4), Duskwood 30→31 (12), Stranglethorn Vale 31→31 (13), Desolace 31→32 (7), Wetlands 32→33 (5), Stranglethorn Vale 33→33 (8), Swamp of Sorrows 33→33 (5), Desolace 33→34 (15), Alterac Mountains 34→34 (5), Arathi Highlands 34→35 (8), Stranglethorn Vale 35→35 (11), Hillsbrad Foothills 35→36 (3), Riverglades 36→37 (45), Desolace 37→38 (14), Stranglethorn Vale 38→39 (18), Riverglades 39→41 (32), Badlands 41→42 (16), Riverglades 42→42 (10), Dustwallow Marsh 42→43 (18), Tanaris 43→44 (18), Riverglades 44→44 (5), Stranglethorn Vale 44→45 (12), Alterac Mountains 45→45 (6), Swamp of Sorrows 45→45 (10), Arathi Highlands 45→45 (8), The Hinterlands 45→46 (10), Azshara 46→46 (10), Feralas 46→47 (15), Tanaris 47→47 (13), Searing Gorge 47→48 (11), Blasted Lands 48→48 (13), Tanaris 48→49 (5), Teldrassil 49→49 (4), The Barrens 49→49 (3), Shen'dralas 49→49 (14), Desolace 49→50 (4), Un'Goro Crater 50→50 (5), Burning Steppes 50→50 (4), Alterac Mountains 50→50 (2), Azshara 50→51 (18), Un'Goro Crater 51→52 (10), Felwood 52→52 (6), Blasted Lands 52→52 (5), Western Plaguelands 52→53 (4), Alterac Mountains 53→53 (4), Azshara 53→53 (9), Un'Goro Crater 53→53 (8), Felwood 53→54 (18), Mount Hyjal 54→54 (19), Western Plaguelands 54→55 (15), Mount Hyjal 55→57 (78), Azshara 57→57 (5), Silithus 57→58 (22), Winterspring 58→59 (30), Eastern Plaguelands 59→60 (26)
+Dun Morogh 1→12 (58), Elwynn Forest 12→14 (44), Westfall 14→17 (26), Loch Modan 17→19 (24), Redridge Mountains 19→21 (20), Wetlands 21→23 (17), Duskwood 23→24 (22), The Barrens 24→25 (10), Ashenvale 25→26 (18), Stonetalon Mountains 26→26 (10), Wetlands 26→28 (22), Hillsbrad Foothills 28→28 (3), Thousand Needles 28→29 (7), Ashenvale 29→29 (6), Redridge Mountains 29→30 (3), Arathi Highlands 30→30 (4), Duskwood 30→31 (15), Stranglethorn Vale 31→31 (13), Desolace 31→32 (7), Wetlands 32→33 (5), Stranglethorn Vale 33→33 (8), Swamp of Sorrows 33→33 (5), Desolace 33→34 (15), Alterac Mountains 34→34 (5), Arathi Highlands 34→35 (8), Stranglethorn Vale 35→35 (11), Hillsbrad Foothills 35→36 (3), Riverglades 36→37 (45), Desolace 37→38 (14), Stranglethorn Vale 38→39 (18), Riverglades 39→41 (32), Badlands 41→42 (16), Riverglades 42→42 (10), Dustwallow Marsh 42→43 (18), Tanaris 43→44 (17), Riverglades 44→44 (5), Stranglethorn Vale 44→45 (10), Alterac Mountains 45→45 (6), Swamp of Sorrows 45→45 (10), Arathi Highlands 45→46 (7), The Hinterlands 46→46 (10), Azshara 46→46 (10), Feralas 46→47 (15), Tanaris 47→47 (13), Searing Gorge 47→48 (11), Blasted Lands 48→48 (13), Tanaris 48→49 (5), Teldrassil 49→49 (4), The Barrens 49→49 (3), Shen'dralas 49→49 (14), Desolace 49→50 (4), Un'Goro Crater 50→50 (5), Burning Steppes 50→50 (4), Alterac Mountains 50→50 (2), Azshara 50→51 (18), Un'Goro Crater 51→52 (10), Felwood 52→52 (6), Blasted Lands 52→52 (5), Western Plaguelands 52→53 (4), Alterac Mountains 53→53 (4), Azshara 53→53 (9), Un'Goro Crater 53→53 (8), Felwood 53→54 (18), Mount Hyjal 54→54 (19), Western Plaguelands 54→55 (15), Mount Hyjal 55→57 (78), Azshara 57→57 (5), Silithus 57→58 (22), Winterspring 58→59 (30), Eastern Plaguelands 59→60 (24)
 
 Levels with no zone of 3+ quests (grind or dungeons): 32, 49, 50, 51, 52
 
@@ -81,15 +81,15 @@ Quests whose best camp is above you when you take them (first 12):
 - level 8: Rime's Wrath (99160): Minor Ice Elemental 9-10 (estimated), hard
 - level 8: Rime's Wrath (99161): Avala 9-10 (estimated), hard
 - level 12: Farsen's Watch (96392): Earthseer Farsen 12-14 (estimated), hard
-- level 18: The Coastal Menace (104): Old Murk-Eye 20-20, hard
-- level 22: Digging Through the Ooze (470): Black Ooze 23-24, hard
 - level 27: Ormer's Revenge (296): Sarltooth 29-29, hard
 - level 28: Lifting the Curse (290): Captain Halyndor 30-30, hard
 - level 28: Death to the Dragonmaw (98291): Dragonmaw Infiltrator 29-31 (estimated), hard
 - level 28: Salt Flat Venom (1104): Scorpid Reaver 31-32, deadly
 - level 29: Hardened Shells (1105): Sparkleshell Tortoise 30-31, hard
 - level 29: Load Lightening (1176): Salt Flats Scavenger 30-32, hard
-- level 30: Insane Druids (1012): Taneel Darkwood 32-32, hard
+- level 30: Look to the Stars (181): Zzarc' Vul 33-33, hard
+- level 31: Tiger Mastery (186): Stranglethorn Tiger 32-33, hard
+- level 31: Panther Mastery (191): Panther 32-33, hard
 
 Zones left with 3+ at-level quests still open: Dun Morogh at 12 (3), Eastern Plaguelands at 60 (22)
 
@@ -97,9 +97,9 @@ Zones left with 3+ at-level quests still open: Dun Morogh at 12 (3), Eastern Pla
 
 Zones in order (level in → out, quests done there):
 
-Teldrassil 1→11 (54), Dun Morogh 11→14 (37), Westfall 14→17 (25), Loch Modan 17→19 (24), Redridge Mountains 19→21 (20), Wetlands 21→23 (17), Duskwood 23→24 (22), Redridge Mountains 24→25 (3), Wetlands 25→25 (5), The Barrens 25→25 (9), Ashenvale 25→26 (18), Stonetalon Mountains 26→27 (10), Wetlands 27→28 (17), Hillsbrad Foothills 28→28 (3), Thousand Needles 28→29 (7), Ashenvale 29→30 (10), Arathi Highlands 30→30 (4), Duskwood 30→31 (12), Stranglethorn Vale 31→31 (13), Desolace 31→32 (7), Wetlands 32→33 (5), Stranglethorn Vale 33→33 (8), Swamp of Sorrows 33→33 (5), Desolace 33→34 (15), Alterac Mountains 34→34 (5), Arathi Highlands 34→35 (8), Stranglethorn Vale 35→35 (11), Hillsbrad Foothills 35→36 (3), Riverglades 36→37 (45), Desolace 37→38 (14), Stranglethorn Vale 38→39 (18), Riverglades 39→41 (32), Badlands 41→42 (16), Riverglades 42→42 (10), Dustwallow Marsh 42→43 (16), Tanaris 43→44 (18), Riverglades 44→44 (5), Stranglethorn Vale 44→45 (12), Alterac Mountains 45→45 (6), Swamp of Sorrows 45→45 (10), Arathi Highlands 45→45 (8), The Hinterlands 45→46 (10), Azshara 46→46 (10), Feralas 46→47 (15), Tanaris 47→47 (13), Searing Gorge 47→48 (11), Blasted Lands 48→48 (13), Tanaris 48→49 (5), Teldrassil 49→49 (4), The Barrens 49→49 (3), Shen'dralas 49→49 (14), Desolace 49→50 (4), Un'Goro Crater 50→50 (8), Azshara 50→50 (6), Burning Steppes 50→51 (6), Alterac Mountains 51→51 (3), Azshara 51→51 (10), Un'Goro Crater 51→52 (10), Felwood 52→52 (6), Blasted Lands 52→52 (5), Western Plaguelands 52→53 (4), Azshara 53→53 (9), Un'Goro Crater 53→53 (8), Felwood 53→54 (18), Mount Hyjal 54→54 (19), Western Plaguelands 54→54 (10), Eastern Plaguelands 54→55 (13), Mount Hyjal 55→57 (78), Azshara 57→58 (11), Silithus 58→58 (22), Winterspring 58→59 (30), Alterac Mountains 59→59 (27), Western Plaguelands 59→59 (18), Eastern Plaguelands 59→60 (2)
+Teldrassil 1→11 (54), Dun Morogh 11→14 (35), Westfall 14→17 (26), Loch Modan 17→19 (24), Redridge Mountains 19→21 (20), Wetlands 21→23 (17), Duskwood 23→24 (22), The Barrens 24→25 (10), Ashenvale 25→26 (18), Stonetalon Mountains 26→26 (10), Wetlands 26→28 (22), Hillsbrad Foothills 28→28 (3), Thousand Needles 28→29 (7), Ashenvale 29→29 (6), Redridge Mountains 29→30 (3), Arathi Highlands 30→30 (4), Duskwood 30→31 (15), Stranglethorn Vale 31→31 (13), Desolace 31→32 (7), Wetlands 32→33 (5), Stranglethorn Vale 33→33 (8), Swamp of Sorrows 33→33 (5), Desolace 33→34 (15), Alterac Mountains 34→34 (5), Arathi Highlands 34→35 (8), Stranglethorn Vale 35→35 (11), Hillsbrad Foothills 35→36 (3), Riverglades 36→37 (45), Desolace 37→38 (14), Stranglethorn Vale 38→39 (18), Riverglades 39→41 (32), Badlands 41→42 (16), Riverglades 42→42 (10), Dustwallow Marsh 42→43 (16), Tanaris 43→44 (17), Riverglades 44→44 (5), Stranglethorn Vale 44→45 (10), Alterac Mountains 45→45 (6), Swamp of Sorrows 45→45 (10), Arathi Highlands 45→46 (7), The Hinterlands 46→46 (10), Azshara 46→46 (10), Feralas 46→47 (15), Tanaris 47→47 (13), Searing Gorge 47→48 (11), Blasted Lands 48→48 (13), Tanaris 48→49 (5), Teldrassil 49→49 (4), The Barrens 49→49 (3), Shen'dralas 49→49 (14), Desolace 49→50 (4), Un'Goro Crater 50→50 (8), Azshara 50→50 (6), Burning Steppes 50→51 (6), Alterac Mountains 51→51 (3), Azshara 51→51 (10), Un'Goro Crater 51→52 (10), Felwood 52→52 (6), Blasted Lands 52→52 (5), Western Plaguelands 52→53 (4), Azshara 53→53 (9), Un'Goro Crater 53→53 (8), Felwood 53→54 (18), Mount Hyjal 54→54 (19), Western Plaguelands 54→54 (10), Eastern Plaguelands 54→55 (13), Mount Hyjal 55→57 (78), Azshara 57→58 (11), Silithus 58→58 (22), Winterspring 58→59 (30), Alterac Mountains 59→59 (27), Western Plaguelands 59→59 (20), Eastern Plaguelands 59→60 (2)
 
-Levels with no zone of 3+ quests (grind or dungeons): 49, 51, 52
+Levels with no zone of 3+ quests (grind or dungeons): 32, 49, 51, 52
 
 Quests whose best camp is above you when you take them (first 12):
 
@@ -108,13 +108,13 @@ Quests whose best camp is above you when you take them (first 12):
 - level 27: Ormer's Revenge (296): Sarltooth 29-29, hard
 - level 28: Lifting the Curse (290): Captain Halyndor 30-30, hard
 - level 28: Death to the Dragonmaw (98291): Dragonmaw Infiltrator 29-31 (estimated), hard
-- level 29: Salt Flat Venom (1104): Scorpid Reaver 31-32, hard
+- level 28: Salt Flat Venom (1104): Scorpid Reaver 31-32, deadly
 - level 29: Hardened Shells (1105): Sparkleshell Tortoise 30-31, hard
 - level 29: Load Lightening (1176): Salt Flats Scavenger 30-32, hard
-- level 30: Insane Druids (1012): Taneel Darkwood 32-32, hard
-- level 30: The Branch of Cenarius (1031): Prince Raze 32-32, hard
+- level 30: Look to the Stars (181): Zzarc' Vul 33-33, hard
 - level 31: Tiger Mastery (186): Stranglethorn Tiger 32-33, hard
 - level 31: Panther Mastery (191): Panther 32-33, hard
+- level 31: The Second Rebellion (203): Kurzen Jungle Fighter 32-33, hard
 
 Zones left with 3+ at-level quests still open: Teldrassil at 11 (6), Eastern Plaguelands at 60 (24)
 
@@ -122,24 +122,24 @@ Zones left with 3+ at-level quests still open: Teldrassil at 11 (6), Eastern Pla
 
 Zones in order (level in → out, quests done there):
 
-Durotar 1→12 (49), Mulgore 12→13 (24), The Barrens 13→20 (75), Stonetalon Mountains 20→21 (11), The Barrens 21→21 (5), Ashenvale 21→22 (12), Hillsbrad Foothills 22→24 (14), Stonetalon Mountains 24→25 (8), Ashenvale 25→26 (6), The Barrens 26→27 (12), Thousand Needles 27→27 (8), Mulgore 27→28 (5), Thousand Needles 28→29 (7), Hillsbrad Foothills 29→29 (3), Stranglethorn Vale 29→30 (8), The Barrens 30→31 (5), Desolace 31→31 (8), Arathi Highlands 31→32 (10), Alterac Mountains 32→32 (6), Stranglethorn Vale 32→32 (4), Ashenvale 32→33 (3), Desolace 33→33 (15), Thousand Needles 33→34 (4), Stranglethorn Vale 34→34 (9), Swamp of Sorrows 34→35 (6), Stranglethorn Vale 35→36 (13), Riverglades 36→37 (17), Desolace 37→37 (12), The Barrens 37→37 (6), Arathi Highlands 37→38 (17), Stranglethorn Vale 38→41 (27), Riverglades 41→43 (36), Dustwallow Marsh 43→44 (20), Tanaris 44→45 (22), Feralas 45→45 (17), Stranglethorn Vale 45→46 (9), The Hinterlands 46→46 (10), Badlands 46→47 (11), Swamp of Sorrows 47→47 (11), Searing Gorge 47→48 (9), The Hinterlands 48→48 (7), Blasted Lands 48→49 (11), Tanaris 49→49 (13), Azshara 49→49 (8), Feralas 49→50 (5), Un'Goro Crater 50→50 (5), Felwood 50→50 (5), The Barrens 50→50 (4), Desolace 50→50 (5), Burning Steppes 50→50 (4), Swamp of Sorrows 50→50 (6), Shen'dralas 50→51 (14), Azshara 51→51 (18), Un'Goro Crater 51→51 (9), Tirisfal Glades 51→52 (4), Burning Steppes 52→52 (3), Western Plaguelands 52→52 (3), Azshara 52→52 (3), Felwood 52→53 (24), Un'Goro Crater 53→53 (9), Azshara 53→54 (7), Mount Hyjal 54→54 (13), Western Plaguelands 54→54 (11), Blasted Lands 54→55 (7), Mount Hyjal 55→56 (61), Winterspring 56→57 (18), Mount Hyjal 57→58 (34), Azshara 58→58 (11), Silithus 58→59 (22), Eastern Plaguelands 59→60 (26)
+Durotar 1→12 (49), Mulgore 12→13 (24), The Barrens 13→20 (77), Stonetalon Mountains 20→21 (11), The Barrens 21→22 (7), Ashenvale 22→23 (14), Stonetalon Mountains 23→23 (3), Hillsbrad Foothills 23→25 (14), Ashenvale 25→26 (4), The Barrens 26→26 (9), Stonetalon Mountains 26→27 (5), Thousand Needles 27→27 (8), Mulgore 27→28 (5), Thousand Needles 28→29 (7), The Barrens 29→29 (3), Hillsbrad Foothills 29→29 (3), Stranglethorn Vale 29→31 (10), Arathi Highlands 31→31 (5), Desolace 31→32 (8), Ashenvale 32→32 (3), Alterac Mountains 32→32 (5), The Barrens 32→33 (4), Desolace 33→33 (15), Thousand Needles 33→34 (4), Stranglethorn Vale 34→34 (11), Swamp of Sorrows 34→35 (6), Stranglethorn Vale 35→36 (13), Riverglades 36→37 (17), Desolace 37→37 (12), The Barrens 37→37 (5), Dustwallow Marsh 37→38 (7), Stranglethorn Vale 38→38 (11), Arathi Highlands 38→39 (20), Riverglades 39→41 (31), Stranglethorn Vale 41→43 (21), Badlands 43→43 (15), Swamp of Sorrows 43→44 (12), Tanaris 44→46 (24), Feralas 46→46 (20), Dustwallow Marsh 46→47 (13), The Hinterlands 47→48 (17), Searing Gorge 48→48 (9), Blasted Lands 48→49 (11), Azshara 49→49 (8), Tanaris 49→50 (9), Un'Goro Crater 50→50 (5), Felwood 50→50 (5), The Barrens 50→50 (4), Riverglades 50→50 (5), Burning Steppes 50→51 (5), Azshara 51→51 (18), Un'Goro Crater 51→51 (9), Desolace 51→51 (5), Stranglethorn Vale 51→51 (3), Swamp of Sorrows 51→51 (6), Shen'dralas 51→51 (14), Tirisfal Glades 51→52 (4), Western Plaguelands 52→52 (3), Azshara 52→52 (3), Felwood 52→53 (24), Un'Goro Crater 53→53 (9), Azshara 53→54 (7), Mount Hyjal 54→54 (13), Western Plaguelands 54→54 (11), Blasted Lands 54→55 (7), Mount Hyjal 55→56 (61), Winterspring 56→57 (18), Mount Hyjal 57→58 (34), Azshara 58→58 (11), Silithus 58→59 (22), Eastern Plaguelands 59→60 (24)
 
-Levels with no zone of 3+ quests (grind or dungeons): 29, 30, 31, 51, 52
+Levels with no zone of 3+ quests (grind or dungeons): 30, 32, 52
 
 Quests whose best camp is above you when you take them (first 12):
 
-- level 15: Harpy Lieutenants (875): Witchwing Slayer 16-17, hard
 - level 16: Verog the Dervish (851): Verog the Dervish 18-18, hard
 - level 16: Ignition (858): Supervisor Lugwizzle 18-18, hard
-- level 16: Raptor Horns (865): Sunscale Scytheclaw 16-18, hard
-- level 17: Hezrul Bloodmark (852): Hezrul Bloodmark 19-19, hard
-- level 17: Ishamuhale (882): Ishamuhale 19-19, hard
 - level 18: Serena Bloodfeather (876): Serena Bloodfeather 20-20, hard
-- level 19: Chol'aruk the Ravener (97003): Chol'aruk 20-22 (estimated), hard
+- level 20: Chol'aruk the Ravener (97003): Chol'aruk 20-22 (estimated), hard
 - level 21: Shredding Machines (1068): XT:4 23-23, hard
 - level 21: Wrongly Blamed, Justly Corrected (97250): Encroaching Soldier 22-23 (estimated), hard
-- level 21: Field to Clear (98093): Stormhide 22-23, hard
 - level 22: Between a Rock and a Thistlefur (216): Thistlefur Shaman 23-24, hard
+- level 23: Stonetalon Standstill (25): Befouled Water Elemental 23-25, hard
+- level 27: Talkin' bout Toxins, Mon (96241): Gnawed Corpse 28-30 (estimated), hard
+- level 28: Defending the Dead (96259): Gloomrise Hatchling 28-30 (estimated), hard
+- level 28: Stronger than Steel (96260): Gloomrise Spinner 28-30 (estimated), hard
+- level 28: The Broodmother (96261): Broodmother Valraxx 29-31 (estimated), hard
 
 Zones left with 3+ at-level quests still open: Azshara at 52 (3), Azshara at 54 (3), Eastern Plaguelands at 60 (22)
 
@@ -147,24 +147,24 @@ Zones left with 3+ at-level quests still open: Azshara at 52 (3), Azshara at 54 
 
 Zones in order (level in → out, quests done there):
 
-Durotar 1→12 (53), Mulgore 12→13 (23), The Barrens 13→20 (76), Stonetalon Mountains 20→21 (11), The Barrens 21→21 (7), Ashenvale 21→22 (12), Silverpine Forest 22→23 (8), Hillsbrad Foothills 23→24 (14), Stonetalon Mountains 24→25 (8), Ashenvale 25→26 (6), The Barrens 26→27 (12), Thousand Needles 27→28 (13), Mulgore 28→29 (5), Hillsbrad Foothills 29→29 (3), Stranglethorn Vale 29→30 (8), Thousand Needles 30→30 (3), The Barrens 30→31 (3), Desolace 31→31 (8), Arathi Highlands 31→32 (10), Alterac Mountains 32→32 (5), Stranglethorn Vale 32→32 (4), Ashenvale 32→33 (3), Desolace 33→33 (15), Thousand Needles 33→34 (4), Stranglethorn Vale 34→34 (9), Swamp of Sorrows 34→35 (6), Stranglethorn Vale 35→36 (13), Riverglades 36→36 (14), Desolace 36→37 (12), The Barrens 37→37 (6), Arathi Highlands 37→37 (10), Badlands 37→38 (11), Stranglethorn Vale 38→41 (26), Riverglades 41→43 (39), Dustwallow Marsh 43→44 (20), Tanaris 44→45 (22), Feralas 45→46 (20), Azshara 46→46 (7), The Hinterlands 46→47 (12), Stranglethorn Vale 47→47 (8), Swamp of Sorrows 47→48 (15), Searing Gorge 48→48 (9), The Hinterlands 48→48 (5), Blasted Lands 48→49 (11), Tanaris 49→49 (13), Felwood 49→49 (3), Azshara 49→49 (3), Desolace 49→49 (5), Badlands 49→50 (7), Un'Goro Crater 50→50 (5), The Barrens 50→50 (3), Burning Steppes 50→50 (4), Arathi Highlands 50→50 (7), Shen'dralas 50→50 (14), Azshara 50→50 (6), Durotar 50→50 (4), Tirisfal Glades 50→51 (4), Un'Goro Crater 51→51 (9), Azshara 51→52 (15), Felwood 52→52 (6), Burning Steppes 52→52 (3), Western Plaguelands 52→53 (4), Un'Goro Crater 53→53 (9), Felwood 53→53 (18), Azshara 53→54 (7), Mount Hyjal 54→54 (13), Western Plaguelands 54→54 (10), Swamp of Sorrows 54→54 (5), Blasted Lands 54→55 (5), Mount Hyjal 55→56 (61), Winterspring 56→57 (18), Mount Hyjal 57→58 (34), Azshara 58→58 (11), Silithus 58→59 (22), Eastern Plaguelands 59→60 (27)
+Durotar 1→12 (53), Mulgore 12→13 (23), The Barrens 13→20 (78), Stonetalon Mountains 20→21 (11), The Barrens 21→22 (9), Ashenvale 22→23 (14), Stonetalon Mountains 23→23 (3), Hillsbrad Foothills 23→25 (14), Silverpine Forest 25→25 (5), Ashenvale 25→26 (4), The Barrens 26→26 (9), Stonetalon Mountains 26→27 (5), Thousand Needles 27→28 (13), Mulgore 28→29 (5), The Barrens 29→29 (3), Hillsbrad Foothills 29→30 (3), Thousand Needles 30→30 (3), Stranglethorn Vale 30→31 (10), Arathi Highlands 31→31 (5), Desolace 31→32 (8), Ashenvale 32→32 (3), Alterac Mountains 32→33 (7), Desolace 33→33 (14), Thousand Needles 33→34 (4), Stranglethorn Vale 34→35 (18), Swamp of Sorrows 35→36 (7), Stranglethorn Vale 36→36 (6), Riverglades 36→37 (17), Desolace 37→37 (12), The Barrens 37→37 (7), Dustwallow Marsh 37→38 (7), Stranglethorn Vale 38→38 (11), Arathi Highlands 38→39 (20), Riverglades 39→41 (31), Stranglethorn Vale 41→43 (21), Badlands 43→43 (15), Dustwallow Marsh 43→44 (13), Tanaris 44→46 (24), Feralas 46→47 (20), The Hinterlands 47→47 (12), Swamp of Sorrows 47→48 (14), Searing Gorge 48→48 (9), The Hinterlands 48→49 (6), Blasted Lands 49→49 (11), Azshara 49→49 (8), Tanaris 49→50 (9), Un'Goro Crater 50→50 (5), Felwood 50→50 (5), The Barrens 50→50 (4), Riverglades 50→51 (5), Azshara 51→51 (18), Un'Goro Crater 51→51 (9), Desolace 51→51 (5), Burning Steppes 51→51 (5), Stranglethorn Vale 51→51 (3), Shen'dralas 51→52 (14), Azshara 52→52 (3), Felwood 52→52 (5), Tirisfal Glades 52→52 (4), Western Plaguelands 52→53 (4), Un'Goro Crater 53→53 (9), Felwood 53→53 (19), Azshara 53→54 (7), Mount Hyjal 54→54 (13), Western Plaguelands 54→54 (10), Swamp of Sorrows 54→55 (6), Mount Hyjal 55→56 (61), Winterspring 56→57 (18), Mount Hyjal 57→58 (34), Azshara 58→58 (11), Silithus 58→59 (22), Eastern Plaguelands 59→60 (26)
 
-Levels with no zone of 3+ quests (grind or dungeons): 30, 31, 50, 51, 52
+Levels with no zone of 3+ quests (grind or dungeons): 30, 32, 52
 
 Quests whose best camp is above you when you take them (first 12):
 
-- level 15: Harpy Lieutenants (875): Witchwing Slayer 16-17, hard
 - level 16: Verog the Dervish (851): Verog the Dervish 18-18, hard
 - level 16: Ignition (858): Supervisor Lugwizzle 18-18, hard
-- level 16: Raptor Horns (865): Sunscale Scytheclaw 16-18, hard
-- level 17: Hezrul Bloodmark (852): Hezrul Bloodmark 19-19, hard
-- level 17: Ishamuhale (882): Ishamuhale 19-19, hard
 - level 18: Serena Bloodfeather (876): Serena Bloodfeather 20-20, hard
-- level 19: Chol'aruk the Ravener (97003): Chol'aruk 20-22 (estimated), hard
+- level 20: Chol'aruk the Ravener (97003): Chol'aruk 20-22 (estimated), hard
 - level 21: Shredding Machines (1068): XT:4 23-23, hard
-- level 21: Wrongly Blamed, Justly Corrected (97250): Encroaching Soldier 22-23 (estimated), hard
-- level 21: Field to Clear (98093): Stormhide 22-23, hard
 - level 22: Between a Rock and a Thistlefur (216): Thistlefur Shaman 23-24, hard
+- level 23: Stonetalon Standstill (25): Befouled Water Elemental 23-25, hard
+- level 28: Salt Flat Venom (1104): Scorpid Reaver 31-32, deadly
+- level 28: Hardened Shells (1105): Sparkleshell Tortoise 30-31, hard
+- level 28: Test of Endurance (1150): Grenka Bloodscreech 31-31, hard
+- level 28: Talkin' bout Toxins, Mon (96241): Gnawed Corpse 28-30 (estimated), hard
+- level 28: Defending the Dead (96259): Gloomrise Hatchling 28-30 (estimated), hard
 
 Zones left with 3+ at-level quests still open: Azshara at 52 (3), Azshara at 54 (3), Eastern Plaguelands at 60 (21)
 
@@ -172,24 +172,24 @@ Zones left with 3+ at-level quests still open: Azshara at 52 (3), Azshara at 54 
 
 Zones in order (level in → out, quests done there):
 
-Mulgore 1→11 (47), Durotar 11→14 (30), The Barrens 14→20 (75), Stonetalon Mountains 20→21 (11), The Barrens 21→21 (5), Ashenvale 21→22 (12), Hillsbrad Foothills 22→24 (14), Stonetalon Mountains 24→25 (8), Ashenvale 25→26 (6), The Barrens 26→27 (12), Thousand Needles 27→27 (8), Moonglade 27→27 (4), Silverpine Forest 27→28 (4), Thousand Needles 28→29 (7), Hillsbrad Foothills 29→29 (3), Stranglethorn Vale 29→30 (8), The Barrens 30→31 (3), Desolace 31→31 (8), Arathi Highlands 31→32 (10), Alterac Mountains 32→32 (5), Stranglethorn Vale 32→32 (4), Ashenvale 32→33 (3), Desolace 33→33 (15), Thousand Needles 33→34 (4), Stranglethorn Vale 34→34 (9), Swamp of Sorrows 34→35 (6), Stranglethorn Vale 35→36 (13), Riverglades 36→36 (14), Desolace 36→37 (12), The Barrens 37→37 (6), Arathi Highlands 37→37 (10), Badlands 37→38 (11), Stranglethorn Vale 38→41 (26), Riverglades 41→43 (39), Dustwallow Marsh 43→44 (20), Tanaris 44→45 (22), Feralas 45→46 (20), Azshara 46→46 (7), The Hinterlands 46→47 (12), Stranglethorn Vale 47→47 (8), Swamp of Sorrows 47→48 (15), Searing Gorge 48→48 (9), The Hinterlands 48→48 (5), Blasted Lands 48→49 (11), Tanaris 49→49 (13), Azshara 49→49 (4), Felwood 49→49 (3), Desolace 49→49 (5), Mulgore 49→50 (3), Un'Goro Crater 50→50 (8), The Barrens 50→50 (3), Burning Steppes 50→50 (4), Badlands 50→50 (7), Arathi Highlands 50→51 (7), Azshara 51→51 (18), Un'Goro Crater 51→51 (9), Shen'dralas 51→51 (14), Tirisfal Glades 51→52 (4), Burning Steppes 52→52 (3), Western Plaguelands 52→52 (3), Azshara 52→52 (3), Felwood 52→53 (24), Un'Goro Crater 53→53 (9), Azshara 53→54 (7), Mount Hyjal 54→54 (13), Western Plaguelands 54→54 (11), Swamp of Sorrows 54→54 (5), Blasted Lands 54→55 (5), Mount Hyjal 55→56 (61), Winterspring 56→57 (18), Mount Hyjal 57→58 (34), Azshara 58→58 (11), Silithus 58→59 (22), Eastern Plaguelands 59→60 (27)
+Mulgore 1→11 (47), Durotar 11→14 (36), The Barrens 14→20 (77), Stonetalon Mountains 20→21 (11), The Barrens 21→22 (7), Ashenvale 22→23 (14), Stonetalon Mountains 23→23 (3), Hillsbrad Foothills 23→25 (14), Ashenvale 25→26 (4), The Barrens 26→26 (9), Stonetalon Mountains 26→27 (5), Thousand Needles 27→28 (13), The Barrens 28→29 (3), Hillsbrad Foothills 29→29 (3), Stranglethorn Vale 29→31 (10), Arathi Highlands 31→31 (5), Thousand Needles 31→32 (4), Desolace 32→32 (8), Ashenvale 32→32 (3), Alterac Mountains 32→33 (7), Desolace 33→33 (14), Stranglethorn Vale 33→34 (11), Swamp of Sorrows 34→35 (6), Stranglethorn Vale 35→36 (13), Riverglades 36→36 (14), Desolace 36→37 (12), The Barrens 37→37 (7), Riverglades 37→37 (3), Arathi Highlands 37→38 (20), Stranglethorn Vale 38→41 (27), Riverglades 41→42 (34), Dustwallow Marsh 42→44 (20), Tanaris 44→45 (20), Feralas 45→46 (20), Azshara 46→46 (7), The Hinterlands 46→47 (12), Stranglethorn Vale 47→47 (8), Badlands 47→48 (14), Searing Gorge 48→48 (9), Blasted Lands 48→49 (11), The Hinterlands 49→49 (5), Tanaris 49→49 (13), Felwood 49→49 (3), Desolace 49→49 (5), Swamp of Sorrows 49→50 (14), Un'Goro Crater 50→50 (8), Azshara 50→51 (20), Un'Goro Crater 51→51 (9), Mulgore 51→51 (3), The Barrens 51→51 (3), Burning Steppes 51→51 (5), Shen'dralas 51→51 (14), Tirisfal Glades 51→52 (4), Western Plaguelands 52→52 (3), Azshara 52→52 (3), Felwood 52→53 (24), Un'Goro Crater 53→53 (9), Azshara 53→54 (7), Mount Hyjal 54→54 (13), Western Plaguelands 54→54 (11), Blasted Lands 54→55 (5), Mount Hyjal 55→56 (61), Winterspring 56→57 (18), Mount Hyjal 57→58 (34), Azshara 58→58 (11), Silithus 58→59 (22), Eastern Plaguelands 59→60 (26)
 
-Levels with no zone of 3+ quests (grind or dungeons): 27, 28, 29, 30, 31, 51, 52
+Levels with no zone of 3+ quests (grind or dungeons): 28, 29, 30, 32, 52
 
 Quests whose best camp is above you when you take them (first 12):
 
-- level 16: Verog the Dervish (851): Verog the Dervish 18-18, hard
 - level 18: Serena Bloodfeather (876): Serena Bloodfeather 20-20, hard
 - level 20: Chol'aruk the Ravener (97003): Chol'aruk 20-22 (estimated), hard
 - level 21: Shredding Machines (1068): XT:4 23-23, hard
-- level 21: Wrongly Blamed, Justly Corrected (97250): Encroaching Soldier 22-23 (estimated), hard
-- level 21: Field to Clear (98093): Stormhide 22-23, hard
 - level 22: Between a Rock and a Thistlefur (216): Thistlefur Shaman 23-24, hard
-- level 22: Ashenvale Outrunners (6503): Ashenvale Outrunner 23-24, hard
-- level 23: Battle of Hillsbrad (528): Hillsbrad Peasant 24-25, hard
-- level 24: Battle of Hillsbrad (532): Hillsbrad Councilman 25-26, hard
-- level 25: Gerenzo Wrenchwhistle (1096): Gerenzo Wrenchwhistle 27-27, hard
+- level 23: Stonetalon Standstill (25): Befouled Water Elemental 23-25, hard
 - level 28: Salt Flat Venom (1104): Scorpid Reaver 31-32, deadly
+- level 28: Hardened Shells (1105): Sparkleshell Tortoise 30-31, hard
+- level 28: Test of Endurance (1150): Grenka Bloodscreech 31-31, hard
+- level 29: Soothing Turtle Bisque (7321): Snapjaw 30-31, hard
+- level 29: Tiger Mastery (185): Young Stranglethorn Tiger 30-31, hard
+- level 29: Panther Mastery (190): Young Panther 30-31, hard
+- level 29: Supply and Demand (575): River Crocolisk 30-31, hard
 
 Zones left with 3+ at-level quests still open: Mulgore at 11 (3), Azshara at 52 (3), Azshara at 54 (3), Eastern Plaguelands at 60 (21)
 
@@ -197,9 +197,9 @@ Zones left with 3+ at-level quests still open: Mulgore at 11 (3), Azshara at 52 
 
 Zones in order (level in → out, quests done there):
 
-Tirisfal Glades 1→13 (68), Silverpine Forest 13→15 (23), The Barrens 15→20 (60), Stonetalon Mountains 20→21 (11), The Barrens 21→21 (5), Ashenvale 21→22 (12), Hillsbrad Foothills 22→24 (14), Stonetalon Mountains 24→25 (8), Ashenvale 25→26 (6), The Barrens 26→27 (10), Thousand Needles 27→27 (8), Mulgore 27→28 (5), Thousand Needles 28→29 (7), Hillsbrad Foothills 29→29 (3), Stranglethorn Vale 29→30 (8), The Barrens 30→31 (3), Desolace 31→31 (8), Arathi Highlands 31→32 (10), Alterac Mountains 32→32 (5), Stranglethorn Vale 32→32 (4), Ashenvale 32→33 (3), Desolace 33→33 (15), Thousand Needles 33→34 (4), Stranglethorn Vale 34→34 (9), Swamp of Sorrows 34→35 (6), Stranglethorn Vale 35→36 (13), Riverglades 36→36 (14), Desolace 36→37 (12), The Barrens 37→37 (6), Arathi Highlands 37→37 (10), Badlands 37→38 (11), Stranglethorn Vale 38→41 (26), Riverglades 41→43 (39), Dustwallow Marsh 43→44 (20), Tanaris 44→45 (22), Feralas 45→46 (20), Azshara 46→46 (7), The Hinterlands 46→47 (12), Stranglethorn Vale 47→47 (8), Swamp of Sorrows 47→48 (15), Searing Gorge 48→48 (9), The Hinterlands 48→48 (5), Blasted Lands 48→49 (11), Tanaris 49→49 (13), Felwood 49→49 (3), Azshara 49→49 (3), Desolace 49→49 (5), Badlands 49→50 (7), Un'Goro Crater 50→50 (5), The Barrens 50→50 (3), Burning Steppes 50→50 (4), Arathi Highlands 50→50 (7), Shen'dralas 50→50 (14), Azshara 50→51 (20), Un'Goro Crater 51→51 (9), Tirisfal Glades 51→52 (6), Burning Steppes 52→52 (3), Western Plaguelands 52→52 (3), Azshara 52→52 (3), Felwood 52→53 (24), Un'Goro Crater 53→53 (9), Azshara 53→54 (7), Mount Hyjal 54→54 (13), Western Plaguelands 54→54 (11), Swamp of Sorrows 54→54 (5), Blasted Lands 54→55 (5), Mount Hyjal 55→56 (61), Winterspring 56→57 (19), Mount Hyjal 57→58 (34), Azshara 58→58 (11), Silithus 58→59 (22), Eastern Plaguelands 59→60 (27)
+Tirisfal Glades 1→13 (68), Silverpine Forest 13→15 (23), The Barrens 15→20 (60), Stonetalon Mountains 20→21 (11), The Barrens 21→22 (7), Ashenvale 22→23 (14), Stonetalon Mountains 23→23 (3), Hillsbrad Foothills 23→25 (14), Silverpine Forest 25→25 (5), Ashenvale 25→26 (4), Stonetalon Mountains 26→26 (5), The Barrens 26→27 (8), Thousand Needles 27→28 (13), Mulgore 28→29 (5), Hillsbrad Foothills 29→29 (3), Stranglethorn Vale 29→30 (8), The Barrens 30→31 (3), Thousand Needles 31→31 (4), Desolace 31→31 (8), Arathi Highlands 31→32 (10), Alterac Mountains 32→32 (5), Stranglethorn Vale 32→33 (9), Desolace 33→34 (16), Ashenvale 34→34 (3), Dustwallow Marsh 34→35 (7), Stranglethorn Vale 35→36 (17), Swamp of Sorrows 36→37 (7), Riverglades 37→37 (17), Desolace 37→38 (14), Stranglethorn Vale 38→38 (8), Arathi Highlands 38→39 (15), Riverglades 39→41 (31), Stranglethorn Vale 41→43 (21), Badlands 43→43 (15), Swamp of Sorrows 43→44 (12), Tanaris 44→45 (20), Dustwallow Marsh 45→46 (13), Feralas 46→47 (20), The Hinterlands 47→48 (17), Searing Gorge 48→48 (9), Blasted Lands 48→49 (11), Tanaris 49→49 (13), Azshara 49→50 (16), Un'Goro Crater 50→50 (5), Felwood 50→50 (5), The Barrens 50→50 (7), Riverglades 50→51 (5), Un'Goro Crater 51→51 (9), Azshara 51→51 (12), Burning Steppes 51→51 (5), Stranglethorn Vale 51→51 (3), Shen'dralas 51→51 (14), Desolace 51→51 (4), Tirisfal Glades 51→52 (6), Western Plaguelands 52→52 (3), Azshara 52→52 (3), Felwood 52→53 (24), Un'Goro Crater 53→53 (9), Azshara 53→54 (7), Mount Hyjal 54→54 (13), Western Plaguelands 54→54 (11), Blasted Lands 54→55 (5), Mount Hyjal 55→56 (61), Winterspring 56→57 (19), Mount Hyjal 57→58 (34), Azshara 58→58 (11), Silithus 58→59 (22), Eastern Plaguelands 59→60 (25)
 
-Levels with no zone of 3+ quests (grind or dungeons): 28, 29, 30, 31, 51, 52
+Levels with no zone of 3+ quests (grind or dungeons): 30, 52
 
 Quests whose best camp is above you when you take them (first 12):
 
@@ -212,9 +212,9 @@ Quests whose best camp is above you when you take them (first 12):
 - level 21: Wrongly Blamed, Justly Corrected (97250): Encroaching Soldier 22-23 (estimated), hard
 - level 21: Field to Clear (98093): Stormhide 22-23, hard
 - level 22: Between a Rock and a Thistlefur (216): Thistlefur Shaman 23-24, hard
-- level 22: Ashenvale Outrunners (6503): Ashenvale Outrunner 23-24, hard
-- level 23: Battle of Hillsbrad (528): Hillsbrad Peasant 24-25, hard
-- level 24: Battle of Hillsbrad (532): Hillsbrad Councilman 25-26, hard
+- level 23: Stonetalon Standstill (25): Befouled Water Elemental 23-25, hard
+- level 28: Salt Flat Venom (1104): Scorpid Reaver 31-32, deadly
+- level 28: Hardened Shells (1105): Sparkleshell Tortoise 30-31, hard
 
 Zones left with 3+ at-level quests still open: Azshara at 52 (3), Azshara at 54 (3), Eastern Plaguelands at 60 (22)
 

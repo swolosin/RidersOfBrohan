@@ -32,6 +32,9 @@ exact command to run themselves.
 - `ai/`: playbooks the AI reads (leveling, events, camping, professions, research: where to look things up).
 - `skills/wow-forever-guide/SKILL.md`: the short guide every connected AI app gets as a skill (Agent Skills
   format). `--connect` copies it into the app's skills folder where the app has one.
+- Object spots: `tools/import_questie_objects.py` writes `tools/data/item_objects.json` (object names, which
+  objects are random-loot chests) that `tools/bake_db.py` reads; without the EverlookDB cache,
+  `bake_db.py --repair <foreverItemDB.lua> <foreverObjectDB.lua>` re-applies the object rules to the baked files.
 - Data reports: after a data re-bake run `tools/import_questie_drops.py`, `tools/import_questie_quests.py`,
   `tools/coverage_report.py`, `tools/spot_check.py` and `tools/route_sim.py` (about 2 minutes), and commit
   what they write. `tools/retrieval_audit.py` counts the MCP calls 25 player questions need (after changing

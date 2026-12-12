@@ -75,6 +75,31 @@ check("recipe source text", isinstance(DB.RecipeSource(cook[0]), str))
 # objects
 with_obj = [i for i in ns["items"].values() if i.o]
 check("quest items picked from objects", len(with_obj) > 100, len(with_obj))
+# bake artefact (2026-12-12): every item in a random-loot chest got the chest's first 12 spawns, each
+# labelled with the item's own name. Identical spot lists are fine only when they're the same objects.
+same_spots: dict = {}
+for it in ns["items"].values():
+    if it.o and len(it.o) >= 2:
+        key = tuple((o.m, o.x, o.y) for o in it.o.values())
+        same_spots.setdefault(key, set()).add(tuple(sorted({o.n for o in it.o.values()})))
+shared = [k for k, labels in same_spots.items() if len(labels) > 1]
+check("no spot list shared by items under different object names", not shared, len(shared))
+check("loot chests aren't pick-up spots for an item mobs drop (Healing Potion, Light Leather)",
+      all(DB.Item(i).o is None for i in (929, 2318)))
+check("object spots carry the object's name (Copper Modulator: Box of Assorted Parts)",
+      {o.n for o in DB.Item(4363).o.values()} == {"Box of Assorted Parts"})
+coldridge = [(n[2], n[3]) for n in ns.nodes.herb[1426].values() if n[1] == "Silverleaf"]
+check("herb map: no Silverleaf on the Coldridge chest spawn (Dun Morogh 26,51.1)", (26, 51.1) not in coldridge)
+sys.path.insert(0, os.path.join(ROOT, "tools"))
+from bake_db import object_spots  # noqa: E402
+
+cdb = {"node_spots": {"2844": [[1426, 26.0, 51.1], [1426, 39.2, 46.6]], "1617": [[1426, 72.1, 49.8]]}}
+names, chests = {2844: "Battered Chest", 1617: "Silverleaf"}, {2844}
+got = object_spots(cdb, None, "Silverleaf", names, chests, other_source=False)
+check("bake: chest spawns left out when the item has a real object", [(o["n"], o["x"]) for o in got] == [("Silverleaf", 72.1)], got)
+only_chest = object_spots({"node_spots": {"2844": cdb["node_spots"]["2844"]}}, None, "Silver Bar", names, chests, other_source=False)
+check("bake: a chest stays when it's the only source", len(only_chest) == 2 and only_chest[0]["n"] == "Battered Chest", only_chest)
+check("bake: no chest when mobs drop it", object_spots({"node_spots": {"2844": cdb["node_spots"]["2844"]}}, None, "Silver Bar", names, chests, other_source=True) == [])
 # routing: mob levels, camps, level-matched spots, quest kinds, follow-ups, zone picks
 lo, hi, rank = DB.MobLevel(4154)
 check("mob levels baked", lo >= 28 and hi <= 34, (lo, hi))

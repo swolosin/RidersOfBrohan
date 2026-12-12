@@ -1,6 +1,11 @@
 """Bake the EverlookDB crawl into a compact Lua data addon (RidersOfBrohan_Data).
 
     uv run --directory mcp python ../tools/bake_db.py
+    uv run --directory mcp python ../tools/bake_db.py --repair <foreverItemDB.lua> <foreverObjectDB.lua>
+
+--repair re-applies this bake's object rules (no loot-container spots, object names) to the
+Items.lua and Nodes.lua already baked, from QuestieDB's object spawns, when the EverlookDB cache
+isn't at hand. It rewrites only the lines that change and is safe to re-run.
 
 Inputs (from tools/crawl_everlook.py): <data_dir>/everlook_cache.json and
 quests_bulk.json. Output: RidersOfBrohan_Data/{Quests,NPCs,Items,Meta}.lua.
@@ -88,13 +93,22 @@ def _pt3(p):
         return [int(p[0]), round(float(p[1]), 1), round(float(p[2]), 1)]
 
 
-def object_spots(cdb: dict, qd: dict | None, fallback: str | None = None) -> list:
+def object_spots(cdb: dict, qd: dict | None, fallback: str | None = None, names: dict | None = None,
+                 chests: set | None = None, other_source: bool = False) -> list:
     """Where an item is picked up from objects (chests, crates, plants): [{name, map, x, y}], max 12.
-    Sources: item node_spots {objId: [[map,x,y]..]}, att_found_in [{name, at:[[map,x,y]..]}],
-    and the quest record's need.objects [{name, at:[map,x,y]}]."""
-    out, seen = [], set()
+    Sources: the quest record's need.objects [{name, at:[map,x,y]}], att_found_in [{name, at:[[map,x,y]..]}]
+    and item node_spots {objId: [[map,x,y]..]}.
 
-    def add(name, p):
+    node_spots lists every object whose loot holds the item, random-loot chests included; taking them
+    blindly gave every item in a Battered Chest the chest's first 12 spawns, labelled with the item's own
+    name (2026-12-12). So points are named after their object (names, from tools/data/item_objects.json)
+    and loot containers (chests) are left out unless the item has no other source at all (no mob
+    drops, no other object)."""
+    names, chests = names or {}, chests or set()
+    chest_names = {names[o] for o in chests if o in names}
+    found, loot, seen = [], [], set()
+
+    def add(dest, name, p):
         p = _pt3(p)
         if not p:
             return
@@ -102,23 +116,24 @@ def object_spots(cdb: dict, qd: dict | None, fallback: str | None = None) -> lis
         if key in seen:
             return
         seen.add(key)
-        out.append({"n": name or "Object", "m": p[0], "x": p[1], "y": p[2]})
+        dest.append({"n": name or "Object", "m": p[0], "x": p[1], "y": p[2]})
 
     for ob in (qd or {}).get("o") or []:
         at = ob.get("at")
         for p in (at if at and isinstance(at[0], list) else [at]):
-            add(ob.get("name"), p)
+            add(loot if ob.get("name") in chest_names else found, ob.get("name"), p)
     for ob in cdb.get("att_found_in") or []:
         if isinstance(ob, dict):
             for p in ob.get("at") or []:
-                add(ob.get("name"), p)
+                add(loot if ob.get("name") in chest_names else found, ob.get("name"), p)
     spots = cdb.get("node_spots")
     if isinstance(spots, dict):
-        for pts in spots.values():
-            for p in pts or []:
-                add(fallback, p)
+        for oid in sorted(spots, key=lambda k: int(k) if str(k).isdigit() else 0):
+            o = int(oid) if str(oid).isdigit() else None
+            for p in spots[oid] or []:
+                add(loot if o in chests else found, names.get(o) or fallback, p)
+    out = found if (found or other_source) else loot
     return out[:12]
-
 
 
 RANK_NUM = {"elite": 1, "rare elite": 2, "rareelite": 2, "boss": 3, "worldboss": 3, "rare": 4}
@@ -160,6 +175,21 @@ def write_npc_levels(npcs: dict, raw_npcs: dict, stats) -> None:
             stats["level_questie"] += 1
     if out:
         LV.write_text(render(out, "EverlookDB, QuestieDB where EverlookDB has none"), encoding="utf-8", newline="\n")
+
+
+def item_objects() -> tuple[dict, set]:
+    """Object names and loot containers (tools/import_questie_objects.py); empty when the table is missing."""
+    sys.path.insert(0, str(ROOT / "tools"))
+    from import_questie_objects import load
+    names, chests = load()
+    if not names:
+        print("tools/data/item_objects.json missing: object spots keep chests (run tools/import_questie_objects.py)")
+    return names, chests
+
+
+def baked_date(*inputs: Path) -> str:
+    """The bake date comes from the newest input file, not the clock: same inputs, same output."""
+    return time.strftime("%Y-%m-%d", time.gmtime(max(p.stat().st_mtime for p in inputs if p.exists())))
 
 
 def main() -> int:
@@ -271,10 +301,11 @@ def main() -> int:
         stats["npc"] += 1
     # items: who drops them (for collect objectives)
     items = {}
+    obj_names, chests = item_objects()
     for iid in sorted(want_items):
         raw = raw_items.get(str(iid)) or {}
         qd = quest_drops.get(iid)
-        if not raw and not (qd and (qd["d"] or qd["o"])):
+        if not raw and not (qd and (qd["d"] or qd["o"] or qd["n"])):
             stats["item_missing"] += 1
             continue
         cdb = raw.get("classic_db") or {}
@@ -294,12 +325,15 @@ def main() -> int:
                        if isinstance(p, list) and len(p) == 3 and isinstance(p[1], (int, float))]
                 c = camp(pts)
                 npcs[dr[0]] = {"n": rn.get("name"), "c": list(c) if c else None, "sp": pts[:MAX_SPAWNS] or None}
-        items[iid] = {"n": raw.get("name") or cdb.get("name") or (qd and qd["n"]), "d": drops or None, "o": object_spots(cdb, qd, raw.get("name")) or None}
+        # an item with no source still gets its name (quest objectives, tooltips): crafted, bought, given
+        items[iid] = {"n": raw.get("name") or cdb.get("name") or (qd and qd["n"]), "d": drops or None,
+                      "o": object_spots(cdb, qd, raw.get("name"), obj_names, chests, bool(drops)) or None}
         stats["item"] += 1
 
     OUT.mkdir(exist_ok=True)
     build = bulk and cache.get("quest") and next(iter(details.values()), {}).get("build")
-    header = f"-- RidersOfBrohan_Data: baked {time.strftime('%Y-%m-%d')} from EverlookDB (build {build}). Generated by tools/bake_db.py; do not edit.\n"
+    baked = baked_date(CACHE / "everlook_cache.json", CACHE / "quests_bulk.json")
+    header = f"-- RidersOfBrohan_Data: baked {baked} from EverlookDB (build {build}). Generated by tools/bake_db.py; do not edit.\n"
 
     def write(name, var, table):
         with open(OUT / name, "w", encoding="utf-8", newline="\n") as f:
@@ -334,7 +368,12 @@ def main() -> int:
     for iid, (kind, name) in NODES.items():
         raw = raw_items.get(str(iid))
         spots = ((raw or {}).get("classic_db") or {}).get("node_spots") or {}
-        for pts in (spots.values() if isinstance(spots, dict) else [spots]):
+        # loot containers (a chest that also holds herbs) aren't herb or ore nodes
+        for oid in (sorted(spots, key=lambda k: int(k) if str(k).isdigit() else 0) if isinstance(spots, dict) else [None]):
+            if oid is not None and str(oid).isdigit() and int(oid) in chests:
+                stats["node_spots_from_containers"] += 1
+                continue
+            pts = spots[oid] if oid is not None else spots
             for p in pts or []:
                 if not (isinstance(p, list) and len(p) == 3 and isinstance(p[1], (int, float))):
                     continue
@@ -415,7 +454,7 @@ def main() -> int:
     for (m, name), _ in zones.most_common():
         zone_names.setdefault(m, name)
     with open(OUT / "Meta.lua", "w", encoding="utf-8", newline="\n") as f:
-        f.write(header + "local _, ns = ...\nns.meta = " + lval({"build": build, "baked": time.strftime("%Y-%m-%d"),
+        f.write(header + "local _, ns = ...\nns.meta = " + lval({"build": build, "baked": baked,
                 "quests": len(quests), "detailed": stats["detailed"], "npcs": len(npcs), "items": len(items)}) + "\n")
         f.write("ns.zones = " + lval(dict(sorted(zone_names.items()))) + "\n")
     # The core addon needs the same table without loading the (LoadOnDemand) data addon: it turns a
@@ -433,5 +472,129 @@ def write_zone_ids(zone_names: dict, header: str) -> None:
                 "local _, ns = ...\nns.ZoneIDs = " + lval(dict(sorted(zone_names.items()))) + "\n")
 
 
+REPAIR_NEAR = 1.0  # map units: a baked point "is" a Questie object spawn when this close on the same map
+
+
+def repair(item_db: Path, object_db: Path) -> int:
+    """Rewrite Items.lua object spots and Nodes.lua points baked before the loot-container rule.
+
+    Items, for an item QuestieDB knows the objects of: a point on a spawn of one of its objects goes
+    (on a chest: it was never a pick-up spot; on a real object: it comes back named). Points Questie
+    can't place stay (its item table lists only quest-relevant objects; Purple Lotus has no herb node
+    there), and the spawns of its objects that aren't loot containers fill up to 12, named after the
+    object. Points labelled with the item's own name came from node_spots in one block; when half or
+    more of those not on a real object sit on a chest (any loot container: the block may be copied
+    from one Questie doesn't list for this item), it was a copied chest list and goes whole (its last
+    spawns may be ones Questie doesn't place). A second run changes nothing. An item
+    left with no source at all keeps what it had. Nodes: a point on a container spawn of that herb or ore, and on none of its
+    real nodes, goes."""
+    from lupa import lua51
+    sys.path.insert(0, str(ROOT / "tools"))
+    from crawl_nodes import NODES
+    from import_questie_drops import our_data, sample
+    from import_questie_objects import containers, parse_object_drops, parse_objects
+    drops = parse_object_drops(item_db.read_text(encoding="utf-8", errors="replace"))
+    objs = parse_objects(object_db.read_text(encoding="utf-8", errors="replace"))
+    chests = containers(drops, {o: v[0] for o, v in objs.items()})
+    area = our_data()[4]
+    lua = lua51.LuaRuntime(unpack_returned_tuples=True)
+    stats = Counter()
+
+    def spawns(oids):
+        out, seen = [], set()
+        for o in sorted(oids):
+            name, sp = objs.get(o, (None, []))
+            for z, x, y in sp:
+                if z in area and 0 <= x <= 100 and 0 <= y <= 100:
+                    key = (area[z], round(x), round(y))
+                    if key not in seen:
+                        seen.add(key)
+                        out.append((name or "Object", area[z], round(x, 1), round(y, 1)))
+        return out
+
+    all_loot = spawns(chests)
+
+    def near(m, x, y, sp):
+        return any(s[1] == m and abs(s[2] - x) <= REPAIR_NEAR and abs(s[3] - y) <= REPAIR_NEAR for s in sp)
+
+    def py(v):
+        if lua51.lua_type(v) != "table":
+            return v
+        keys = list(v.keys())
+        if keys == list(range(1, len(keys) + 1)):
+            return [py(v[k]) for k in keys]
+        return {k: py(x) for k, x in v.items()}
+
+    path = OUT / "Items.lua"
+    lines = path.read_text(encoding="utf-8").split("\n")
+    parsed = []
+    for i, line in enumerate(lines):
+        m = re.match(r"t\[(\d+)\]=(.*)$", line)
+        if not m or ",o={" not in line and "{o={" not in line:
+            continue
+        iid, it = int(m.group(1)), py(lua.execute("return " + m.group(2)))
+        it = {k: it.get(k) for k in ("n", "d", "o")}
+        it["o"] = [{k: e.get(k) for k in ("n", "m", "x", "y")} for e in it["o"] or []] or None
+        if lval(it) != m.group(2):
+            stats["items_skipped_unparsed"] += 1
+            continue
+        parsed.append((i, iid, it))
+
+    def own_block(it):
+        return tuple((e["m"], e["x"], e["y"]) for e in it["o"] if e["n"] == it["n"])
+    # the same own-name block on several items: node_spots of an object they share that the source
+    # didn't name (a chest Questie doesn't list for them); it says nothing about any one item
+    blocks = Counter(own_block(it) for _, _, it in parsed if len(own_block(it)) >= 4)
+    for i, iid, it in parsed:
+        oids = drops.get(iid) or []
+        good = spawns([o for o in oids if o not in chests])
+        loot = spawns([o for o in oids if o in chests])
+        block = [e for e in it["o"] if e["n"] == it["n"] and not near(e["m"], e["x"], e["y"], good)]
+        copied = (len(block) >= 2 and 2 * sum(near(e["m"], e["x"], e["y"], all_loot) for e in block) >= len(block)) \
+            or blocks[own_block(it)] > 1
+        keep = [e for e in it["o"] if not near(e["m"], e["x"], e["y"], loot + good) and not (copied and e["n"] == it["n"])]
+        seen = {(e["m"], round(e["x"]), round(e["y"])) for e in keep}
+        fill = [s for s in good if (s[1], round(s[2]), round(s[3])) not in seen]
+        room = max(0, 12 - len(keep))
+        keep += [{"n": n, "m": mm, "x": x, "y": y} for n, mm, x, y in (sample(fill, room) if room else [])]
+        if not keep and not it["d"]:
+            stats["items_only_source_kept"] += 1
+            continue
+        new = dict(it, o=keep or None)
+        if new != it:
+            lines[i] = f"t[{iid}]={lval(new)}"
+            stats["items_repaired"] += 1
+            stats["item_points_before"] += len(it["o"])
+            stats["item_points_after"] += len(keep)
+    path.write_text("\n".join(lines), encoding="utf-8", newline="\n")
+
+    by_name = {name: iid for iid, (_, name) in NODES.items()}
+    path = OUT / "Nodes.lua"
+    lines = path.read_text(encoding="utf-8").split("\n")
+    for i, line in enumerate(lines):
+        m = re.match(r"t\.(herb|mine)\[(\d+)\]=(.*)$", line)
+        if not m:
+            continue
+        mp, pts = int(m.group(2)), py(lua.execute("return " + m.group(3)))
+        if lval(pts) != m.group(3):
+            stats["nodes_skipped_unparsed"] += 1
+            continue
+        keep = []
+        for n, x, y in pts:
+            oids = drops.get(by_name.get(n), [])
+            loot, good = spawns([o for o in oids if o in chests]), spawns([o for o in oids if o not in chests])
+            if near(mp, x, y, loot) and not near(mp, x, y, good):
+                stats["node_points_removed"] += 1
+                continue
+            keep.append([n, x, y])
+        if keep != pts:
+            lines[i] = f"t.{m.group(1)}[{mp}]={lval(keep)}"
+    path.write_text("\n".join(lines), encoding="utf-8", newline="\n")
+    print(dict(stats))
+    return 0
+
+
 if __name__ == "__main__":
+    if len(sys.argv) == 4 and sys.argv[1] == "--repair":
+        sys.exit(repair(Path(sys.argv[2]), Path(sys.argv[3])))
     sys.exit(main())
