@@ -228,6 +228,7 @@ kills give the party no XP when a member is more than 12 levels above the mob (B
 | A7 (UNCONFIRMED backends) | For each of Codex, Gemini CLI and Grok Build you're signed in to: `wow-forever-guide-companion --backend <codex/gemini/grok> --force --once`. | A new plan written and a notice, no API key asked for. If it fails, paste the companion window's last lines into `docs/QA/results/`. |
 | A8 | In your connected AI app ask: "where is Mankrik?", "what drops Linen Cloth in Forever?", "best rare trinkets I can use at 40?" and "any recent Forever hotfix to the Deadmines?" | First two: it calls `search_forever_db` (then `npc_info` / `item_sources`) and gives a spot with the source. Third: `everlook_query`. Fourth: its own web search, with Wowhead `/forever/` or a Forever news page as the source, not a Classic Era page. |
 | A9 | After `--connect`, look for the skill: Claude Code `/skills` (or `~/.claude/skills/wow-forever-guide`), Codex `~/.agents/skills`, Gemini `~/.gemini/skills`. Then ask a WoW Forever question without naming the addon. | The skill folder is there and the app uses it (it names WoW Forever and our tools). `--disconnect` removes it. |
+| A10 | After T1 (inn placed) and with a few flight paths known: `/rob sync`, then ask your AI "how do I get to <a quest's camp two zones away> fastest?" | It calls `travel_plan` and names the same fastest way as `/rob travel` with the arrow on that spot (flight masters, or the hearthstone with its cooldown), and says the times are estimates. |
 
 ## 9. Every platform
 

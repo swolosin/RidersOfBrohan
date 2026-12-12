@@ -20,7 +20,7 @@ from pathlib import Path
 from mcp.server.mcpserver import Image, MCPServer
 from mcp.types import ToolAnnotations
 
-from . import bnet, clients, coach, db, everlook, game, wowpaths
+from . import bnet, clients, coach, db, everlook, game, travel, wowpaths
 
 ROOT = Path(__file__).resolve().parents[2]          # repo / package root (has docs/, tools/)
 RESEARCH = ROOT / "docs" / "research"
@@ -77,6 +77,9 @@ Fast offline data (the same baked Forever data the addon uses - try these before
   faction), profession_plan (what to craft next, reagents, where to learn it), gathering_spots
   (herb/ore hotspots for their skill), coach_advice (camping and profession tips the addon gives:
   unlock quest, campfire and camp objects, rested XP, when to train the next profession rank).
+Travel: travel_plan says the fastest sensible way from where the player synced to a zone x/y or a quest's next
+  place: run or ride straight there, a flight path they know, or the hearthstone (off cooldown, inn known), with
+  rough times. The same planner as /rob travel in game; the times are estimates (its note says which).
 Quest story: the addon keeps a quest journal (the quest text the player read, giver, zone, level, when
   accepted and handed in). For "why am I on this chain / how did we get here", call quest_story (the
   chain, part N of M, with each step's text) or quest_history (recent quests), and tell it in your own
@@ -111,7 +114,8 @@ In-game commands you can tell the player about: /rob (help), /rob sync, /rob que
 /rob cleanup [yes] (abandon quests not on the plan), /rob ranks (newest spell ranks on bars),
 /rob auto on|off (quest accept/turn-in, vendor sell/repair), /rob panel (companion window),
 /rob voice on|off|test (reads quests aloud with the game's text-to-speech), /rob story (the quest's chain), /rob ah (what to post; at the AH it fills in Blizzard's sell form, the player presses Create Auction), /rob skip, /rob next,
-/rob wrong [note] (the arrow's spot is wrong: marks it, the arrow moves on; /rob wrong undo|list|clear).
+/rob wrong [note] (the arrow's spot is wrong: marks it, the arrow moves on; /rob wrong undo|list|clear),
+/rob travel (fastest way to the arrow's target: run/ride, known flight paths, hearthstone; on|off for its tip).
 The addon accepts/turns in quests and sells junk only after the player opens the NPC window, and
 never posts auctions, moves, targets or casts. Don't suggest botting or input automation.
 Prefer: quests at or below the player's level, short travel, chains that are already started,
@@ -145,7 +149,9 @@ def get_character(character: str | None = None, include_bags: bool = False, incl
     include_profile adds gear (ilvl, durability), reputations, learned recipes, the bank (as of the
     last time the bank window was open) and every completed quest ID. Always there: race, gender,
     hearth, played time (as of the player's last /played), the completed count, a bank summary and
-    logistics (quest log space with what to drop, the flight masters known), and party (group size,
+    logistics (quest log space with what to drop, the flight masters known, and travel: the known flight
+    nodes per continent with names and world-yard positions, the inn's spot, the hearthstone cooldown in
+    seconds as of the sync and the ground speed; travel_plan uses them), and party (group size,
     raid or not, each member's level and class, the widest level gap, and a note when grouped: prefer
     kill quests, quest items drop per player), and wrong_spots: how many spots the player marked
     with /rob wrong (the full list with include_profile, or the wrong_spots tool). Data is as of the
@@ -161,6 +167,10 @@ def get_character(character: str | None = None, include_bags: bool = False, incl
     snap.pop("talentApi", None)
     snap["party"] = coach.party_summary(snap)   # size, raid, member levels/classes, level gap, grouping note
     prof = snap.get("profile") or {}
+    trav = travel.profile(snap)
+    if trav and "rects" in trav:  # zone corners are for travel_plan, not for reading
+        prof = dict(prof, logistics=dict(prof["logistics"], travel=dict(trav, rects=f"{len(travel._rows(trav['rects']))} zones (used by travel_plan)")))
+        snap["profile"] = prof
     if not include_profile and prof:
         done = prof.get("completed") or []
         bank = prof.get("bank") if isinstance(prof.get("bank"), dict) else None
@@ -446,6 +456,22 @@ def recommend_zones(character: str | None = None, limit: int = 6) -> dict:
         ids = [q["id"] for q in db.available_quests(w, top, 2, limit=200) if q["kind"] not in ("dungeon", "group")]
         batch = [g for g in db.same_area_groups(ids, w) if len(g) > 1][:6]
     return {"zones": zones, "same_place_groups_in_top_zone": batch}
+
+
+@mcp.tool(annotations=READ)
+def travel_plan(zone: str | None = None, x: float | None = None, y: float | None = None,
+                quest_id: int | None = None, character: str | None = None) -> dict:
+    """The fastest sensible way from the player's synced position to a destination: zone + x, y (map percent),
+    or quest_id (the turn-in when it's complete, the camp for their level when it's in the log, else the quest
+    giver). Compares running or riding straight there (the mount speed the addon saw), flying between the
+    flight paths they know (nearest to start and to destination, same continent) and the hearthstone (only off
+    cooldown and once the addon knows the inn's spot; then the faster of ground or flight from the inn), exactly
+    as /rob travel does in game (same Lua, same numbers, listed in `assumptions`). Returns best, every option
+    with minutes, what's missing (inn by name only, no flight paths known there, another continent: no boat
+    times) and `lines`, the game's own wording. Times are estimates; say so. Use it for a plan's long legs
+    (a travel=true waypoint at the flight master or "hearth to X" in the note) and for "how do I get to ...?"."""
+    c = game.load_character(character)
+    return travel.plan(c.get("snapshot") or {}, _who(character), zone, x, y, quest_id)
 
 
 @mcp.tool(annotations=READ)

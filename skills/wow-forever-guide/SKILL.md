@@ -15,7 +15,8 @@ they will act on from memory: look it up.
 - **Find anything by name, offline:** `search_forever_db` (quests, NPCs, items, recipes, zones; gives ids).
 - **Offline Forever data:** `quest_details`, `quest_spots`, `available_quests`, `recommend_zones`,
   `find_npc_service`, `profession_plan`, `gathering_spots`, `get_quest_xp`, `best_xp_quests`,
-  `quest_story`, `quest_history`, `coach_advice`, `wrong_spots` (places the player marked wrong in
+  `quest_story`, `quest_history`, `coach_advice`, `travel_plan` (fastest way to a place or a quest: run or
+  ride, flight paths they know, hearthstone; rough times, same as `/rob travel`), `wrong_spots` (places the player marked wrong in
   game with `/rob wrong`: player reports, so don't send them back there and suggest a data fix).
 - **Online:** `everlook_search`, `everlook_query`, `quest_locations`, `npc_info`, `item_sources`
   (EverlookDB), `blizzard_quests`, `blizzard_zone_quests` (Blizzard), `get_prices` (TSM).

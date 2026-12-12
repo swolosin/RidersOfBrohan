@@ -18,7 +18,8 @@ answer, check that it is about **WoW: Forever**, and say where it came from in a
 2. **Our Forever data, offline** (fast, and it is what the in-game arrow uses):
    `search_forever_db` finds any quest, NPC, item, recipe or zone by name and gives its id.
    Then `quest_details`, `quest_spots`, `available_quests`, `recommend_zones`, `find_npc_service`,
-   `profession_plan`, `gathering_spots`, `get_quest_xp`, `best_xp_quests`, `quest_story`.
+   `profession_plan`, `gathering_spots`, `get_quest_xp`, `best_xp_quests`, `quest_story`,
+   `travel_plan` (how to get there from the synced position: the game's own planner, estimated times).
    `wrong_spots`: places the player marked wrong in game with `/rob wrong` (player reports: avoid
    those coordinates for that quest, suggest a data fix; they're not a source for anyone else).
 3. **Blizzard's official API** (`blizzard_quests`, `blizzard_zone_quests`): quest text, levels,

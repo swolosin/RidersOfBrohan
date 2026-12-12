@@ -14,6 +14,9 @@ feels like someone who knows the zone is driving.
    stops: in the plan, or in `skip_quests` with a reason.
 5. `coach_advice`: profession training that's due, the camping unlock, rested XP. Put a training
    stop or camp in the route when the route passes the right town anyway.
+6. `travel_plan` for every long leg (another zone, or the first step when they're far from it): it
+   compares running or riding, the flight paths they know and the hearthstone (only off cooldown, and
+   only once the addon knows the inn's spot), with the same numbers as `/rob travel` in game.
 
 ## The camp that fits their level
 - A quest's mobs often live in several places on the same map at different levels. Westfall Stew's
@@ -51,6 +54,11 @@ feels like someone who knows the zone is driving.
   back out together, so they don't walk home and straight back.
 - Order objectives by place, not by quest. Two quests in the same camp are one stop.
 - 5-12 steps, about an hour. Finish somewhere useful: a turn-in hub, trainer or flight master.
+- **Long legs:** when `travel_plan` says a flight is fastest, add a `travel=true` waypoint at the flight
+  master it names and say where to fly in the note. When it says hearthstone, say so in the next
+  step's note ("Hearth to Lakeshire"), never on a waypoint that needs the stone while `hearth.cooldown_minutes`
+  says it isn't ready. Its times are estimates (straight lines, our flight speed guess): don't promise
+  minutes. Another continent has no boat or zeppelin times: name the boat or zeppelin from a source.
 - Check `starts_from_item` in the quest lookup: those quests start from a looted item, not from the
   NPC who takes them back. If the mob roams or is rare, make it a tip, not a step.
 - Every pickup needs its way back: never take a quest whose turn-in the route doesn't reach.

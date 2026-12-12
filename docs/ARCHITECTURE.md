@@ -24,7 +24,8 @@ RidersOfBrohan/        the guide (always on)               -> junctioned into th
                       town batching (pick up same-camp quests before leaving), "next part returns here"
     Logistics         quest log space (/rob log: what to drop, never abandons; Opportunity stops adding extras
                       to a nearly full log), flight paths learned from the flight map + "you don't have
-                      this one" when you pass a flight master (/rob flights), hearthstone
+                      this one" when you pass a flight master (/rob flights), hearthstone (inn spot, cooldown);
+                      travel planner L.Travel (/rob travel, one tip for a far target), loaded by mcp travel.py
     Camp              camping coach (/rob camp): unlock, campfire tier, profession objects, rested XP
     Professions       profession coach (/rob prof): rank caps, training due, gathering behind level
     ClassCoach        class coach (/rob class): pet, totem, stance and form quests, class pacing notes
@@ -61,6 +62,8 @@ mcp/wowguide_mcp/   MCP server + companion app
   coach.py            the guide's camp, profession, class and party coaches (same Lua) for coach_advice;
                       party_summary (get_character's party) and quest_score (kill quests x1.2 when
                       grouped, used by local_ai.candidates)
+  travel.py           the guide's travel planner (Modules/Logistics.lua L.Travel, same Lua) for travel_plan:
+                      world positions from the synced profile (known nodes, inn, zone corners)
   everlook.py/bnet.py online sources (EverlookDB pages, search and query; Blizzard API) and source
                       links; companion.py background AI (auto-plan, /rob ask)
   cache.py            their shared JSON disk cache: thread/process-safe saves, misses expire after a week
@@ -113,6 +116,33 @@ docs/QA/            QA_PLAN.md (the cycle), IN_GAME_TEST_PLAN.md, results/, data
    the zone where the work is done, then weighs it by `DB.ZoneFactor`: staying put beats a zone on
    the same continent, which beats a boat ride. Cities only count when you're in one.
 The companion and local AI use the same functions through db.py, so the AI and the arrow agree.
+
+## Travel planner
+`Logistics.Travel` compares three ways to reach a point and picks the fastest you can take now; `/rob travel`
+prints them for the arrow's target, and a new target 1,500+ yards away gets one chat line when a flight or the
+hearthstone saves 2+ minutes (`/rob travel off`). The AI's `travel_plan` tool (`mcp/wowguide_mcp/travel.py`)
+loads the same `Logistics.lua`, so its answer and the game's can't differ. Every number is in `L.TRAVEL`:
+
+| Assumption | Value | Source |
+|---|---|---|
+| Running, no mount | 7 yd/s | the engine's base run speed |
+| Riding | the run speed the client reports while you're mounted (`GetUnitSpeed`), kept per character | read-only; UNCONFIRMED that Forever reports the mounted speed like retail (test T4) |
+| Flight | 32 yd/s along the straight line x 1.25, plus 30 s to take off and land | our estimates, UNCONFIRMED: nobody has timed a Forever flight yet (test T5) |
+| Hearthstone | 10 s cast + 20 s loading, then the faster of ground or flight from the inn | cast time from Classic and retail, UNCONFIRMED for Forever; loading is our estimate |
+
+* **Ground** is the straight line: no roads, mountains or water. Real trips are longer.
+* **Flight** uses only flight masters you know (recorded from the flight map, `TAXIMAP_OPENED`): the one nearest
+  you and the one nearest the target, on the same continent, assumed connected.
+* **Hearthstone** only when it's in your bags, off cooldown (`C_Container.GetItemCooldown(6948)`; listed with
+  "ready in N min" otherwise) and we know where the inn is. The spot is recorded read-only when you set the
+  hearthstone (`HEARTHSTONE_BOUND`, standing at the innkeeper), when you arrive after hearthing (spell 8690,
+  UNCONFIRMED for Forever), or approximately when you walk through the subzone whose client name equals
+  `GetBindLocation()` (both client strings, so any language). Until then the inn is "known by name only". A
+  changed bind forgets the old spot. Hearthstone toys are left out: no verified Forever list.
+* **Another continent**: no boat or zeppelin data, so only the hearthstone is timed.
+* For the AI, `/rob sync` saves `profile.logistics.travel`: your position and the known flight nodes in world
+  yards, the inn, the cooldown, your ground speed and every zone's world corners (`rects`), which is how
+  Python turns a zone and map percent into yards without the client.
 
 ## Why the folders are laid out this way
 

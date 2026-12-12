@@ -15,7 +15,9 @@ exact command to run themselves.
 - `mcp/`: a Python package with two programs:
   - `wow-forever-guide-mcp`: an MCP server. It lets an AI app read the character (after `/rob sync`)
     and write the plan file the in-game arrow follows. Tool `system_info` reports the OS, the WoW
-    folder, which addons are installed and which AI apps are installed and connected.
+    folder, which addons are installed and which AI apps are installed and connected. Tool `travel_plan`
+    gives the fastest way to a zone x/y or a quest (run or ride, known flight paths, hearthstone) by
+    loading the addon's own `Logistics.lua`, the same planner as `/rob travel`.
   - `wow-forever-guide-companion`: a background app. When the player types `/rob plan` or finishes a
     plan, it runs an AI to write the next plan: Claude Code, Codex (ChatGPT plan), Gemini CLI or Grok
     Build with the user's own sign-in, a local model (Ollama, llama.cpp, LM Studio), or the OpenAI API.
@@ -132,6 +134,9 @@ the spirit and the short ground rules.
   it that way: the model picks and orders quests, our code supplies every zone and coordinate. For
   questions (`/rob ask`) they get a few read-only lookups (`ASK_TOOLS`), including `search_forever_db`
   and `everlook_search`, since they have no web search of their own.
+- Travel speeds and overheads live only in `L.TRAVEL` (`Modules/Logistics.lua`), documented in
+  `docs/ARCHITECTURE.md` ("Travel planner"). The Python side loads that Lua; never copy the numbers.
+  Flight speed and the hearthstone's spell ID are UNCONFIRMED for Forever until someone times one.
 - The "giver" of a quest that starts from a looted item is only its turn-in: check `starts_from_item`.
 - Per-player files are never committed: `RidersOfBrohan/Data/Plan.lua`, `Data/Companion.lua`
   (empty values live in `Data/Defaults.lua`; the installer creates

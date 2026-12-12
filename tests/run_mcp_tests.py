@@ -859,6 +859,78 @@ with tempfile.TemporaryDirectory() as tmp, mock.patch.object(game, "load_charact
     check("party: local AI ranks quests with the party size", spy.called and all(c.args[1] == 3 for c in spy.call_args_list), spy.call_args_list[:2])
     check("party: local AI briefing says it's grouped", "In a party of 3" in local_ai.brief(GROUPED, cand))
 
+# ---------------------------------------------------------------------------------- travel_plan
+from wowguide_mcp import travel  # noqa: E402
+
+RECTS = [{"m": 1431, "c": 0, "x1": 0, "y1": 0, "x2": -2000, "y2": -2000},       # Duskwood, 2000 yd square
+         {"m": 1429, "c": 0, "x1": 2000, "y1": 0, "x2": 0, "y2": -2000},        # Elwynn, north of it
+         {"m": 1457, "c": 1, "x1": 0, "y1": 0, "x2": -1000, "y2": -1000}]       # Darnassus, other continent
+TRAVELER = copy.deepcopy(CHAR)
+TRAVELER["snapshot"]["time"] = 1000
+TRAVELER["selftest"] = None
+TRAVELER["snapshot"]["profile"] = {"completed": [], "logistics": {"travel": {
+    "here": {"c": 0, "x": -200, "y": -200}, "speed": 7, "mounted": False, "at": 1000,
+    "nodes": [{"id": 1, "n": "Darkshire", "c": 0, "x": -250, "y": -250, "zone": "Duskwood", "mx": 12.5, "my": 12.5},
+              {"id": 2, "n": "Far Node", "c": 0, "x": -1750, "y": -1750, "zone": "Duskwood", "mx": 87.5, "my": 87.5}],
+    "bind": {"n": "Far Inn", "c": 0, "x": -1790, "y": -1790, "how": "innkeeper", "zone": "Duskwood"},
+    "hasHearth": True, "hearthCooldown": 600, "rects": RECTS}}}
+W = {"class": "PRIEST", "race": "Human", "faction": "A", "level": 23, "completed": [], "in_log": [56, 165]}
+snap = TRAVELER["snapshot"]
+A = travel.assumptions()
+p = travel.plan(snap, W, "Duskwood", 90, 90, now=1300)
+check("travel_plan: far trip flies between the known nodes nearest each end", p["best"]["how"] == "flight"
+      and p["best"]["from"]["n"] == "Darkshire" and p["best"]["to"]["n"] == "Far Node" and abs(p["yards"] - 2263) <= 1 and p["saves_minutes"] > 2, p["best"])
+hearth = next(o for o in p["options"] if o["how"] == "hearth")
+check("travel_plan: hearthstone cooldown counted down since the sync, not picked", hearth["ready"] is False
+      and hearth["cooldown_minutes"] == 5.0 and p["hearth"]["cooldown_minutes"] == 5.0 and any("ready in 5 min" in ln for ln in p["lines"]), hearth)
+check("travel_plan: the game's own wording, no colour codes", p["lines"] and p["lines"][0].startswith("2263 yards") and not any("|c" in ln for ln in p["lines"]), p["lines"])
+p2 = travel.plan(snap, W, "Duskwood", 90, 90, now=2000)
+check("travel_plan: hearthstone ready and the inn is at the target -> hearth", p2["best"]["how"] == "hearth" and p2["best"]["inn"]["n"] == "Far Inn"
+      and p2["best"]["minutes"] < 1, p2["best"])
+fly_s = (50 * 2 ** 0.5) / A["walk"] + A["flyOverhead"] + (1500 * 2 ** 0.5) * A["flyDetour"] / A["fly"] + (50 * 2 ** 0.5) / A["walk"]
+check("travel_plan: same numbers as the Lua (L.TRAVEL)", abs(p["best"]["minutes"] - round(fly_s / 60, 1)) < 1e-9 and A["walk"] == 7 and A["fly"] == 32, (p["best"], fly_s))
+arch = (pathlib.Path(__file__).resolve().parents[1] / "docs" / "ARCHITECTURE.md").read_text(encoding="utf-8")
+check("travel assumptions documented as coded", f"| {A['walk']} yd/s |" in arch and f"{A['fly']} yd/s along the straight line x {A['flyDetour']}" in arch
+      and f"plus {A['flyOverhead']} s" in arch and f"{A['hearthCast']} s cast + {A['hearthLoad']} s loading" in arch)
+bare = copy.deepcopy(snap)
+bare["profile"]["logistics"]["travel"]["nodes"] = {}
+p3 = travel.plan(bare, W, "Duskwood", 90, 90, now=1300)
+check("travel_plan: no flight paths known -> run there, and it says so", p3["best"]["how"] == "ground" and p3["no_flight_paths_known_there"]
+      and abs(p3["best"]["minutes"] - round(2263 / 7 / 60, 1)) <= 0.1, p3["best"])
+p4 = travel.plan(snap, W, "Darnassus", 50, 50, now=2000)
+check("travel_plan: another continent, inn not there -> no timed way, says no boat times", p4["other_continent"] and p4["best"] is None
+      and "another continent" in p4["lines"][0], p4)
+named = copy.deepcopy(snap)
+named["profile"]["logistics"]["travel"]["bind"] = {"n": "Far Inn"}
+check("travel_plan: inn known by name only", travel.plan(named, W, "Duskwood", 90, 90, now=2000)["inn_known_by_name_only"] is True)
+q56 = travel.plan(snap, W, quest_id=56, now=1300)
+q165 = travel.plan(snap, W, quest_id=165, now=1300)
+q57 = travel.plan(snap, W, quest_id=57, now=1300)
+check("travel_plan: quest in the log -> its camp for the level; complete -> turn-in; not taken -> giver",
+      "objective" in q56["to"]["what"] and (q56["to"]["x"], q56["to"]["y"]) == (79.3, 70.5)
+      and "turn-in" in q165["to"]["what"] and (q165["to"]["x"], q165["to"]["y"]) == (28.1, 31.5)
+      and "quest giver" in q57["to"]["what"], (q56["to"], q165["to"], q57["to"]))
+for bad, why in ((dict(snap, profile={"completed": []}), "no travel data"), ):
+    try:
+        travel.plan(bad, W, "Duskwood", 50, 50)
+        check("travel_plan: old sync without travel data -> clear error", False)
+    except ValueError as e:
+        check("travel_plan: old sync without travel data -> clear error", why in str(e), e)
+try:
+    travel.plan(snap, W, "Westfall", 50, 50)
+    check("travel_plan: zone without corners -> clear error", False)
+except ValueError as e:
+    check("travel_plan: zone without corners -> clear error", "No world position" in str(e), e)
+check("travel_plan: registered and open to the companion and local AI", "travel_plan" in tools and "travel_plan" in companion.PLAN_TOOLS
+      and "travel_plan" in local_ai.ASK_TOOLS)
+with tempfile.TemporaryDirectory() as tmp, mock.patch.object(game, "load_character", side_effect=lambda *a, **k: copy.deepcopy(TRAVELER)), \
+     mock.patch.object(game, "NOTES", pathlib.Path(tmp) / "Plan.lua"), mock.patch.object(wowpaths, "data_dir", return_value=pathlib.Path(tmp)):
+    got = server.travel_plan(zone="Duskwood", x=90, y=90)
+    check("travel_plan tool: answers for the synced character", got["best"] is not None and got["assumptions"]["walk"] == 7, got.get("best"))
+    trav = server.get_character()["snapshot"]["profile"]["logistics"]["travel"]
+    check("get_character: travel nodes and inn shown, zone corners summarised", trav["nodes"][0]["n"] == "Darkshire" and trav["bind"]["n"] == "Far Inn"
+          and isinstance(trav["rects"], str) and "3 zones" in trav["rects"], trav.get("rects"))
+
 print()
 print(f"{failed} failed" if failed else "All MCP tests passed.")
 sys.exit(1 if failed else 0)

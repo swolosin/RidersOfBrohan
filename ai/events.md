@@ -10,7 +10,7 @@ companion noticing a finished/outleveled plan). Read `get_character` -> `log` (r
 | `level` (reached N) | New spells/ranks at the trainer (class quests at 10/20/30...), new quests unlocked, is the plan outleveled? New bar layout? (`set_bars`) |
 | `quest_done` | Follow-up quests (quest data `nx`), turn-in rewards worth equipping, next step of the plan |
 | `quest_accept` | Is it worth it (XP per minute vs travel)? Does it fit the route? |
-| `zone` | Quests available in this zone for the level; flight paths; hearth location |
+| `zone` | Quests available in this zone for the level; flight paths; hearth location (`travel_plan` for the way to the next stop) |
 | `death` | Pulled too much? Suggest lower-level quests, food/bandages (First Aid), gear check (durability in profile). Two or more deaths in one area: the next plan moves them somewhere easier, not back to the same camp |
 | skill change (professions in snapshot) | Next recipes to train, gathering route, what to sell vs keep (`get_prices`) |
 | `extra_quest` (the addon added a good on-route quest) | Your last plan missed it. Put it in the next one, and check quest givers at every stop |
