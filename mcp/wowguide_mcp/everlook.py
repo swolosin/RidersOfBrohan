@@ -129,7 +129,31 @@ def npc(npc_id: int) -> dict | None:
     spawns = [_pt(a, zones[i] if i < len(zones) else None) for i, a in enumerate(c.get("at") or [])]
     drops = [{"item": d[0], "chance": d[1]} for d in _lst(c.get("drops"), 15)]
     return {"id": int(npc_id), "name": j.get("name"), "spawns": [s for s in spawns if s], "drops": drops,
-            "level": c.get("level"), "url": j.get("url")}
+            **npc_level(j), "url": j.get("url")}
+
+
+RANKS = {0: None, 1: "elite", 2: "rare elite", 3: "boss", 4: "rare"}
+
+
+def npc_level(j: dict) -> dict:
+    """Level range and rank from an EverlookDB npc JSON. The Forever client's own numbers
+    (game_client.level / maxlevel / classification) win over classic-db's (classic_db.lvl = [lo, hi],
+    classic_db.rank). There is no classic_db.level (2026-12-12: the old code read that and always
+    got None)."""
+    g = j.get("game_client") or {}
+    c = j.get("classic_db") or {}
+    lo, hi = g.get("level"), g.get("maxlevel")
+    src = "game_client"
+    if not lo:
+        lvl = c.get("lvl")
+        if isinstance(lvl, (list, tuple)) and lvl:
+            lo, hi = lvl[0], lvl[-1]
+        elif isinstance(lvl, (int, float)):
+            lo = lvl
+        src = "classic_db"
+    rank = g.get("classification") if g.get("classification") is not None else c.get("rank")
+    rank_name = RANKS.get(rank, rank) if isinstance(rank, int) else rank
+    return {"level": [lo, hi or lo] if lo else None, "rank": rank_name, "level_source": src if lo else None}
 
 
 def item(item_id: int) -> dict | None:

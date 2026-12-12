@@ -59,6 +59,10 @@ check("AI: zone picks at 14", z and z[0]["zone"] in ("Westfall", "Loch Modan", "
 check("AI: follow-up returns to the same camp", 21 in db.returns_here(15, dict(w13, level=5)))
 groups = db.same_area_groups([q["id"] for q in db.available_quests(w13, "Westfall", 2, 200)], w13)
 check("AI: Westfall quests grouped by place", any(len(g) > 1 for g in groups), groups[:3])
+from wowguide_mcp import everlook  # noqa: E402
+check("everlook level: Forever client numbers first", everlook.npc_level({"game_client": {"level": 12, "maxlevel": 13, "classification": 1}, "classic_db": {"lvl": [10, 11]}}) == {"level": [12, 13], "rank": "elite", "level_source": "game_client"})
+check("everlook level: classic-db lvl as fallback", everlook.npc_level({"classic_db": {"lvl": [10, 11], "rank": 0}})["level"] == [10, 11])
+check("everlook level: nothing known", everlook.npc_level({})["level"] is None)
 # every quest at a plan's stops must be decided: done by the plan or skipped
 darkshire = [{"title": "x", "zone": "Duskwood", "x": 73.6, "y": 46.9, "pickup": 56}]
 und = db.undecided_at_stops(w, darkshire, {})
