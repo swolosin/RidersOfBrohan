@@ -26,6 +26,9 @@ RidersOfBrohan/        the guide (always on)               -> junctioned into th
     Camp              camping coach (/rob camp): unlock, campfire tier, profession objects, rested XP
     Professions       profession coach (/rob prof): rank caps, training due, gathering behind level
     ClassCoach        class coach (/rob class): pet, totem, stance and form quests, class pacing notes
+    Party             party coach (/rob party, once per session on GROUP_ROSTER_UPDATE): shared kills vs
+                      per-player quest drops, level gaps and dungeon XP; State.Party snapshots size, raid
+                      flag and each member's level and class (no names)
     Gathering, Auction, Ranks, Bars, Automation   herb/ore, AH prices + form filling, spell ranks, bar layout, chores
     Clash             other addons doing our chores (Questie, Leatrix Plus, AutoTurnIn, RestedXP, Zygor, Guidelime):
                       reads their saved settings defensively, one line at login, /rob clash, selftest line
@@ -53,7 +56,9 @@ RidersOfBrohan_Data/      baked data, load-on-demand (generated - never hand-edi
 mcp/wowguide_mcp/   MCP server + companion app
   server.py           tools (list in INSTRUCTIONS); game.py SavedVariables + plan file;
   db.py               baked data via the addon's own API.lua;
-  coach.py            the guide's camp, profession and class coaches (same Lua) for coach_advice;
+  coach.py            the guide's camp, profession, class and party coaches (same Lua) for coach_advice;
+                      party_summary (get_character's party) and quest_score (kill quests x1.2 when
+                      grouped, used by local_ai.candidates)
   everlook.py/bnet.py online sources (EverlookDB pages, search and query; Blizzard API) and source
                       links; companion.py background AI (auto-plan, /rob ask)
   cache.py            their shared JSON disk cache: thread/process-safe saves, misses expire after a week

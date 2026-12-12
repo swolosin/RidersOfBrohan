@@ -99,9 +99,10 @@ Sources: foreverwow.com "Leveling to 60 in WoW Forever" (updated 14 Oct 2026), w
 RestedXP alternatives for Forever".
 
 * XP per level is the same as Classic. A September table claiming shorter bars was withdrawn.
-* Dungeon XP: 1 Oct, dungeon quests' bonus above a normal reward cut 50%; 8 Oct, dungeon kill XP up
-  about 20%; a hotfix on 8 Nov 2026 reportedly added 50% more to dungeon kill XP (one community source,
-  UNCONFIRMED). Blizzard's stated aim: a good dungeon group levels about as fast as the best questing.
+* Dungeon XP: 1 Oct (beta notes), dungeon quests' bonus above a normal reward cut 50%; 8 Oct, dungeon
+  kill XP up about 20%; 9 Nov hotfix, dungeon kill XP up 50% more (confirmed in Blizzard's hotfix notes,
+  re-read 2026-12-12; see the spot-check note's "Dungeon XP recheck"). Blizzard's stated aim: a good
+  dungeon group levels about as fast as the best questing.
 * Group XP (8 Oct): the XP penalty for gray mobs now uses each player's own level. In dungeons a member
   far above the mobs cancels kill XP for everyone: since 14 Nov only when that member is more than 12
   levels above the mob (Kaivax via warcrafttavern.com, 15 Nov 2026; it was 5 levels from 13 Nov). So a

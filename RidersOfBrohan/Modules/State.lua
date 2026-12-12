@@ -338,6 +338,29 @@ ns:On("BANKFRAME_CLOSED", function() bankOpen = false end)
 ns:On("PLAYERBANKSLOTS_CHANGED", function() if bankOpen then ns.Safe("bank", State.ScanBank) end end)
 ns:On("BAG_UPDATE_DELAYED", function() if bankOpen then ns.Safe("bank", State.ScanBank) end end)
 
+-- Party / raid ---------------------------------------------------------------------
+-- { size, raid, members = { { level, class }, ... } } for the AI and the party coach. size counts
+-- the player (1 when solo); members are the others. No names: the snapshot keeps only level and
+-- class token, so nothing about other players ends up in the saved file.
+function State.Party()
+	local n = GetNumGroupMembers() or 0
+	local raid = n > 0 and IsInRaid() or false
+	local out = { size = math.max(n, 1), raid = raid, members = {} }
+	if n <= 1 then return out end
+	-- party units are party1..party4 (the player isn't one); raid units raid1..raid40 include the player
+	local prefix, last = "party", math.min(n - 1, 4)
+	if raid then prefix, last = "raid", math.min(n, 40) end
+	for i = 1, last do
+		local unit = prefix .. i
+		if UnitExists(unit) and not UnitIsUnit(unit, "player") then
+			local _, class = UnitClass(unit)
+			local level = UnitLevel(unit)
+			out.members[#out.members + 1] = { level = level and level > 0 and level or nil, class = class }
+		end
+	end
+	return out
+end
+
 function State.Profile()
 	return {
 		raceName = State.RaceName(), -- English name, matches the quest data's race lists
@@ -379,6 +402,7 @@ function State.Snapshot()
 			y = ns.Guide.current.y and math.floor(ns.Guide.current.y * 1000) / 10,
 		} or nil,
 		questie = ns.Questie and ns.Questie.Ready() or false,
+		party = (function() local ok, p = pcall(State.Party) return ok and p or nil end)(),
 		profile = (function() local ok, p = pcall(State.Profile) return ok and p or { error = tostring(p) } end)(),
 		addon = ns.version,
 	}

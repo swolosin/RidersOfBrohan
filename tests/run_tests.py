@@ -1384,6 +1384,35 @@ def main():
     lua.execute("""RidersOfBrohan.Say = WOW.realSay C_QuestLog.GetQuestObjectives = WOW.realObjs
         RidersOfBrohan.Guide.current = WOW.keepCurrent RidersOfBrohan.Crowded.Reset() WOW.Run = nil""")
 
+    # party: snapshot (no names) and the party coach (pure, then once per session)
+    lua.execute("WOW.group = nil")
+    pt = ns.State.Party()
+    check("party: solo -> size 1, no members", pt.size == 1 and not pt.raid and len(pt.members) == 0, (pt.size, pt.raid))
+    check("party: solo -> no advice", len(ns.Party.Advice(lua.eval("{ level = 20, size = 1, members = {} }"))) == 0)
+    lua.execute("WOW.group = { units = { party1 = { level = 16, class = 'MAGE' }, party2 = { level = 31, class = 'WARRIOR' } } }")
+    pt = ns.State.Party()
+    m = [(x.level, x["class"]) for x in pt.members.values()]
+    check("party: size counts you, members are the others", pt.size == 3 and not pt.raid and m == [(16, "MAGE"), (31, "WARRIOR")], (pt.size, m))
+    check("party: snapshot keeps no names", all(set(x.keys()) <= {"level", "class"} for x in pt.members.values()))
+    lua.execute("WOW.group = { raid = true, units = { raid1 = { level = 14, class = 'PRIEST', me = true }, raid2 = { level = 15, class = 'ROGUE' } } }")
+    pt = ns.State.Party()
+    check("party: raid -> flag set, you left out", pt.raid and pt.size == 2 and len(pt.members) == 1, (pt.raid, pt.size, len(pt.members)))
+    def padv2(ctx):
+        return {a.key: a.text for a in ns.Party.Advice(lua.eval(ctx)).values()}
+    a = padv2("{ level = 20, size = 2, members = { { level = 21, class = 'MAGE' } } }")
+    check("party: grouped -> kills shared, items per player", "kill objectives count for everyone" in a.get("loot", "") and "gap" not in a, a)
+    a = padv2("{ level = 20, size = 2, members = { { level = 32, class = 'MAGE' } } }")
+    check("party: member 12 above -> XP warning with the dungeon rule", "12 levels above you" in a.get("gap", "") and "level 20 or higher" in a["gap"], a)
+    a = padv2("{ level = 40, size = 3, members = { { level = 39 }, { level = 28 } } }")
+    check("party: you far above a member -> warning names you as the high one", "You are 12 levels above" in a.get("gap", "") and "level 28 or higher" in a["gap"], a)
+    a = padv2("{ level = 20, size = 2, members = { { level = 30 } } }")
+    check("party: exactly 10 apart -> no warning", "gap" not in a, a)
+    lua.execute("WOW.group = { units = { party1 = { level = WOW.level + 15, class = 'MAGE' } } }")
+    first = ns.Party.Nudge()
+    again = ns.Party.Nudge()
+    check("party: nudge says loot and gap once per session", len(first) == 2 and len(again) == 0, (len(first), len(again)))
+    lua.execute("WOW.group = nil")
+
     # error capture: a failing handler is recorded, not thrown
     lua.execute("RidersOfBrohan:On('CG_TEST', function() error('boom') end) RidersOfBrohan:Fire('CG_TEST')")
     errs_saved = [e for e in ns.char.errors.values() if "boom" in e.msg]

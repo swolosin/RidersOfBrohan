@@ -38,7 +38,7 @@ read_globals = {
 	"BreakUpLargeNumbers", "CreateFrame", "CreateFromMixins", "GetBuildInfo", "GetTime", "InCombatLockdown",
 	"IsShiftKeyDown", "GetCursorInfo", "ClearCursor",
 	-- player and world
-	"UnitClass", "UnitExists", "UnitSex", "UnitFactionGroup", "UnitGUID", "UnitIsDeadOrGhost", "UnitIsPlayer", "UnitLevel", "UnitName",
+	"UnitClass", "UnitExists", "UnitIsUnit", "GetNumGroupMembers", "IsInRaid", "UnitSex", "UnitFactionGroup", "UnitGUID", "UnitIsDeadOrGhost", "UnitIsPlayer", "UnitLevel", "UnitName",
 	"UnitRace", "UnitXP", "UnitXPMax", "GetXPExhaustion", "GetMoney", "GetRealmName", "GetBindLocation", "GetTaxiMapID", "UnitOnTaxi", "C_TaxiMap", "C_Bank",
 	"GetZoneText", "GetSubZoneText", "GetPlayerFacing", "GetInventoryItemLink", "GetInventoryItemDurability",
 	-- quest dialogs (the windows the player opens)

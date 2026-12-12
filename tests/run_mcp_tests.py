@@ -763,6 +763,36 @@ with mock.patch.dict(os.environ, {"OPENAI_API_KEY": "k"}), mock.patch.object(wow
     os.environ.pop("ROB_AI", None)
     check("auto-pick prefers a signed-in app over an API key", companion.pick_backend(None) == "gemini")
 
+import copy  # noqa: E402
+
+from wowguide_mcp import coach  # noqa: E402
+
+# grouping: party in get_character, the party coach for the AI, kill quests weighted up when grouped
+check("party: kill quest weighted up only when grouped", coach.quest_score({"xp": 1000, "kind": "kill"}, 2) == 1000 * coach.PARTY_KILL_BONUS
+      and coach.quest_score({"xp": 1000, "kind": "kill"}, 1) == 1000 and coach.quest_score({"xp": 1100, "kind": "collect"}, 3) == 1100)
+check("party: modest bonus (a much better collect quest still wins)", 1.0 < coach.PARTY_KILL_BONUS <= 1.25
+      and coach.quest_score({"xp": 1500, "kind": "collect"}, 2) > coach.quest_score({"xp": 1000, "kind": "kill"}, 2))
+check("party: old snapshot without party -> None, size 1", coach.party_summary({"level": 10}) is None and coach.party_size({}) == 1)
+check("party: solo snapshot (empty Lua table) -> no members, no note",
+      coach.party_summary({"level": 10, "party": {"size": 1, "raid": False, "members": {}}}) == {"size": 1, "raid": False, "members": [], "level_gap": 0})
+GROUPED = copy.deepcopy(CHAR)
+GROUPED["snapshot"]["party"] = {"size": 3, "raid": False, "members": [{"level": 35, "class": "MAGE"}, {"level": 22, "class": "ROGUE"}]}
+GROUPED["selftest"] = None
+ps = coach.party_summary(GROUPED["snapshot"])
+check("party: summary has levels, classes, widest gap and the note", ps["size"] == 3 and ps["level_gap"] == 12
+      and [m["class"] for m in ps["members"]] == ["MAGE", "ROGUE"] and "12 levels above" in ps["note"] and "kill" in ps["note"], ps)
+with tempfile.TemporaryDirectory() as tmp, mock.patch.object(game, "load_character", side_effect=lambda *a, **k: copy.deepcopy(GROUPED)), \
+     mock.patch.object(game, "NOTES", pathlib.Path(tmp) / "Plan.lua"), mock.patch.object(wowpaths, "data_dir", return_value=pathlib.Path(tmp)):
+    got = server.get_character()["snapshot"]["party"]
+    check("party: get_character exposes the party summary", got["size"] == 3 and got["level_gap"] == 12 and "note" in got, got)
+    adv = server.coach_advice()
+    check("party: coach_advice carries the in-game party lines", any("kill objectives count for everyone" in t for t in adv.get("party", []))
+          and any("more than 12 levels above" in t for t in adv["party"]), adv.get("party"))
+    with mock.patch.object(coach, "quest_score", wraps=coach.quest_score) as spy:
+        cand = local_ai.candidates(GROUPED)
+    check("party: local AI ranks quests with the party size", spy.called and all(c.args[1] == 3 for c in spy.call_args_list), spy.call_args_list[:2])
+    check("party: local AI briefing says it's grouped", "In a party of 3" in local_ai.brief(GROUPED, cand))
+
 print()
 print(f"{failed} failed" if failed else "All MCP tests passed.")
 sys.exit(1 if failed else 0)

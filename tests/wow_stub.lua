@@ -36,11 +36,28 @@ function GetSubZoneText() return "" end
 function GetRealmName() return "TestRealm" end
 function UnitName() return "Tester" end
 -- WOW.npcSex = 2 / 3 makes a quest-window NPC male / female; nil = no NPC unit
-function UnitExists(unit) return unit ~= "npc" or WOW.npcSex ~= nil end
+-- WOW.group = { raid = false, units = { party1 = { level = 30, class = "MAGE" } } } puts the player in a group
+function UnitExists(unit)
+	if type(unit) == "string" and (unit:match("^party%d") or unit:match("^raid%d")) then return WOW.group ~= nil and WOW.group.units[unit] ~= nil end
+	return unit ~= "npc" or WOW.npcSex ~= nil
+end
+local function GroupUnit(unit) return WOW.group and WOW.group.units[unit] end
+function GetNumGroupMembers()
+	if not WOW.group then return 0 end
+	local n = 0
+	for _ in pairs(WOW.group.units) do n = n + 1 end
+	return WOW.group.raid and n or n + 1
+end
+function IsInRaid() return WOW.group ~= nil and WOW.group.raid == true end
+function UnitIsUnit(a, b) return a == b or (b == "player" and GroupUnit(a) ~= nil and GroupUnit(a).me == true) end
 function UnitSex(unit) return unit == "npc" and WOW.npcSex or 1 end
-function UnitLevel() return WOW.level end
+function UnitLevel(unit) local g = unit and GroupUnit(unit) return g and g.level or WOW.level end
 function UnitRace() return "Human", WOW.race end
-function UnitClass() return "Priest", "PRIEST" end
+function UnitClass(unit)
+	local g = unit and GroupUnit(unit)
+	if g then return g.class, g.class end
+	return "Priest", "PRIEST"
+end
 function UnitGUID(unit) return WOW.guids and WOW.guids[unit] end
 function UnitFactionGroup() return WOW.faction end
 function UnitXP() return 100 end

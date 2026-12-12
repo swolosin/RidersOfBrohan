@@ -26,6 +26,7 @@ local function Help()
 		"|cffffff00/rob camp|r - what camping can do for you now (campfire, your profession's object, rested XP)",
 		"|cffffff00/rob prof|r - professions: when to train the next rank, skills behind your level, free slots",
 		"|cffffff00/rob class|r - class quests worth the trip (pet, totems, stances, forms) and class tips",
+		"|cffffff00/rob party|r - what grouping changes: shared kills, per-player quest drops, level gaps and XP",
 		"|cffffff00/rob completionist on|off|r - take every at-level quest in your area (on) or only the best XP",
 		"|cffffff00/rob ah|r - what's worth selling; at the AH, click an item and the form is filled in",
 		"|cffffff00/rob voice on|off|test|voices|narrator <n>|male <n>|female <n>|r - read quests aloud   |cffffff00/rob story|r - your quest's chain and how you got here",
@@ -353,6 +354,7 @@ Handle = function(msg)
 	elseif cmd == "camp" or cmd == "camping" then ns.Camp.Report()
 	elseif cmd == "prof" or cmd == "profs" or cmd == "professions" then ns.Professions.Report()
 	elseif cmd == "class" then ns.ClassCoach.Report()
+	elseif cmd == "party" or cmd == "group" then ns.Party.Report()
 	elseif cmd == "completionist" then Toggle("completionist", "Completionist (do every at-level quest in your area)", rest:lower())
 	elseif cmd == "ah" then ns.Auction.Report()
 	elseif cmd == "selftest" or cmd == "test" then ns.SelfTest.Print()

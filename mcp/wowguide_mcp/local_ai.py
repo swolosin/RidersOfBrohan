@@ -14,7 +14,7 @@ import json
 import os
 import re
 
-from . import db, game, server, web, wowpaths
+from . import coach, db, game, server, web, wowpaths
 
 URLS = {"ollama": "http://localhost:11434", "llamacpp": "http://localhost:8080", "local": "http://localhost:1234"}
 NAMES = {"ollama": "Ollama", "llamacpp": "llama.cpp", "local": "local AI server"}
@@ -187,8 +187,9 @@ def candidates(char: dict, per_zone: int = 12) -> dict[int, dict]:
     zones = sorted({z for z in zones if z}, key=lambda z: (z != home, -zones.count(z)))[:3]
     if sum(worth.get(z, 0) for z in zones) < 3000 and worth:      # nothing much here: where the XP is
         zones = (zones + [max(worth, key=worth.get)])[:4]
+    size = coach.party_size(snap)   # grouped: kill quests first (coach.quest_score), item drops are per player
     for z in zones:
-        rows = sorted((q for q in avail if q["start"]["zone"] == z), key=lambda q: -(q["xp"] or 0))
+        rows = sorted((q for q in avail if q["start"]["zone"] == z), key=lambda q: -coach.quest_score(q, size))
         n = 0
         for q in rows:
             n += add(q, None)
@@ -209,6 +210,9 @@ def brief(char: dict, quests: dict[int, dict]) -> str:
     lines = [f"Level {snap.get('level')} {snap.get('race')} {snap.get('class')} in {_zone(snap)} "
              f"({snap.get('x') or 0:.0f},{snap.get('y') or 0:.0f}). XP {snap.get('xp')}/{snap.get('xpMax')}, rested {snap.get('rested') or 0}.",
              "", "QUESTS YOU MAY USE (positions are map percent, so close numbers in the same zone are close together):"]
+    party = coach.party_summary(snap)
+    if party and party.get("note"):
+        lines[1:1] = [f"In a {'raid' if party['raid'] else 'party'} of {party['size']}. {party['note']}"]
     for q in quests.values():
         what = ", ".join([f"kill {k['count']} {k['name']}" for k in q["kill"]] + [f"get {i['count']} {i['name']}" for i in q["items"]])
         spot = q.get("spot")
@@ -222,7 +226,6 @@ def brief(char: dict, quests: dict[int, dict]) -> str:
         lines += ["", "DONE AT THE SAME PLACE (pick these up together and do them in one trip):"]
         lines += ["- " + ", ".join(str(i) for i in g) for g in groups[:6]]
     try:  # what /rob prof and /rob camp would say: a training stop or the camping unlock is worth a tip
-        from . import coach
         tips = coach.advice(snap, db.who(char.get("character")))
         due = [t for t in tips["professions"] if "Train " in t or "To go past" in t] + \
               [t for t in tips["camping"] if "The Great Outdoors" in t]
