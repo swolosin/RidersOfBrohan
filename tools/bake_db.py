@@ -418,8 +418,19 @@ def main() -> int:
         f.write(header + "local _, ns = ...\nns.meta = " + lval({"build": build, "baked": time.strftime("%Y-%m-%d"),
                 "quests": len(quests), "detailed": stats["detailed"], "npcs": len(npcs), "items": len(items)}) + "\n")
         f.write("ns.zones = " + lval(dict(sorted(zone_names.items()))) + "\n")
+    # The core addon needs the same table without loading the (LoadOnDemand) data addon: it turns a
+    # uiMapID into the English zone name our data is keyed by, so non-English clients match too.
+    write_zone_ids(zone_names, header)
     print(dict(stats), {p.name: round(p.stat().st_size / 1e6, 2) for p in OUT.glob("*.lua")})
     return 0
+
+
+def write_zone_ids(zone_names: dict, header: str) -> None:
+    path = ROOT / "RidersOfBrohan" / "Data" / "ZoneIDs.lua"
+    with open(path, "w", encoding="utf-8", newline="\n") as f:
+        f.write(header.replace("RidersOfBrohan_Data:", "RidersOfBrohan:", 1) + "-- uiMapID -> English zone name. The game shows zone names in the client's language;\n"
+                "-- RidersOfBrohan's data is keyed by the English names, so Map.Key() uses this table.\n"
+                "local _, ns = ...\nns.ZoneIDs = " + lval(dict(sorted(zone_names.items()))) + "\n")
 
 
 if __name__ == "__main__":

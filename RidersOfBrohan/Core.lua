@@ -7,7 +7,7 @@ local ADDON, ns = ...
 ns.name = ADDON
 _G.RidersOfBrohan = ns -- handy for /dump RidersOfBrohan.Guide.current
 
-local GetMeta = (C_AddOns and C_AddOns.GetAddOnMetadata) or _G.GetAddOnMetadata
+local GetMeta = C_AddOns.GetAddOnMetadata
 ns.version = (GetMeta and GetMeta(ADDON, "Version")) or "dev"
 
 ---------------------------------------------------------------------------
@@ -166,9 +166,10 @@ end
 -- Big centre-screen text (like a raid warning, only visible to you)
 function ns.Banner(msg)
 	if not (ns.db and ns.db.banner) then return end
-	if RaidNotice_AddMessage and RaidWarningFrame and ChatTypeInfo then
-		pcall(RaidNotice_AddMessage, RaidWarningFrame, msg, ChatTypeInfo["SYSTEM"] or { r = 1, g = 0.82, b = 0 })
-	elseif UIErrorsFrame then
+	-- RaidWarningUtil (Blizzard_RaidWarning) replaced RaidNotice_AddMessage, which now only
+	-- lives on as a deprecated shim. Fall back to the red error-text line if it isn't there.
+	local color = ChatTypeInfo and ChatTypeInfo.SYSTEM or { r = 1, g = 0.82, b = 0 }
+	if not (RaidWarningUtil and pcall(RaidWarningUtil.AddMessage, msg, color)) then
 		UIErrorsFrame:AddMessage(msg, 1, 0.82, 0)
 	end
 end

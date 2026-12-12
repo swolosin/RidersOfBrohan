@@ -27,8 +27,7 @@ end
 
 -- Questie adds the same lines; stay quiet while it is loaded (until we replace it).
 local function QuestieLoaded()
-	local f = (C_AddOns and C_AddOns.IsAddOnLoaded) or IsAddOnLoaded
-	return f and f("Questie") or false
+	return C_AddOns.IsAddOnLoaded("Questie") and true or false
 end
 
 local function AddLines(tt, name)

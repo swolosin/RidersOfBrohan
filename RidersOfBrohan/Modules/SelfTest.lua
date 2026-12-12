@@ -72,18 +72,17 @@ function T.Run()
 
 	-- quests & professions
 	try("quest log api", function()
-		local api = (C_QuestLog and C_QuestLog.GetInfo) and "C_QuestLog" or (GetQuestLogTitle and "classic") or "none"
 		local qs = ns.State.Quests()
-		return api ~= "none", ("%s, %d quests read"):format(api, #qs)
+		return true, ("C_QuestLog, %d quests read"):format(#qs)
 	end)
 	try("professions", function()
 		local p, list = ns.State.Professions(), {}
 		for name, v in pairs(p) do list[#list + 1] = ("%s %s/%s"):format(name, tostring(v.rank), tostring(v.max)) end
-		local api = GetSkillLineInfo and "GetSkillLineInfo" or (GetProfessions and "GetProfessions" or "none")
-		return api ~= "none", api .. ": " .. (#list > 0 and table.concat(list, ", ") or "none found")
+		table.sort(list)
+		return true, "C_SkillInfo: " .. (#list > 0 and table.concat(list, ", ") or "none found")
 	end)
 	try("gathering spell names", function()
-		local name = function(id) return (C_Spell and C_Spell.GetSpellName and C_Spell.GetSpellName(id)) or (GetSpellInfo and GetSpellInfo(id)) end
+		local name = C_Spell.GetSpellName
 		local h, m = name(2366), name(2575)
 		return ns.GatherSpell[h or ""] == "herb" and ns.GatherSpell[m or ""] == "mine", ("2366=%s 2575=%s"):format(tostring(h), tostring(m))
 	end)
@@ -147,7 +146,7 @@ function T.Run()
 	end
 
 	-- New features: spell ranks, window automation, quest XP, talents
-	check("action bar api", (GetActionInfo and PlaceAction and ClearCursor and (C_Spell and C_Spell.PickupSpell or _G.PickupSpell)) and true or false)
+	check("action bar api", (GetActionInfo and PlaceAction and ClearCursor and C_Spell.PickupSpell) and true or false)
 	try("spell ranks", function()
 		local best, n = ns.Ranks.BestKnown(), 0
 		for _ in pairs(best) do n = n + 1 end
@@ -169,9 +168,8 @@ function T.Run()
 	try("text to speech", function()
 		local N = ns.Narrator
 		local has = C_VoiceChat and C_VoiceChat.SpeakText
-		local dest = Enum and Enum.VoiceTtsDestination and "has VoiceTtsDestination" or "no VoiceTtsDestination"
-		return has and true or false, ("SpeakText=%s, %d voice(s), %s, signature %s%s%s"):format(tostring(has ~= nil),
-			#N.Voices(), dest, tostring(N.api or "not tried yet (/rob voice test)"),
+		return has and true or false, ("SpeakText=%s, %d voice(s), %s%s%s"):format(tostring(has ~= nil),
+			#N.Voices(), N.api and "spoke OK" or "not tried yet (/rob voice test)",
 			N.apiError and (", last error: " .. N.apiError) or "", N.OtherVoice() and (", " .. N.OtherVoice() .. " loaded") or "")
 	end)
 	try("quest journal", function()

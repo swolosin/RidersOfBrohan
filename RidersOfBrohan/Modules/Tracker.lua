@@ -120,7 +120,7 @@ end
 
 local hidden
 local function BlizzardTracker(show)
-	local f = ObjectiveTrackerFrame or QuestWatchFrame
+	local f = ObjectiveTrackerFrame
 	if not f or (InCombatLockdown and InCombatLockdown()) then return end
 	if not hidden then hidden = CreateFrame("Frame") hidden:Hide() end
 	if show then

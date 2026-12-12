@@ -1,3 +1,11 @@
+-- luacheck config for the in-game addons (https://luacheck.readthedocs.io).
+-- WoW runs Lua 5.1 (with a few extra string/table helpers), so std is lua51.
+--
+-- read_globals lists every client global the addon reads, and nothing else. tests/check_api.py
+-- checks each one against the real WoW Forever client (tests/data/forever_api.txt, refreshed by
+-- tools/update_forever_api.py) and fails on a name the client doesn't have, a deprecated shim,
+-- or a name no code uses. Other addons (Questie, Auctionator, TSM) are read through _G.Name
+-- behind a nil check, so they don't need to be listed.
 std = "lua51"
 max_line_length = false
 codes = true
@@ -10,158 +18,45 @@ ignore = {
 	"542",      -- empty if branch
 }
 
--- Our globals (guide, data addon)
+-- Globals we create: SavedVariables, the slash command, the compartment button, the data addon's hook.
 globals = {
-	"RidersOfBrohan", "RidersOfBrohanDB", "RidersOfBrohanCharDB", "RidersOfBrohan_RegisterDB", "ROBDB",
-	"SLASH_RIDERSOFBROHAN1", "SLASH_RIDERSOFBROHAN2", "SlashCmdList", "TomTom", "RidersOfBrohan_OnAddonCompartmentClick",
+	"RidersOfBrohanDB", "RidersOfBrohanCharDB", "ROBDB", "RidersOfBrohan_RegisterDB",
+	"SLASH_RIDERSOFBROHAN1", "SLASH_RIDERSOFBROHAN2", "SlashCmdList", "RidersOfBrohan_OnAddonCompartmentClick",
 }
 
--- WoW API used by the addon (read-only)
 read_globals = {
-	"C_AssistedCombat", "GetBindingKey", "GetMacroInfo", "GetNumMacros", "GetActionText", "GetMacroIndexByName", "EditMacro", "CreateMacro", "PickupMacro",
-	"C_AddOns", "C_Map", "C_SuperTrack", "C_QuestLog", "C_Container", "C_Item", "C_Spell", "C_Timer",
-	"SetAbandonQuest", "AbandonQuest",
-	"C_SpellBook", "C_ClassTalents", "C_Traits", "C_GossipInfo", "InCombatLockdown", "GetCursorInfo", "GetActionInfo", "PlaceAction",
-	"ClearCursor", "PickupSpell", "GetQuestID", "GetRewardXP", "GetTitleText", "AcceptQuest", "IsQuestCompletable", "CompleteQuest",
-	"GetNumQuestChoices", "GetQuestReward", "GetQuestItemLink", "GetNumActiveQuests", "GetActiveTitle", "SelectActiveQuest",
-	"GetNumAvailableQuests", "GetAvailableQuestInfo", "SelectAvailableQuest", "CanMerchantRepair", "GetRepairAllCost",
-	"RepairAllItems", "GetQuestLogRewardXP", "BreakUpLargeNumbers", "GetQuestLogIndexByID", "SelectQuestLogEntry",
-	"CreateFrame", "ItemLocation", "C_AuctionHouse", "CreateVector2D", "UiMapPoint", "Enum", "UIParent", "GameTooltip", "UIErrorsFrame",
-	"DEFAULT_CHAT_FRAME", "RaidNotice_AddMessage", "RaidWarningFrame", "ChatTypeInfo",
-	"GetAddOnMetadata", "GetTime", "time", "date", "strtrim", "ReloadUI", "IsShiftKeyDown",
-	"GetZoneText", "GetSubZoneText", "GetRealmName", "GetMoney", "GetXPExhaustion", "GetPlayerFacing",
-	"UnitName", "UnitGUID", "UnitLevel", "UnitRace", "UnitClass", "UnitFactionGroup", "UnitXP", "UnitXPMax",
-	"GetNumQuestLogEntries", "GetQuestLogTitle", "GetNumQuestLeaderBoards", "GetQuestLogLeaderBoard",
-	"GetNumSkillLines", "GetSkillLineInfo", "GetProfessions", "GetProfessionInfo",
-	"GetContainerNumSlots", "GetContainerNumFreeSlots", "GetContainerItemInfo",
-	"GetItemInfo", "GetSpellInfo", "GetBuildInfo", "debugstack", "unpack", "GetNumTalentTabs", "GetNumTalents", "GetTalentInfo", "GetNumSpellTabs", "GetSpellTabInfo", "GetSpellBookItemName", "QuestieLoader", "Questie", "Auctionator", "TSM_API", "C_SpellBook",
-}
+	-- Lua helpers WoW adds to 5.1
+	"strtrim", "strsplit", "date", "time", "debugstack", "issecretvalue",
 
--- More WoW API (UI suite, data addon). Every name here was checked against Blizzard/ElvUI code
--- on this client; anything luacheck still calls undefined is new and worth a look.
-read_globals = (function(t)
-	for _, n in ipairs({
-		"AbbreviateNumbers",
-		"ActionHasRange",
-		"AnchorUtil",
-		"AuraContainerItemEnchantmentSlot",
-		"AuraContainerSortDirection",
-		"AuraContainerSortMethod",
-		"CHAT_FRAMES",
-		"C_ActionBar",
-		"C_ClassColor",
-		"C_CurveUtil",
-		"C_GamePad",
-		"C_NamePlate",
-		"C_Reputation",
-		"C_RestrictedActions",
-		"C_StringUtil",
-		"C_Texture",
-		"ChatFrameUtil",
-		"ChatFrame_AddMessageEventFilter",
-		"CheckInteractDistance",
-		"ClearOverrideBindings",
-		"CloseAllBags",
-		"ContainerFrameCombinedBags",
-		"CooldownFrame_Set",
-		"CreateAbbreviateConfig",
-		"CreateColor",
-		"CreateFromMixins",
-		"CurveConstants",
-		"CustomAuraContainerItemEnchantmentPlacement",
-		"EventRegistry",
-		"FCF_OpenTemporaryWindow",
-		"GameTooltip_SetDefaultAnchor",
-		"GetActionCooldown",
-		"GetActionCount",
-		"GetActionTexture",
-		"GetBindLocation",
-		"GetCVarBool",
-		"GetFactionInfo",
-		"GetFramerate",
-		"GetInventoryItemCount",
-		"GetInventoryItemDurability",
-		"GetInventoryItemID",
-		"GetInventoryItemLink", "GetWatchedFactionInfo", "GetQuestText", "GetObjectiveText", "GetRewardText", "GetProgressText", "GetTitleText", "GetQuestID", "C_VoiceChat", "C_TTSSettings",
-		"GetMaxPlayerLevel",
-		"GetMinimapZoneText",
-		"GetMoneyString",
-		"GetNetStats",
-		"GetNumFactions",
-		"GetPetHappiness",
-		"GetPhysicalScreenSize",
-		"GetQuestDifficultyColor",
-		"GetRaidTargetIndex",
-		"HasAction",
-		"ITEM_QUALITY_COLORS",
-		"IsActionInRange",
-		"IsAddOnLoaded",
-		"IsAutoRepeatAction",
-		"IsConsumableAction",
-		"IsCurrentAction",
-		"IsModifiedClick",
-		"IsStackableAction",
-		"IsUsableAction",
-		"ItemRefTooltip",
-		"LOCK_ACTIONBAR",
-		"LoadAddOn",
-		"MapCanvasDataProviderMixin",
-		"Minimap",
-		"MinimapCluster",
-		"NUM_CHAT_WINDOWS",
-		"ObjectiveTrackerFrame",
-		"OpenAllBags",
-		"PickupAction",
-		"PingableUnitFrameTemplate",
-		"PlaySound",
-		"QuestWatchFrame",
-		"RAID_CLASS_COLORS",
-		"RegisterStateDriver",
-		"RegisterUnitWatch",
-		"SOUNDKIT",
-		"SetItemButtonCount",
-		"SetItemButtonDesaturated",
-		"SetItemButtonTexture",
-		"SetOverrideBindingClick",
-		"SetRaidTargetIconTexture",
-		"StatusBarTimerDirection",
-		"ToggleBackpack",
-		"TooltipDataProcessor",
-		"UISpecialFrames",
-		"UnitCanAttack",
-		"UnitCastingDuration",
-		"UnitCastingInfo",
-		"UnitChannelDuration",
-		"UnitChannelInfo",
-		"UnitExists",
-		"UnitGetIncomingHeals",
-		"UnitGroupRolesAssigned",
-		"UnitHealth",
-		"UnitHealthMax",
-		"UnitHealthMissing",
-		"UnitHealthPercent",
-		"UnitInParty",
-		"UnitInRaid",
-		"UnitInRange",
-		"UnitIsConnected",
-		"UnitIsDeadOrGhost",
-		"UnitIsFriend",
-		"UnitIsPlayer",
-		"UnitIsUnit",
-		"UnitNameUnmodified",
-		"UnitPower",
-		"UnitPowerMax",
-		"UnitPowerPercent",
-		"UnitPowerType",
-		"UnitReaction",
-		"UnitThreatSituation",
-		"WOW_PROJECT_CAMELOT",
-		"WOW_PROJECT_ID",
-		"WorldMapFrame",
-		"canaccessvalue",
-		"hooksecurefunc",
-		"issecretvalue",
-		"tinsert",
-	}) do t[#t + 1] = n end
-	return t
-end)(read_globals)
+	-- C_ namespaces
+	"C_ActionBar", "C_AddOns", "C_AssistedCombat", "C_AuctionHouse", "C_ClassTalents", "C_Container",
+	"C_GossipInfo", "C_Item", "C_Map", "C_QuestLog", "C_Reputation", "C_SkillInfo", "C_Spell",
+	"C_SpellBook", "C_SuperTrack", "C_TTSSettings", "C_Texture", "C_Timer", "C_Traits", "C_UI",
+	"C_VoiceChat",
+
+	-- Plain API functions
+	"BreakUpLargeNumbers", "CreateFrame", "CreateFromMixins", "GetBuildInfo", "GetTime", "InCombatLockdown",
+	"IsShiftKeyDown", "GetCursorInfo", "ClearCursor",
+	-- player and world
+	"UnitClass", "UnitFactionGroup", "UnitGUID", "UnitIsDeadOrGhost", "UnitIsPlayer", "UnitLevel", "UnitName",
+	"UnitRace", "UnitXP", "UnitXPMax", "GetXPExhaustion", "GetMoney", "GetRealmName", "GetBindLocation",
+	"GetZoneText", "GetSubZoneText", "GetPlayerFacing", "GetInventoryItemLink", "GetInventoryItemDurability",
+	-- quest dialogs (the windows the player opens)
+	"AcceptQuest", "CompleteQuest", "IsQuestCompletable", "GetQuestID", "GetTitleText", "GetQuestText",
+	"GetObjectiveText", "GetProgressText", "GetRewardText", "GetRewardXP", "GetQuestReward", "GetQuestItemLink",
+	"GetNumQuestChoices", "GetNumActiveQuests", "GetActiveTitle", "SelectActiveQuest", "GetNumAvailableQuests",
+	"GetAvailableQuestInfo", "SelectAvailableQuest", "GetQuestLogRewardXP",
+	-- merchant
+	"CanMerchantRepair", "GetRepairAllCost", "RepairAllItems",
+	-- action bars, macros, key bindings (out of combat only)
+	"GetActionInfo", "PlaceAction", "GetBindingKey", "GetNumMacros", "GetMacroInfo", "GetMacroIndexByName",
+	"CreateMacro", "EditMacro", "PickupMacro",
+
+	-- Named frames
+	"UIParent", "GameTooltip", "ItemRefTooltip", "UIErrorsFrame", "WorldMapFrame", "ObjectiveTrackerFrame",
+
+	-- Blizzard's own Lua (FrameXML); tests/check_api.py names the file each comes from
+	"DEFAULT_CHAT_FRAME", "ChatTypeInfo", "RAID_CLASS_COLORS", "RaidWarningUtil", "CreateVector2D", "UiMapPoint",
+	"ItemLocation", "TooltipDataProcessor", "MapCanvasDataProviderMixin", "GetQuestDifficultyColor",
+	"NUM_TOTAL_EQUIPPED_BAG_SLOTS", "Enum",
+}

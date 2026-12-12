@@ -7,59 +7,48 @@ local State = {}
 ns.State = State
 
 -- Quest log ------------------------------------------------------------------
--- Works with the modern C_QuestLog API and falls back to the classic globals.
+-- Forever is the modern engine: C_QuestLog only (GetQuestLogTitle no longer exists).
 function State.Quests()
 	local out = {}
-	if C_QuestLog and C_QuestLog.GetInfo and C_QuestLog.GetNumQuestLogEntries then
-		local n = C_QuestLog.GetNumQuestLogEntries()
-		for i = 1, n do
-			local info = C_QuestLog.GetInfo(i)
-			if info and not info.isHeader and not info.isHidden and info.questID and info.questID > 0 then
-				local q = { id = info.questID, title = info.title, level = info.level, objectives = {} }
-				q.complete = C_QuestLog.IsComplete and C_QuestLog.IsComplete(info.questID) or false
-				q.xp = GetQuestLogRewardXP and GetQuestLogRewardXP(info.questID) or nil
-				local objs = C_QuestLog.GetQuestObjectives and C_QuestLog.GetQuestObjectives(info.questID)
-				for _, o in ipairs(objs or {}) do
-					q.objectives[#q.objectives + 1] = { text = o.text, done = o.finished, have = o.numFulfilled, need = o.numRequired }
-				end
-				out[#out + 1] = q
+	for i = 1, C_QuestLog.GetNumQuestLogEntries() do
+		local info = C_QuestLog.GetInfo(i)
+		if info and not info.isHeader and not info.isHidden and info.questID and info.questID > 0 then
+			local q = { id = info.questID, title = info.title, level = info.level, objectives = {} }
+			q.complete = C_QuestLog.IsComplete(info.questID) or false
+			q.xp = GetQuestLogRewardXP(info.questID)
+			for _, o in ipairs(C_QuestLog.GetQuestObjectives(info.questID) or {}) do
+				q.objectives[#q.objectives + 1] = { text = o.text, done = o.finished, have = o.numFulfilled, need = o.numRequired }
 			end
-		end
-	elseif GetNumQuestLogEntries and GetQuestLogTitle then
-		local n = GetNumQuestLogEntries()
-		for i = 1, n do
-			local title, level, _, isHeader, _, isComplete, _, questID = GetQuestLogTitle(i)
-			if title and not isHeader and questID then
-				local q = { id = questID, title = title, level = level, complete = isComplete == 1, objectives = {} }
-				for j = 1, (GetNumQuestLeaderBoards(i) or 0) do
-					local text, _, finished = GetQuestLogLeaderBoard(j, i)
-					q.objectives[#q.objectives + 1] = { text = text, done = finished }
-				end
-				out[#out + 1] = q
-			end
+			out[#out + 1] = q
 		end
 	end
 	return out
 end
 
 -- Professions ------------------------------------------------------------------
+-- Keyed by the English profession name (our data's key) whatever the client language,
+-- through the skill line ID. Each entry: { rank, max, id, name = the client's own name }.
+State.SKILL_IDS = {
+	[171] = "Alchemy", [164] = "Blacksmithing", [185] = "Cooking", [333] = "Enchanting",
+	[202] = "Engineering", [129] = "First Aid", [356] = "Fishing", [182] = "Herbalism",
+	[165] = "Leatherworking", [186] = "Mining", [393] = "Skinning", [197] = "Tailoring",
+}
+
+local function AddSkill(out, a)
+	if type(a) ~= "table" or a.isHeader or not a.skillID then return end
+	local key = State.SKILL_IDS[a.skillID]
+	if key and (a.rank or 0) > 0 and not out[key] then -- the skill list shows each profession twice
+		out[key] = { rank = a.rank, max = a.maxRank, id = a.skillID, name = a.name }
+	end
+end
+
 function State.Professions()
 	local out = {}
-	if GetNumSkillLines and GetSkillLineInfo then
-		for i = 1, GetNumSkillLines() do
-			local name, isHeader, _, rank, _, _, maxRank = GetSkillLineInfo(i)
-			if name and not isHeader and maxRank and maxRank > 1 then
-				out[name] = { rank = rank, max = maxRank }
-			end
-		end
-	end
-	if next(out) == nil and GetProfessions and GetProfessionInfo then
-		for _, idx in pairs({ GetProfessions() }) do
-			if idx then
-				local name, _, rank, maxRank = GetProfessionInfo(idx)
-				if name then out[name] = { rank = rank, max = maxRank } end
-			end
-		end
+	-- C_SkillInfo is the Forever skill API (the old GetSkillLineInfo is gone).
+	for i = 1, C_SkillInfo.GetNumSkillLines() do AddSkill(out, C_SkillInfo.GetSkillLineInfo(i)) end
+	-- a collapsed header hides its lines from the list; ask for each profession by ID too
+	for id, key in pairs(State.SKILL_IDS) do
+		if not out[key] then AddSkill(out, C_SkillInfo.GetSkillLineInfoByID(id)) end
 	end
 	return out
 end
@@ -70,36 +59,29 @@ function State.Skill(name)
 end
 
 -- Bags -------------------------------------------------------------------------
-local GetNumSlots = (C_Container and C_Container.GetContainerNumSlots) or _G.GetContainerNumSlots
-local GetNumFree  = (C_Container and C_Container.GetContainerNumFreeSlots) or _G.GetContainerNumFreeSlots
+-- Carried bags are 0 (backpack) to NUM_TOTAL_EQUIPPED_BAG_SLOTS (5 = the reagent bag).
+local function LastBag() return NUM_TOTAL_EQUIPPED_BAG_SLOTS or 5 end
 
 function State.BagSpace()
 	local free, total = 0, 0
-	for bag = 0, 4 do
-		local slots = GetNumSlots and GetNumSlots(bag) or 0
-		total = total + slots
-		local f = GetNumFree and GetNumFree(bag)
-		free = free + (f or 0)
+	for bag = 0, LastBag() do
+		total = total + (C_Container.GetContainerNumSlots(bag) or 0)
+		free = free + (C_Container.GetContainerNumFreeSlots(bag) or 0)
 	end
 	return free, total
 end
 
--- Item in bag slot -> itemID, count, link (works with both container APIs)
+-- Item in bag slot -> itemID, count, link, isBound, isLocked
 function State.BagItem(bag, slot)
-	if C_Container and C_Container.GetContainerItemInfo then
-		local info = C_Container.GetContainerItemInfo(bag, slot)
-		if info then return info.itemID, info.stackCount, info.hyperlink, info.isBound end
-	elseif _G.GetContainerItemInfo then
-		local _, count, _, _, _, _, link, _, _, itemID = _G.GetContainerItemInfo(bag, slot)
-		return itemID, count, link
-	end
+	local info = C_Container.GetContainerItemInfo(bag, slot)
+	if info then return info.itemID, info.stackCount, info.hyperlink, info.isBound, info.isLocked end
 end
 
 function State.EachBagItem(fn)
-	for bag = 0, 4 do
-		for slot = 1, (GetNumSlots and GetNumSlots(bag) or 0) do
-			local itemID, count, link, bound = State.BagItem(bag, slot)
-			if itemID then fn(bag, slot, itemID, count or 1, link, bound) end
+	for bag = 0, LastBag() do
+		for slot = 1, (C_Container.GetContainerNumSlots(bag) or 0) do
+			local itemID, count, link, bound, locked = State.BagItem(bag, slot)
+			if itemID then fn(bag, slot, itemID, count or 1, link, bound, locked) end
 		end
 	end
 end
@@ -126,30 +108,16 @@ local function TraitTalents()
 	return out
 end
 
+-- Forever talents are trait trees (C_ClassTalents / C_Traits); the old GetTalentInfo is gone.
 function State.Talents()
-	local okT, t = pcall(TraitTalents)
-	if okT and #t > 0 then return t end
-	local out = {}
-	if not (GetNumTalentTabs and GetNumTalents and GetTalentInfo) then return out end
-	for tab = 1, GetNumTalentTabs() do
-		for i = 1, (GetNumTalents(tab) or 0) do
-			local ok, name, _, tier, _, rank, maxRank = pcall(GetTalentInfo, tab, i)
-			if ok and name and rank and rank > 0 then
-				out[#out + 1] = ("%s %d/%d (tab %d, row %s)"):format(name, rank, maxRank or 0, tab, tostring(tier))
-			end
-		end
-	end
-	return out
+	local ok, t = pcall(TraitTalents)
+	return ok and t or {}
 end
 
--- Which talent functions exist in this client (Forever's talent API is unconfirmed;
--- Claude reads this from the snapshot to pick the right one).
+-- Which talent namespaces this client has, with their functions (UNCONFIRMED how Forever's
+-- Classic talent trees map onto C_Traits; Claude reads this from the snapshot).
 function State.TalentApi()
 	local found = {}
-	local function has(path, v) if v ~= nil then found[#found + 1] = path end end
-	has("GetNumTalentTabs", _G.GetNumTalentTabs); has("GetNumTalents", _G.GetNumTalents)
-	has("GetTalentInfo", _G.GetTalentInfo); has("GetTalentTabInfo", _G.GetTalentTabInfo)
-	has("GetUnspentTalentPoints", _G.GetUnspentTalentPoints); has("UnitCharacterPoints", _G.UnitCharacterPoints)
 	for _, ns_ in ipairs({ "C_ClassTalents", "C_Traits", "C_SpecializationInfo", "C_Talent", "C_TalentTree" }) do
 		local t = _G[ns_]
 		if type(t) == "table" then
@@ -166,45 +134,40 @@ function State.Spells()
 	local out = {}
 	-- Forever (modern engine): C_SpellBook skill lines, the modern spellbook API
 	local SB = C_SpellBook
-	if SB and SB.GetNumSpellBookSkillLines and SB.GetSpellBookSkillLineInfo and SB.GetSpellBookItemInfo then
-		local bank = (Enum and Enum.SpellBookSpellBank and Enum.SpellBookSpellBank.Player) or 0
-		for line = 1, (SB.GetNumSpellBookSkillLines() or 0) do
-			local info = SB.GetSpellBookSkillLineInfo(line)
-			if type(info) == "table" and not info.shouldHide then
-				local offset = info.itemIndexOffset or 0
-				for i = offset + 1, offset + (info.numSpellBookItems or 0) do
-					local ok, item = pcall(SB.GetSpellBookItemInfo, i, bank)
-					if ok and type(item) == "table" and item.name and not item.isPassive then
-						local sub = item.subName
-						out[#out + 1] = (sub and sub ~= "") and (item.name .. " (" .. sub .. ")") or item.name
-					end
+	local bank = Enum.SpellBookSpellBank.Player
+	for line = 1, (SB.GetNumSpellBookSkillLines() or 0) do
+		local info = SB.GetSpellBookSkillLineInfo(line)
+		if type(info) == "table" and not info.shouldHide then
+			local offset = info.itemIndexOffset or 0
+			for i = offset + 1, offset + (info.numSpellBookItems or 0) do
+				local ok, item = pcall(SB.GetSpellBookItemInfo, i, bank)
+				if ok and type(item) == "table" and item.name and not item.isPassive then
+					local sub = item.subName
+					out[#out + 1] = (sub and sub ~= "") and (item.name .. " (" .. sub .. ")") or item.name
 				end
 			end
-		end
-		return out
-	end
-	if not (GetNumSpellTabs and GetSpellTabInfo and GetSpellBookItemName) then return out end
-	for tab = 1, GetNumSpellTabs() do
-		local _, _, offset, num = GetSpellTabInfo(tab)
-		for slot = (offset or 0) + 1, (offset or 0) + (num or 0) do
-			local ok, name, sub = pcall(GetSpellBookItemName, slot, "spell")
-			if ok and name then out[#out + 1] = (sub and sub ~= "") and (name .. " (" .. sub .. ")") or name end
 		end
 	end
 	return out
 end
 
+-- Forever reports INVTYPE_NON_EQUIP_IGNORE (not "") for items you can't wear.
+function State.EquipSlot(equipLoc)
+	if type(equipLoc) ~= "string" or equipLoc == "" or equipLoc == "INVTYPE_NON_EQUIP_IGNORE" then return nil end
+	return equipLoc
+end
+
 -- Bag contents with values (for Claude's bag / profession / AH planning) ------------
 function State.Bags()
 	local byID = {}
-	local GetInfo = (C_Item and C_Item.GetItemInfo) or _G.GetItemInfo
+	local GetInfo = C_Item.GetItemInfo
 	local ah = _G.Auctionator and _G.Auctionator.API and _G.Auctionator.API.v1
 	State.EachBagItem(function(bag, _, itemID, count, link, bound)
 		local e = byID[itemID]
 		if not e then
 			local name, _, quality, ilvl, reqLevel, class, subclass, _, equipLoc, _, sellPrice = GetInfo(link or itemID)
 			e = { id = itemID, name = name or (link and link:match("%[(.-)%]")), count = 0, quality = quality,
-				ilvl = ilvl, req = reqLevel, type = class, subtype = subclass, slot = equipLoc ~= "" and equipLoc or nil,
+				ilvl = ilvl, req = reqLevel, type = class, subtype = subclass, slot = State.EquipSlot(equipLoc),
 				vendor = sellPrice, bound = bound or nil, bags = {} }
 			if ah and ah.GetAuctionPriceByItemID then
 				local ok, p = pcall(ah.GetAuctionPriceByItemID, "RidersOfBrohan", itemID)
@@ -261,9 +224,8 @@ function State.Gear()
 		if link then
 			local id = tonumber(link:match("item:(%d+)"))
 			local name = link:match("%[(.-)%]")
-			local ilvl
-			if C_Item and C_Item.GetDetailedItemLevelInfo then ilvl = C_Item.GetDetailedItemLevelInfo(link) end
-			local _, _, quality = (C_Item and C_Item.GetItemInfo or GetItemInfo)(link)
+			local ilvl = C_Item.GetDetailedItemLevelInfo(link)
+			local _, _, quality = C_Item.GetItemInfo(link)
 			out[#out + 1] = { slot = slot, id = id, name = name, ilvl = ilvl, quality = quality,
 				durability = (function() local c, m = GetInventoryItemDurability(slot) return c and m and m > 0 and math.floor(c / m * 100) or nil end)() }
 		end
@@ -273,27 +235,31 @@ end
 
 function State.Reputation()
 	local out = {}
-	local R = C_Reputation
-	if R and R.GetNumFactions and R.GetFactionDataByIndex then
-		for i = 1, R.GetNumFactions() do
-			local f = R.GetFactionDataByIndex(i)
-			if f and not f.isHeader and f.name then
-				out[#out + 1] = { name = f.name, standing = f.reaction, value = f.currentStanding, min = f.currentReactionThreshold, max = f.nextReactionThreshold }
-			end
-		end
-	elseif GetNumFactions and GetFactionInfo then
-		for i = 1, GetNumFactions() do
-			local name, _, standing, min, max, value, _, _, isHeader = GetFactionInfo(i)
-			if name and not isHeader then out[#out + 1] = { name = name, standing = standing, value = value, min = min, max = max } end
+	for i = 1, C_Reputation.GetNumFactions() do
+		local f = C_Reputation.GetFactionDataByIndex(i)
+		if f and not f.isHeader and f.name then
+			out[#out + 1] = { id = f.factionID, name = f.name, standing = f.reaction, value = f.currentStanding,
+				min = f.currentReactionThreshold, max = f.nextReactionThreshold }
 		end
 	end
 	return out
 end
 
+-- The quest data lists races by English name ("Human", "Night Elf", "High Order Skyborne").
+-- UnitRace's first value is the client's own name; its second is a fixed token, so map that.
+local RACE_BY_TOKEN = {
+	Human = "Human", Orc = "Orc", Dwarf = "Dwarf", NightElf = "Night Elf", Scourge = "Undead",
+	Tauren = "Tauren", Gnome = "Gnome", Troll = "Troll",
+}
+function State.RaceName()
+	local localName, token = UnitRace("player")
+	-- Forever's Skyborne tokens are UNCONFIRMED, so they fall back to the client's name
+	return RACE_BY_TOKEN[token] or localName
+end
+
 function State.Profile()
-	local raceName = UnitRace("player")
 	return {
-		raceName = raceName, -- localized name, matches the quest data's race lists ("Human", "High Order Skyborne"...)
+		raceName = State.RaceName(), -- English name, matches the quest data's race lists
 		hearth = GetBindLocation and GetBindLocation() or nil,
 		completed = State.CompletedQuests(),
 		gear = State.Gear(),
@@ -312,7 +278,7 @@ function State.Snapshot()
 		name = UnitName("player"), realm = GetRealmName(), race = race, class = class,
 		faction = UnitFactionGroup("player"), level = UnitLevel("player"),
 		xp = UnitXP("player"), xpMax = UnitXPMax("player"), rested = GetXPExhaustion() or 0,
-		money = GetMoney(), zone = GetZoneText(), subzone = GetSubZoneText(),
+		money = GetMoney(), zone = ns.Map.CurrentZone(), zoneLocal = GetZoneText(), subzone = GetSubZoneText(),
 		mapID = mapID, x = x and math.floor(x * 1000) / 10, y = y and math.floor(y * 1000) / 10,
 		bagsFree = free, bagsTotal = total,
 		quests = State.Quests(), professions = State.Professions(),

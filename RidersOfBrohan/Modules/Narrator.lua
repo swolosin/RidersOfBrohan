@@ -194,9 +194,7 @@ local function Completed() return ns.QuestData and ns.QuestData.Completed() or {
 local function Now() return (time and time()) or 0 end
 
 local function AddonLoaded(name)
-	local f = (C_AddOns and C_AddOns.IsAddOnLoaded) or IsAddOnLoaded
-	if not f then return false end
-	local ok, loaded = pcall(f, name)
+	local ok, loaded = pcall(C_AddOns.IsAddOnLoaded, name)
 	return ok and loaded and true or false
 end
 
@@ -205,11 +203,8 @@ function N.OtherVoice()
 	return nil
 end
 
--- Text to speech: which call this client takes. Classic Era style passes a destination
--- (SpeakText(voiceID, text, destination, rate, volume)); retail 12.0 dropped it
--- (SpeakText(voiceID, text, rate, volume, overlap)). We try the one the client looks like first,
--- and keep the one that works.
-N.api = nil       -- "dest" | "plain" | nil (no TTS in this client)
+-- Text to speech state (see N.SpeakNow for the call itself).
+N.api = nil       -- "plain" once a line was spoken, nil before that or with no TTS
 N.apiError = nil
 
 function N.Voices()
@@ -228,28 +223,16 @@ local function VoiceID()
 	return voices[1] and voices[1].voiceID or 0
 end
 
-local function Dest()
-	local d = Enum and Enum.VoiceTtsDestination
-	return d and (d.LocalPlayback or d.QueuedLocalPlayback) or 1
-end
-
-local function CallSpeak(kind, text)
-	local c = Cfg()
-	if kind == "dest" then
-		return pcall(C_VoiceChat.SpeakText, VoiceID(), text, Dest(), c.rate or 0, c.volume or 100)
-	end
-	return pcall(C_VoiceChat.SpeakText, VoiceID(), text, c.rate or 0, c.volume or 100)
-end
-
+-- Forever's signature (VoiceChatDocumentation.lua, forever branch):
+--   C_VoiceChat.SpeakText(voiceID, text, rate, volume, overlap)
+-- Retail's older form took a destination after the text; Forever has no
+-- Enum.VoiceTtsDestination, so there is only this one form.
 function N.SpeakNow(text)
 	if not (C_VoiceChat and C_VoiceChat.SpeakText) then N.apiError = "C_VoiceChat.SpeakText missing" return false end
-	local order = N.api and { N.api } or ((Enum and Enum.VoiceTtsDestination) and { "dest", "plain" } or { "plain", "dest" })
-	for _, kind in ipairs(order) do
-		local ok, err = CallSpeak(kind, text)
-		if ok then N.api, N.apiError = kind, nil return true end
-		N.apiError = tostring(err)
-	end
-	return false
+	local c = Cfg()
+	local ok, err = pcall(C_VoiceChat.SpeakText, VoiceID(), text, c.rate or 0, c.volume or 100, false)
+	if ok then N.api, N.apiError = "plain", nil else N.apiError = tostring(err) end
+	return ok
 end
 
 function N.Stop()

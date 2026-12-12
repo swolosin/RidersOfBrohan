@@ -16,6 +16,7 @@ Core.lua
 
 # Static data (sourced from WoW Forever leveling guides - see docs/DATA_SOURCES.md)
 Data\Zones.lua
+Data\ZoneIDs.lua
 Data\Routes.lua
 Data\Dungeons.lua
 Data\Gathering.lua

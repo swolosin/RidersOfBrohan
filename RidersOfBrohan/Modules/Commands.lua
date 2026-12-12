@@ -134,20 +134,11 @@ local function CleanupList()
 end
 
 local function AbandonOne(q)
-	if C_QuestLog and C_QuestLog.SetAbandonQuest and C_QuestLog.AbandonQuest then
-		if C_QuestLog.SetSelectedQuest then C_QuestLog.SetSelectedQuest(q.id) end
-		C_QuestLog.SetAbandonQuest()
-		C_QuestLog.AbandonQuest()
-		return true
-	elseif SetAbandonQuest and AbandonQuest and GetQuestLogIndexByID and SelectQuestLogEntry then
-		local idx = GetQuestLogIndexByID(q.id)
-		if not idx or idx == 0 then return false end
-		SelectQuestLogEntry(idx)
-		SetAbandonQuest()
-		AbandonQuest()
-		return true
-	end
-	return false
+	if not C_QuestLog.GetLogIndexForQuestID(q.id) then return false end
+	C_QuestLog.SetSelectedQuest(q.id)
+	C_QuestLog.SetAbandonQuest()
+	C_QuestLog.AbandonQuest()
+	return true
 end
 
 local function Cleanup(rest)
@@ -211,7 +202,7 @@ local function Sync(msg)
 	ns.Safe("selftest", ns.SelfTest.Run)
 	ns.State.Snapshot()
 	ns.Print(msg or "Saving your state for your AI assistant and reloading...")
-	ReloadUI()
+	C_UI.Reload()
 end
 
 -- Questing mode: off = no arrow, no guidance chat. On = sync, then find your place in the plan.

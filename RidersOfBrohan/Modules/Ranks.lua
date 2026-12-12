@@ -15,9 +15,8 @@ local function SpellName(id) return C_Spell and C_Spell.GetSpellName and C_Spell
 local function SpellRank(id) return RankOf(C_Spell and C_Spell.GetSpellSubtext and C_Spell.GetSpellSubtext(id)) end
 
 local function PickupSpellID(id)
-	if C_Spell and C_Spell.PickupSpell then C_Spell.PickupSpell(id) return true end
-	if _G.PickupSpell then _G.PickupSpell(id) return true end
-	return false
+	C_Spell.PickupSpell(id)
+	return true
 end
 
 -- spell name -> { id, rank } for the highest rank in your spellbook

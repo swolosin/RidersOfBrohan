@@ -13,8 +13,7 @@ local cache = {}
 
 function QD.Load()
 	if ROBDB then QD.db = ROBDB return true end
-	local load = (C_AddOns and C_AddOns.LoadAddOn) or LoadAddOn
-	if load then pcall(load, "RidersOfBrohan_Data") end
+	pcall(C_AddOns.LoadAddOn, "RidersOfBrohan_Data")
 	QD.db = ROBDB
 	return QD.db ~= nil
 end
@@ -22,7 +21,7 @@ end
 function QD.Ready() return QD.db ~= nil and QD.db.DB ~= nil end
 
 function QD.Who()
-	local raceName = UnitRace("player")
+	local raceName = ns.State.RaceName() -- English, like the quest data's race lists
 	local _, class = UnitClass("player")
 	local fac = UnitFactionGroup("player")
 	return { class = class, race = raceName, faction = fac == "Horde" and "H" or "A", level = UnitLevel("player") }

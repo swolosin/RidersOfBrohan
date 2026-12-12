@@ -41,7 +41,7 @@ local function ActionName(slot)
 		return t, n and (sub and sub ~= "" and (n .. " (" .. sub .. ")") or n) or tostring(id)
 	elseif t == "macro" then
 		local name = GetMacroInfo and GetMacroInfo(id)
-		return t, name or (GetActionText and GetActionText(slot)) or tostring(id)
+		return t, name or C_ActionBar.GetActionText(slot) or tostring(id)
 	elseif t == "item" then
 		local n = C_Item and C_Item.GetItemNameByID and C_Item.GetItemNameByID(id)
 		return t, n or tostring(id)
@@ -134,7 +134,7 @@ function Bars.Apply(doIt)
 			if b.spell then
 				local id = FindSpell(b.spell)
 				if id then
-					if C_Spell and C_Spell.PickupSpell then C_Spell.PickupSpell(id) else PickupSpell(id) end
+					C_Spell.PickupSpell(id)
 					ok = true
 				end
 			else

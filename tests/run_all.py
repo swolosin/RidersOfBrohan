@@ -2,7 +2,8 @@
 
     uv run --directory mcp python ../tests/run_all.py
 
-luacheck (when it's on PATH, or at C:\\Dev\\tools\\luacheck), the lint, and all four suites. Exit 1
+luacheck (when it's on PATH, or at C:\\Dev\\tools\\luacheck), the Forever API check, the lint, and all
+four suites. Exit 1
 if any fail. CI runs this same file on Windows, macOS and Linux (.github/workflows/ci.yml).
 """
 import os
@@ -17,7 +18,7 @@ LUACHECK = shutil.which("luacheck") or r"C:\Dev\tools\luacheck\luacheck.exe"
 steps = []
 if os.path.exists(LUACHECK):
     steps.append(("luacheck", [LUACHECK, "RidersOfBrohan", "RidersOfBrohan_Data/API.lua", "RidersOfBrohan_Data/Fixes.lua", "--codes", "-q"]))
-for name in ("lint", "run_tests", "run_db_tests", "run_mcp_tests"):
+for name in ("check_api", "lint", "run_tests", "run_db_tests", "run_mcp_tests"):
     steps.append((name, [sys.executable, os.path.join(ROOT, "tests", name + ".py")]))
 steps.append(("spot_check", [sys.executable, os.path.join(ROOT, "tools", "spot_check.py"), "--strict"]))
 
@@ -32,7 +33,7 @@ for name, cmd in steps:
     if not ok:
         failed.append(name)
         out = (r.stdout + r.stderr).splitlines()
-        for line in [l for l in out if "FAIL" in l or "LINT" in l or "rror" in l or "(W" in l][:15] or out[-15:]:
+        for line in [l for l in out if "FAIL" in l or "LINT" in l or "API " in l or "rror" in l or "(W" in l][:15] or out[-15:]:
             print("     " + line)
 print()
 print("All checks passed." if not failed else f"Failed: {', '.join(failed)}")

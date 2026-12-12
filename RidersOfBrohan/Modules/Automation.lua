@@ -33,10 +33,7 @@ end)
 -- repeatable turn-in (reputation, cloth): it would eat items you may want, so it's yours to click.
 function Auto.InLog(id)
 	if not id or id == 0 then return false end
-	if C_QuestLog and C_QuestLog.GetLogIndexForQuestID then return C_QuestLog.GetLogIndexForQuestID(id) ~= nil end
-	if GetQuestLogIndexByID then return (GetQuestLogIndexByID(id) or 0) > 0 end
-	for _, q in ipairs(ns.State.Quests()) do if q.id == id then return true end end
-	return false
+	return C_QuestLog.GetLogIndexForQuestID(id) ~= nil
 end
 
 ns:On("QUEST_PROGRESS", function()
@@ -61,7 +58,7 @@ ns:On("QUEST_COMPLETE", function()
 	local bestI, bestV = nil, -1
 	for i = 1, n do
 		local link = GetQuestItemLink and GetQuestItemLink("choice", i)
-		local price = link and C_Item and C_Item.GetItemInfo and select(11, C_Item.GetItemInfo(link)) or 0
+		local price = link and select(11, C_Item.GetItemInfo(link)) or 0
 		if (price or 0) > bestV then bestI, bestV = i, price or 0 end
 	end
 	if bestI then
@@ -124,7 +121,8 @@ end
 
 function Auto.SellList()
 	local entries = {}
-	ns.State.EachBagItem(function(bag, slot, itemID, count, link)
+	ns.State.EachBagItem(function(bag, slot, itemID, count, link, _, locked)
+		if locked then return end -- on the cursor, in a trade or mail: leave it alone
 		local _, _, quality, _, _, _, _, _, _, _, price = C_Item.GetItemInfo(link or itemID)
 		local plan = ns.SellPlan and ns.SellPlan[itemID]
 		local ahGain = plan and plan.vendor and ns.Auction and ns.Auction.GainFor and ns.Auction.GainFor(link, price, count)

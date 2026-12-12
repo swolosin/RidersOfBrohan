@@ -14,10 +14,7 @@ local reqSkill = {}
 for _, e in ipairs(ns.Herbs) do reqSkill[e[1]] = e[2] end
 for _, e in ipairs(ns.Ores) do reqSkill[e[1]] = e[2] end
 
-local function SpellName(id)
-	if C_Spell and C_Spell.GetSpellName then return C_Spell.GetSpellName(id) end
-	if GetSpellInfo then return (GetSpellInfo(id)) end
-end
+local function SpellName(id) return C_Spell.GetSpellName(id) end
 
 local function NodeKey(mapID, n) return mapID .. ":" .. math.floor(n.x * 1000) .. ":" .. math.floor(n.y * 1000) end
 

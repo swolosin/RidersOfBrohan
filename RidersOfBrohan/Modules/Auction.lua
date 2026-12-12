@@ -81,7 +81,7 @@ end
 function AH.Suggestions()
 	local byID, list = {}, {}
 	local need, alchemy = QuestItems(), ns.State.Skill("Alchemy")
-	local GetInfo = (C_Item and C_Item.GetItemInfo) or _G.GetItemInfo
+	local GetInfo = C_Item.GetItemInfo
 	ns.State.EachBagItem(function(_, _, itemID, count, link, bound)
 		if not link or bound then return end
 		if byID[link] then byID[link].count = byID[link].count + count return end
@@ -285,7 +285,7 @@ end)
 -- Grey items at a vendor ---------------------------------------------------------------------
 local function VendorReport()
 	local n, value = 0, 0
-	local GetInfo = (C_Item and C_Item.GetItemInfo) or _G.GetItemInfo
+	local GetInfo = C_Item.GetItemInfo
 	ns.State.EachBagItem(function(_, _, _, count, link)
 		local _, _, quality, _, _, _, _, _, _, _, vendor = GetInfo(link)
 		if quality == 0 and (vendor or 0) > 0 then n, value = n + count, value + vendor * count end

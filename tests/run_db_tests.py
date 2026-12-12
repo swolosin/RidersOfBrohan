@@ -165,6 +165,13 @@ check("chain: The Visiting Mage follows Draenethyst Crystals", list(c.before.val
 c = DB.Chain(6383, tauren, lua.eval("{ [742] = true }"))
 check("chain: any-one-of picks the one you did", list(c.before.values())[-1:] == [742], list(c.before.values()))
 check("chain: a lone quest is 1 of 1", DB.Chain(9, human_priest, None).total == 1)
+# the core addon carries its own copy of the zone table (the data addon loads on demand)
+core = lua51.LuaRuntime(unpack_returned_tuples=True)
+core.execute("ROB_CORE = {}")
+core.eval("function(src) return assert(loadstring(src)) end")(
+    open(os.path.join(ROOT, "RidersOfBrohan", "Data", "ZoneIDs.lua"), encoding="utf-8").read())("RidersOfBrohan", core.eval("ROB_CORE"))
+core_zones = dict(core.eval("ROB_CORE.ZoneIDs").items())
+check("core ZoneIDs.lua matches the data addon's zone table", core_zones == dict(ns.zones.items()), len(core_zones))
 print(f"meta: {dict(ns.meta)}")
 print("All DB tests passed." if not fails else f"{len(fails)} failed")
 sys.exit(1 if fails else 0)

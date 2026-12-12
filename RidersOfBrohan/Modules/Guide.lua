@@ -394,11 +394,16 @@ function Guide.CheckOffer(npcID, offered)
 	Guide:Recompute()
 end
 
-local function NpcID()
-	local guid = UnitGUID and UnitGUID("npc")
+function Guide.NpcFromGUID(guid)
 	if type(guid) ~= "string" or (issecretvalue and issecretvalue(guid)) then return nil end
-	return tonumber(guid:match("^%a+%-%d+%-%d+%-%d+%-%d+%-(%d+)"))
+	-- Creature-0-server-instance-zone-npcID-spawn. Forever scrambles the server and spawn
+	-- fields, so split on "-" and read field 6 instead of matching digits.
+	local kind, _, _, _, _, id = strsplit("-", guid)
+	if kind ~= "Creature" and kind ~= "Vehicle" then return nil end
+	return tonumber(id)
 end
+
+local function NpcID() return Guide.NpcFromGUID(UnitGUID("npc")) end
 
 local listSeen = 0
 ns:On("GOSSIP_SHOW", function()
@@ -429,7 +434,7 @@ ns:On("PLAYER_LEVEL_UP", function() notOffered = {} end)
 
 -- Contextual coaching ------------------------------------------------------------------
 local function ZoneAdvice()
-	local zone = GetZoneText()
+	local zone = ns.Map.CurrentZone()
 	local z = ns.Zones[zone]
 	if not z then return end
 	local level = UnitLevel("player")
@@ -470,7 +475,7 @@ ns:On("CG_READY", function()
 	C_Timer.NewTicker(2, function() ns.Safe("tick", function()
 		-- travel goals finish when you enter the zone
 		local c = Guide.current
-		if c and c.kind == "travel" and c.zoneName == GetZoneText() then Soon() return end
+		if c and c.kind == "travel" and c.zoneName == ns.Map.CurrentZone() then Soon() return end
 		if GetTime() - lastPick > 4 then Guide:Recompute() end
 	end) end)
 	C_Timer.NewTicker(30, function() ns.Safe("periodic", Periodic) end)

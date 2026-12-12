@@ -244,8 +244,13 @@ def main():
         function GetInventoryItemLink(_, slot) if slot == 16 then return "|cff1eff00|Hitem:2589::::|h[Linen Cloth Staff]|h|r" end end
         function GetInventoryItemDurability(slot) return 30, 40 end
         function GetBindLocation() return "Darkshire" end
-        function GetNumFactions() return 2 end
-        function GetFactionInfo(i) if i == 1 then return "Alliance", "", 0, 0, 0, 0, false, false, true end return "Stormwind", "", 5, 3000, 9000, 4500, false, false, false end
+        C_Item.GetDetailedItemLevelInfo = function() return 8 end
+        C_Reputation.GetNumFactions = function() return 2 end
+        C_Reputation.GetFactionDataByIndex = function(i)
+            if i == 1 then return { factionID = 469, name = "Alliance", isHeader = true } end
+            return { factionID = 72, name = "Stormwind", isHeader = false, reaction = 5,
+                currentReactionThreshold = 3000, nextReactionThreshold = 9000, currentStanding = 4500 }
+        end
     """)
     snap = ns.State.Snapshot()
     prof = snap.profile
@@ -253,7 +258,50 @@ def main():
     check("profile completed quests sorted", list(prof.completed.values()) == [5, 7, 783])
     check("profile gear", prof.gear[1].id == 2589 and prof.gear[1].durability == 75 and prof.gear[1].name == "Linen Cloth Staff")
     check("profile reputation skips headers", len(prof.reputation) == 1 and prof.reputation[1].name == "Stormwind")
-    check("profile hearth + race name", prof.hearth == "Darkshire" and prof.raceName is not None)
+    check("profile hearth + race name", prof.hearth == "Darkshire" and prof.raceName == "Human")
+    lua.execute("WOW.realUnitRace = UnitRace function UnitRace() return 'Elfo de la noche', 'NightElf' end")
+    check("race name is English on a non-English client", ns.State.RaceName() == "Night Elf")
+    lua.execute("UnitRace = WOW.realUnitRace")
+
+    # Forever / locale correctness (2026-12-12 code review)
+    lua.execute("WOW.keptSkills = WOW.skills WOW.skills = { { 'Herbalism', 90, 150 }, { 'Alchemy', 40, 75 } }")
+    profs = ns.State.Professions()
+    check("professions: each listed once, keyed by English name via skill ID",
+          len(list(profs.keys())) == 2 and profs.Herbalism.rank == 90 and profs.Alchemy.id == 171)
+    lua.execute("WOW.skills = WOW.keptSkills")
+    check("zone key: English name from the map ID", ns.Map.Key(1436) == "Westfall" and ns.Map.IdByName("westfall") == 1436)
+    lua.execute("WOW.realInfo = C_Map.GetMapInfo C_Map.GetMapInfo = function(id) local m = WOW.realInfo(id) "
+                "if m and id == 1436 then return setmetatable({ name = 'Páramos de Poniente' }, { __index = m }) end return m end")
+    check("zone key stays English on a Spanish client", ns.Map.Key(1436) == "Westfall" and ns.Map.CurrentZone() == "Westfall"
+          and ns.Map.Name(1436) == "Páramos de Poniente")
+    lua.execute("C_Map.GetMapInfo = WOW.realInfo")
+    check("own loot lines only", ns.Panel.IsOwnLoot("You receive loot: |Hitem:2589|h[Linen Cloth]|hx2")
+          and ns.Panel.IsOwnLoot("You create: [Minor Healing Potion].") and not ns.Panel.IsOwnLoot("Bob receives loot: [Linen Cloth]."))
+    lua.execute("WOW.keptLoot = LOOT_ITEM_SELF LOOT_ITEM_SELF = 'Recibes botín: %s' RidersOfBrohan.Panel._resetLoot()")
+    check("own loot matches the client's own language", ns.Panel.IsOwnLoot("Recibes botín: [Lino]"))
+    lua.execute("LOOT_ITEM_SELF = WOW.keptLoot RidersOfBrohan.Panel._resetLoot()")
+    check("npc ID from an obfuscated GUID", ns.Guide.NpcFromGUID("Creature-0-a1b2-c3-1436-235-0000ZZ9F") == 235
+          and ns.Guide.NpcFromGUID("Player-1-0ABC") is None)
+    check("non-wearables have no gear slot", ns.State.EquipSlot("INVTYPE_NON_EQUIP_IGNORE") is None
+          and ns.State.EquipSlot("") is None and ns.State.EquipSlot("INVTYPE_HEAD") == "INVTYPE_HEAD")
+    lua.execute("WOW.watched = { name = 'Stormwind', reaction = 5, currentReactionThreshold = 3000, nextReactionThreshold = 9000, currentStanding = 4500 }")
+    ctx = ns.Panel.Context()
+    check("window shows the watched reputation (C_Reputation)", ctx.rep == "Stormwind: Friendly, 1500 / 6000.", ctx.rep)
+    lua.execute("WOW.watched = nil")
+    missing = lua.eval("""(function()
+        local ns, names, miss = RidersOfBrohan, {}, {}
+        for z in pairs(ns.Zones) do names[z] = true end
+        for _, steps in pairs(ns.Routes) do for _, st in ipairs(steps) do for _, z in ipairs(st.zones) do names[z] = true end end end
+        for _, z in pairs(ns.StartZones) do names[z] = true end
+        for _, kind in pairs(ns.GatherZones) do for _, b in ipairs(kind) do for _, z in ipairs(b[3] or {}) do names[z] = true end end end
+        names["@start"] = nil
+        local known = {}
+        for _, n in pairs(ns.ZoneIDs) do known[n] = true end
+        for z in pairs(names) do if not known[z] then miss[#miss + 1] = z end end
+        table.sort(miss)
+        return table.concat(miss, ", ")
+    end)()""")
+    check("every zone our data names has a map ID (non-English clients)", missing == "", missing)
 
     # tracker + tooltips work from the quest log alone
     lua.execute("WOW.quests = { { title = 'Gnolls', questID = 124, level = 20, isHeader = false } }")
@@ -691,7 +739,11 @@ def main():
             C_VoiceChat = { said = {},
                 GetTtsVoices = function() return { { voiceID = 7, name = 'Voice A' }, { voiceID = 9, name = 'Voice B' } } end,
                 SpeakText = function(v, text, rate, volume, overlap)
-                    if type(overlap) == 'number' then error('bad argument #5') end
+                    -- Forever: (voiceID, text, rate, volume, overlap); no destination argument
+                    if type(text) ~= 'string' or type(rate) ~= 'number' or type(volume) ~= 'number' or type(overlap) ~= 'boolean' then
+                        error('bad arguments to SpeakText')
+                    end
+                    C_VoiceChat.last = { v = v, rate = rate, volume = volume }
                     table.insert(C_VoiceChat.said, text)
                 end,
                 StopSpeakingText = function() C_VoiceChat.stopped = true end }
@@ -722,15 +774,16 @@ def main():
         check("story is the current quest when it's in your log", N.Current(ns.char.journal, lua.eval("{ [57] = {} }")) == 57)
         ctx = lua.eval("{ feed = {}, story = { 'The Night Watch (level 24)' } }")
         check("window shows a quest story section", any(s.key == "story" for s in ns.Panel.Sections(ctx).values()))
-        lua.execute("C_VoiceChat.said = {} N_api = nil")
+        lua.execute("C_VoiceChat.said = {}")
         N.api = None
-        lua.execute("Enum.VoiceTtsDestination = { LocalPlayback = 1 }")
-        check("tries the destination signature, falls back to the plain one", N.SpeakNow("hi") is True and N.api == "plain", N.apiError)
-        lua.execute("C_AddOns.IsAddOnLoaded = function(n) return n == 'VoiceOver' end C_VoiceChat.said = {}")
+        ns.db.voice.volume = 80
+        check("speaks with the Forever signature (voice, text, rate, volume, overlap)",
+              N.SpeakNow("hi") is True and N.api == "plain" and lua.eval("C_VoiceChat.last.volume") == 80, N.apiError)
+        lua.execute("WOW.realIsLoaded = C_AddOns.IsAddOnLoaded C_AddOns.IsAddOnLoaded = function(n) return n == 'VoiceOver' end C_VoiceChat.said = {}")
         N.Stop()
         lua.execute("RidersOfBrohan:Fire('QUEST_DETAIL')")
         check("another narration addon reads the quest, not us", len(list(lua.eval("C_VoiceChat.said").values())) == 0 and N.OtherVoice() == "VoiceOver")
-        lua.execute("C_AddOns.IsAddOnLoaded = nil C_VoiceChat = nil Enum.VoiceTtsDestination = nil")
+        lua.execute("C_AddOns.IsAddOnLoaded = WOW.realIsLoaded C_VoiceChat = nil")
         N.api = None
         check("no TTS in the client: no error", N.SpeakNow("hi") is False and N.Status().find("TTS: none") is not None)
         lua.execute("WOW._kept = WOW.printed WOW.printed = {} SlashCmdList.RIDERSOFBROHAN('voice off')")

@@ -182,10 +182,12 @@ end
 
 function P.Context()
 	local ctx = { feed = P.feed }
-	if ns.LoreFor then ctx.lore, ctx.loreWhere = ns.LoreFor(GetZoneText and GetZoneText(), GetSubZoneText and GetSubZoneText()) end
-	if GetWatchedFactionInfo then
-		local ok, name, standing, lo, hi, value = pcall(GetWatchedFactionInfo)
-		if ok then ctx.rep = P.RepLine(name, standing, lo, hi, value) end
+	-- Lore is keyed by English names: the zone comes from the map ID, the subzone text is
+	-- the client's own (so subzone lore only matches on English clients).
+	if ns.LoreFor then ctx.lore, ctx.loreWhere = ns.LoreFor(ns.Map.CurrentZone(), GetSubZoneText()) end
+	local f = C_Reputation.GetWatchedFactionData()
+	if f and f.name then
+		ctx.rep = P.RepLine(f.name, f.reaction, f.currentReactionThreshold, f.nextReactionThreshold, f.currentStanding)
 	end
 	local DB = DBReady()
 	if DB and DB.KeepReason and ns.Automation and ns.Automation.KeepContext then
@@ -323,8 +325,35 @@ end
 
 -- A line in the feed when you loot something worth knowing about, once per item per 10 minutes.
 local lootSeen = {}
+-- CHAT_MSG_LOOT also carries other players' loot. Our own lines use these client strings
+-- ("You receive loot: %s" in English, translated on other clients), so build the match
+-- patterns from them instead of looking for the English words.
+local selfLoot
+local function SelfLootPatterns()
+	if selfLoot then return selfLoot end
+	selfLoot = {}
+	for _, key in ipairs({ "LOOT_ITEM_SELF", "LOOT_ITEM_SELF_MULTIPLE", "LOOT_ITEM_PUSHED_SELF",
+		"LOOT_ITEM_PUSHED_SELF_MULTIPLE", "LOOT_ITEM_CREATED_SELF", "LOOT_ITEM_CREATED_SELF_MULTIPLE" }) do
+		local fmt = _G[key]
+		if type(fmt) == "string" then
+			local pat = fmt:gsub("([%(%)%.%+%-%*%?%[%]%^%$])", "%%%1"):gsub("%%s", ".+"):gsub("%%d", "%%d+")
+			selfLoot[#selfLoot + 1] = "^" .. pat
+		end
+	end
+	if #selfLoot == 0 then selfLoot[1] = "^You receive" end
+	return selfLoot
+end
+
+function P._resetLoot() selfLoot = nil end -- tests switch the client strings
+
+function P.IsOwnLoot(msg)
+	if type(msg) ~= "string" then return false end
+	for _, pat in ipairs(SelfLootPatterns()) do if msg:find(pat) then return true end end
+	return false
+end
+
 function P.OnLoot(msg)
-	if type(msg) ~= "string" or not msg:find("^You receive") then return end
+	if not P.IsOwnLoot(msg) then return end
 	local id = tonumber(msg:match("|Hitem:(%d+)"))
 	local DB = id and DBReady()
 	if not (DB and DB.KeepReason and ns.Automation) then return end
