@@ -20,6 +20,8 @@ local function Help()
 		"|cffffff00/rob auto on|off|r - quest turn-in, vendor selling, repair, spell ranks (|cffffff00/rob autoquest|autoaccept|autosell|autorepair on|off|r)",
 		"|cffffff00/rob cleanup|r - list quests not on your plan   |cffffff00/rob cleanup yes|r - abandon them",
 		"|cffffff00/rob route|r - leveling route   |cffffff00/rob dungeons|r - dungeons for your level",
+		"|cffffff00/rob camp|r - what camping can do for you now (campfire, your profession's object, rested XP)",
+		"|cffffff00/rob completionist on|off|r - take every at-level quest in your area (on) or only the best XP",
 		"|cffffff00/rob ah|r - what's worth selling; at the AH, click an item and the form is filled in",
 		"|cffffff00/rob sync|r - save your state for your AI (reloads UI)   |cffffff00/rob selftest|r - check everything works",
 		"|cffffff00/rob arrow lock|unlock|reset|hide|show|scale <n>|r",
@@ -288,6 +290,8 @@ Handle = function(msg)
 	elseif cmd == "cleanup" then Cleanup(rest:lower())
 	elseif cmd == "route" then Route()
 	elseif cmd == "dungeons" then Dungeons()
+	elseif cmd == "camp" or cmd == "camping" then ns.Camp.Report()
+	elseif cmd == "completionist" then Toggle("completionist", "Completionist (do every at-level quest in your area)", rest:lower())
 	elseif cmd == "ah" then ns.Auction.Report()
 	elseif cmd == "selftest" or cmd == "test" then ns.SelfTest.Print()
 	elseif cmd == "sync" then Sync()

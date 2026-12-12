@@ -101,6 +101,11 @@ hzz = list(DB.ZoneOverview(o14, none, none).values())
 hz = [z.map for z in hzz if z.quests >= 3]  # a neutral quest or two (Keeper of the Flame) can sit in an Alliance zone
 check("zone picks at 14 (Horde) have no Alliance zones", 1436 not in hz and 1429 not in hz and len(hz) > 2, hz[:5])
 check("workable here: stew mobs near the Saldean farm", DB.WorkableAt(stew, w13, DB.Area(stew, w13)) is True)
+for race, fac, m, x, y, want in (("Human", "A", 1429, 48, 42, 95998), ("Orc", "H", 1411, 50, 50, 96604), ("Night Elf", "A", 1438, 57, 60, 96606), ("Undead", "H", 1420, 60, 50, 96607)):
+    cq = DB.CampingQuests(lua.eval(f'{{ class = "WARRIOR", race = "{race}", faction = "{fac}", level = 5 }}'), none, m, x, y)
+    check(f"camping unlock quest for a new {race}", cq.unlocked is False and cq.outdoors == want, cq.outdoors)
+cq = DB.CampingQuests(lua.eval('{ class = "WARRIOR", race = "Human", faction = "A", level = 8 }'), lua.eval("{ [95998] = true }"))
+check("Camping 101 per profession after the unlock", cq.unlocked is True and cq.course["Leatherworking"] and cq.course["Cooking"] == 96626, dict(cq.course))
 print(f"meta: {dict(ns.meta)}")
 print("All DB tests passed." if not fails else f"{len(fails)} failed")
 sys.exit(1 if fails else 0)

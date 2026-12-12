@@ -409,3 +409,38 @@ function DB.ZoneOverview(who, completed, inLog)
 	table.sort(out, function(a, b) if a.xp ~= b.xp then return a.xp > b.xp end return a.map < b.map end)
 	return out
 end
+
+---------------------------------------------------------------------------------------------------
+-- Camping quests (cat = "Camping" in the baked data): one "The Great Outdoors" per starting area
+-- unlocks camping; its follow-ups "Camping 101: <Profession>" teach each profession's camp object.
+-- Returns { unlocked = bool, outdoors = questId or nil (nearest you can take), course = { [prof] = id } }.
+---------------------------------------------------------------------------------------------------
+function DB.CampingQuests(who, completed, map, x, y)
+	completed = completed or {}
+	local out, outdoorsIds = { unlocked = false, course = {} }, {}
+	for id, q in pairs(ns.quests or {}) do
+		if q.cat == "Camping" and q.n == "The Great Outdoors" then
+			outdoorsIds[#outdoorsIds + 1] = id
+			if completed[id] then out.unlocked = true end
+		end
+	end
+	table.sort(outdoorsIds)
+	local bestD
+	for _, id in ipairs(outdoorsIds) do
+		local q = ns.quests[id]
+		if not completed[id] and DB.Eligible(q, { class = who.class, race = who.race, faction = who.faction, level = math.max(who.level or 1, q.min or 1) }) == true and q.sl then
+			local d = (map and q.sl[1] == map and x) and ((q.sl[2] - x) ^ 2 + (q.sl[3] - y) ^ 2) or 1e9 + id
+			if not bestD or d < bestD then out.outdoors, bestD = id, d end
+		end
+	end
+	for _, id in ipairs(outdoorsIds) do
+		if completed[id] then
+			for _, nid in ipairs(ns.quests[id].nx or {}) do
+				local f = ns.quests[nid]
+				local prof = f and f.n and f.n:match("^Camping 101: (.+)$")
+				if prof and not completed[nid] and DB.Eligible(f, who) == true then out.course[prof] = nid end
+			end
+		end
+	end
+	return out
+end

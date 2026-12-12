@@ -486,6 +486,28 @@ def main():
         check("judge: completionist keeps an in-area quest at your level", v == "do" and "finishing this area" in why, why)
         v, why, _ = O.Judge(lua.eval("{ l = 6, xp = 200, k = { { 1, 6 } } }"), lua.eval("{ level = 6, xpMax = 2800, turninNear = false }"))
         check("judge: turn-in far -> skip", v == "skip" and "far" in why, why)
+        # camping coach (pure)
+        Camp = ns.Camp
+        def advice(ctx):
+            return {a.key: a.text for a in Camp.Advice(lua.eval(ctx)).values()}
+        a = advice("{ level = 5, class = 'WARRIOR', professions = {}, restedPct = 0, quests = { unlocked = false, outdoors = 95998, course = {} }, outdoorsWhere = 'from Sam' }")
+        check("camp: not unlocked -> points to The Great Outdoors, nothing else", list(a) == ["unlock"] and "The Great Outdoors" in a["unlock"], a)
+        a = advice("{ level = 3, class = 'WARRIOR', professions = {}, quests = { unlocked = false, outdoors = 95998, course = {} } }")
+        check("camp: too low to unlock -> quiet", a == {}, a)
+        a = advice("{ level = 16, class = 'MAGE', professions = { Leatherworking = { rank = 25 }, Cooking = { rank = 70 }, Herbalism = { rank = 12 } }, restedPct = 2, quests = { unlocked = true, course = { Leatherworking = 97922 } } }")
+        check("camp: leatherworker low on rest -> Camp Tent", "tent" in a and "Camp Tent" in a["obj:Leatherworking"] and "Camping 101" in a["obj:Leatherworking"], a)
+        check("camp: campfire tier and next kit", "Basic Campfire" in a["fire"] and "Journeyman Campfire" in a["fire_next"] and "Lord Serpentis" in a["fire_next"], a)
+        check("camp: profession under 20 -> what 20 brings", "soon:Herbalism" in a and "Incense Candle" in a["soon:Herbalism"])
+        check("camp: caster told which camps to look for", "Mana Well" in a["role"])
+        check("camp: sleeping bag chain mentioned at 14+", "bag" in a)
+        a = advice("{ level = 20, class = 'MAGE', professions = { Herbalism = { rank = 50 }, Cooking = { rank = 230 } }, restedPct = 40, quests = { unlocked = true, course = {} } }")
+        check("camp: own class buff doesn't stack (mage + Incense Candle)", "Arcane Intellect" in a["obj:Herbalism"], a["obj:Herbalism"])
+        check("camp: expert campfire at 220+", "Expert Campfire" in a["fire"] and "fire_next" not in a)
+        check("camp: no rest nag with plenty of rested XP", "tent" not in a and "rest" not in a)
+        a = advice("{ level = 30, class = 'WARRIOR', professions = { Mining = { rank = 120 }, Cooking = { rank = 10 } }, restedPct = 10, quests = { unlocked = true, course = {} } }")
+        check("camp: tier 2 blueprint named when close", "Rock Garden" in a.get("up:Mining", "") and "Relic Guardian" in a["up:Mining"], a)
+        check("camp: melee told which camps to look for", "Sharpening Wheel" in a["role"])
+        check("camp: nothing invents a campfire reputation", not any("reputation" in t.lower() for t in a.values()))
         # extra quests: stand on a quest giver in Elwynn; never asks, only adds what's on the way
         lua.execute("WOW.level = 9 WOW.quests = {} WOW.keepNotes = ns_notes")
         keepNotes = ns.Plan
