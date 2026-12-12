@@ -1,23 +1,27 @@
--- Off-plan quests right next to you: "this isn't the plan, but <quest> is right here" with an
--- honest do-it / skip-it call. Checks every few seconds out of combat:
---   * a quest giver within GIVER yards whose quest you can take and that isn't in the plan
---   * you're standing in the kill/loot area of such a quest (giver in this zone)
--- "Do it" adds it to your focus (map pins, arrow to the giver) and tells the AI on next sync;
--- "Skip" never asks about it again; "Later" asks again in 15 minutes.
+-- Extra quests: the plan decides what's worth doing; this only catches good quests it missed.
+-- It never asks and never interrupts. Every few seconds, out of combat, it looks at quest givers
+-- next to you and quietly adds a quest to the route when BOTH are true:
+--   * the XP is worth the work (O.Judge says "do")
+--   * it's on your way: objective and turn-in are near a stop you still have in the plan
+-- Added quests get map pins, and the arrow takes the short detour (O.Detour, used by Guide.lua).
+-- One chat line per town says what was added. Anything else is ignored in silence.
+-- /rob skip drops an added quest for good; /rob extras off turns the whole thing off.
 local _, ns = ...
 local O = {}
 ns.Opportunity = O
 
-O.GIVER, O.AREA, O.EVERY, O.SNOOZE = 45, 90, 4, 900
+O.GIVER, O.EVERY = 80, 4      -- yards to a quest giver; seconds between checks
+O.ROUTE = 400                 -- yards from a remaining plan stop that still count as "on your way"
+O.HANDIN, O.WORK, O.STAY = 60, 150, 250 -- detour distances: hand in, start an objective, stay on it
 
 -- Pure judgement (tested) -----------------------------------------------------------------
 -- q = quest record; ctx = { level, xpMax, turninNear (bool), dropChance (avg 0-1 or nil) }
--- returns verdict ("do" / "skip"), reason, effort (rough number of kills/loots)
+-- returns verdict ("do" / "skip"), reason, effort (rough number of kills/loots; 99 = never)
 function O.Judge(q, ctx)
 	local level, xp = ctx.level or 1, q.xp or 0
 	if q.im then return "skip", "it's a dungeon quest - only worth it with a group going there", 99 end
 	if q.l and q.l - level >= 4 then return "skip", ("it's level %d - too dangerous for now, come back later"):format(q.l), 99 end
-	if q.l and level - q.l >= 6 then return "skip", "it's far below your level - almost no XP", 0 end
+	if q.l and level - q.l >= 6 then return "skip", "it's far below your level - almost no XP", 99 end
 	local effort = 0
 	for _, k in ipairs(q.k or {}) do effort = effort + (k[2] or 1) end
 	for _, it in ipairs(q.it or {}) do effort = effort + (it[2] or 1) / math.max(ctx.dropChance or 0.5, 0.15) end
@@ -33,12 +37,43 @@ function O.Judge(q, ctx)
 	return "skip", xpText .. (" for about %d kills/loots - too much work for the return"):format(math.ceil(effort)), effort
 end
 
--- Finding them -----------------------------------------------------------------------------
-local seen = {} -- questID -> time asked
-local function Snoozed(id)
-	local skip = ns.char.oppSkip and ns.char.oppSkip[id]
-	if skip then return true end
-	return seen[id] and GetTime() - seen[id] < O.SNOOZE
+-- The route ----------------------------------------------------------------------------------
+-- remaining plan stops as { mapID, x, y (0-1) }; nil without an active plan
+function O.Stops()
+	local ps = ns.Guide:PlanStatus()
+	if ps.status ~= "active" then return nil end
+	local out, wps = {}, ns.Plan.waypoints
+	for i = ps.step, #wps do
+		local w = wps[i]
+		if w.x and w.y then out[#out + 1] = { mapID = w.mapID or ns.Map.IdByName(w.zone), x = w.x / 100, y = w.y / 100 } end
+	end
+	return out
+end
+
+local function Near(a, b)
+	local ac, ax, ay = ns.Map.World(a.mapID, a.x, a.y)
+	local bc, bx, by = ns.Map.World(b.mapID, b.x, b.y)
+	return ac ~= nil and ac == bc and (ns.Map.Vector(ax, ay, bx, by)) <= O.ROUTE
+end
+
+-- Is this place near any stop? (tested)
+function O.OnRoute(spot, stops)
+	if not (spot and spot.mapID and spot.x) then return false end
+	for _, s in ipairs(stops) do if s.mapID and Near(spot, s) then return true end end
+	return false
+end
+
+-- Objective (if it has one) and turn-in both on the way?
+function O.Fits(id, stops)
+	if not O.OnRoute(ns.QuestLoc.FinisherForQuest(id), stops) then return false end
+	local q = ns.QuestData.Quest(id)
+	if not q then return false end
+	-- nothing to kill or collect: a delivery if it ends at someone else; back to the giver = hidden work
+	if not q.k and not q.it then return q.e ~= nil and q.e ~= q.s end
+	for _, spot in ipairs(ns.QuestLoc.ObjectiveSpots(id)) do
+		if O.OnRoute(spot, stops) then return true end
+	end
+	return false -- elsewhere, or we don't know where: not our call to add it
 end
 
 local function AvgDrop(q)
@@ -51,119 +86,95 @@ local function AvgDrop(q)
 	return n > 0 and total / n or nil
 end
 
-function O.Context(q)
-	local near
-	if q.el then
+function O.Context(q, turninNear)
+	if turninNear == nil and q.el then
 		local d = ns.Map.FromPlayer(q.el[1], q.el[2] / 100, q.el[3] / 100)
-		near = d ~= nil and d < 900
+		turninNear = d ~= nil and d < 900
 	end
-	return { level = UnitLevel("player"), xpMax = UnitXPMax("player"), turninNear = near, dropChance = AvgDrop(q), minPct = ns.Focus.MinXpPct() }
+	return { level = UnitLevel("player"), xpMax = UnitXPMax("player"), turninNear = turninNear, dropChance = AvgDrop(q), minPct = ns.Focus.MinXpPct() }
 end
 
+-- Good, on-route quests from givers around you that the plan doesn't have: list of { id, q }
 function O.Find()
-	local QD = ns.QuestData
-	if not (QD and QD.Ready()) then return nil end
-	local plan, inLog = ns.Focus.PlanQuests(), QD.InLog()
-	local mapID = ns.Map.PlayerPos()
-	if not mapID then return nil end
-	local zone = ns.Map.ZoneOf(mapID) or mapID
-	local level = UnitLevel("player")
+	local QD, out = ns.QuestData, {}
+	if not (QD and QD.Ready()) then return out end
+	local stops = O.Stops()
+	if not stops or #stops == 0 then return out end -- no plan: the guide already walks you quest to quest
+	local plan, dropped = ns.Focus.PlanQuests(), ns.char.oppSkip or {}
 	for _, id in ipairs(QD.Available()) do
 		local q = QD.Quest(id)
-		local here = q and q.sl and (q.sl[1] == mapID or q.sl[1] == zone)
-		local worthAsking = q and not q.im and not (q.l and level - q.l >= 6)
-		if here and worthAsking and not plan[id] and not inLog[id] and not Snoozed(id) and not (ns.SkipQuests and ns.SkipQuests[id]) then
-			if q.sl then
-				local d = ns.Map.FromPlayer(q.sl[1], q.sl[2] / 100, q.sl[3] / 100)
-				if d and d <= O.GIVER then return id, q, "giver" end
-			end
-			-- standing in its objective area, giver in this zone
-			do
-				for _, k in ipairs(q.k or {}) do
-					local n = QD.NPC(k[1])
-					local c = n and n.c
-					if c then
-						local d = ns.Map.FromPlayer(c[1], c[2] / 100, c[3] / 100)
-						if d and d <= O.AREA then return id, q, "area" end
-					end
-				end
+		if q and q.sl and not plan[id] and not dropped[id] and not (ns.SkipQuests and ns.SkipQuests[id]) then
+			local d = ns.Map.FromPlayer(q.sl[1], q.sl[2] / 100, q.sl[3] / 100)
+			if d and d <= O.GIVER and O.Judge(q, O.Context(q, true)) == "do" and O.Fits(id, stops) then
+				out[#out + 1] = { id = id, q = q }
 			end
 		end
 	end
+	return out
 end
 
--- Pop-up ---------------------------------------------------------------------------------
-local box
-local function Button(parent, text, x)
-	local b = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
-	b:SetSize(84, 22)
-	b:SetPoint("BOTTOM", parent, "BOTTOM", x, 12)
-	b:SetText(text)
-	return b
-end
-
-local function Box()
-	if box then return box end
-	box = CreateFrame("Frame", "RidersOfBrohanOpportunity", UIParent, "BackdropTemplate")
-	box:SetSize(340, 150)
-	box:SetPoint("TOP", UIParent, "TOP", 0, -140)
-	box:SetFrameStrata("DIALOG")
-	box:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
-	box:SetBackdropColor(0.05, 0.06, 0.08, 0.94)
-	box:SetBackdropBorderColor(0.2, 0.6, 1, 1)
-	box:Hide()
-	box.title = box:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-	box.title:SetPoint("TOPLEFT", 12, -10)
-	box.title:SetText("Off-plan quest nearby")
-	box.text = box:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-	box.text:SetPoint("TOPLEFT", 12, -30)
-	box.text:SetPoint("RIGHT", -12, 0)
-	box.text:SetJustifyH("LEFT")
-	box.text:SetSpacing(2)
-	box.yes = Button(box, "Do it", -92)
-	box.later = Button(box, "Later", 0)
-	box.no = Button(box, "Skip", 92)
-	box.yes:SetScript("OnClick", function() O.Answer("do") end)
-	box.later:SetScript("OnClick", function() O.Answer("later") end)
-	box.no:SetScript("OnClick", function() O.Answer("skip") end)
-	return box
-end
-
-function O.Text(q, how, verdict, reason)
-	local npc = q.s and ns.QuestData.NPC(q.s)
-	local where = how == "giver" and ("%s is right here"):format(npc and npc.n or "The quest giver")
-		or ("You're where it happens - %s gives it"):format(npc and npc.n or "someone in this zone")
-	local call = verdict == "do" and "|cff40ff40I'd do it:|r " or "|cffff8040I'd skip it:|r "
-	return ("|cffffd100%s|r (level %s)\n%s.\n\n%s%s"):format(q.n or "Quest", tostring(q.l or "?"), where, call, reason)
-end
-
-function O.Show(id, q, how)
-	local verdict, reason = O.Judge(q, O.Context(q))
-	O.current = { id = id, q = q, how = how, verdict = verdict, reason = reason }
-	seen[id] = GetTime()
-	local b = Box()
-	b.text:SetText(O.Text(q, how, verdict, reason))
-	b:SetHeight(math.max(130, (tonumber(b.text:GetStringHeight()) or 60) + 74))
-	b:Show()
-	if PlaySound and SOUNDKIT and SOUNDKIT.IG_QUEST_LIST_OPEN then PlaySound(SOUNDKIT.IG_QUEST_LIST_OPEN) end
-	ns.Log("opportunity", ("Off-plan quest %s (%d) nearby; advised %s: %s"):format(q.n or "?", id, verdict, reason))
-end
-
-function O.Answer(choice)
-	local c = O.current
-	if box then box:Hide() end
-	if not c then return end
-	O.current = nil
-	if choice == "do" then
-		ns.char.extraQuests = ns.char.extraQuests or {}
-		ns.char.extraQuests[c.id] = true
-		if c.q.sl then ns.Guide:SetManual({ mapID = c.q.sl[1], x = c.q.sl[2] / 100, y = c.q.sl[3] / 100, title = c.q.n }) end
-		if ns.Pins and ns.Pins.Refresh then ns.Pins.Refresh() end
-	elseif choice == "skip" then
-		ns.char.oppSkip = ns.char.oppSkip or {}
-		ns.char.oppSkip[c.id] = true
+function O.Add(list)
+	if #list == 0 then return end
+	ns.char.extraQuests = ns.char.extraQuests or {}
+	local names = {}
+	for _, e in ipairs(list) do
+		ns.char.extraQuests[e.id] = true
+		names[#names + 1] = e.q.n or "?"
+		local _, reason = O.Judge(e.q, O.Context(e.q, true))
+		ns.Log("extra_quest", ("Added %s (%d) to the route: %s"):format(e.q.n or "?", e.id, reason))
 	end
-	ns.Log("opportunity_answer", ("%s (%d): player chose %s (advice was %s)"):format(c.q.n or "?", c.id, choice, c.verdict))
+	ns.Print(("On your way, added to your route: |cffffd100%s|r"):format(table.concat(names, ", ")))
+	if ns.Pins and ns.Pins.Refresh then ns.Pins.Refresh() end
+	ns.Guide:Recompute()
+end
+
+-- /rob skip on an added quest: never again
+function O.Drop(id)
+	if ns.char.extraQuests then ns.char.extraQuests[id] = nil end
+	ns.char.oppSkip = ns.char.oppSkip or {}
+	ns.char.oppSkip[id] = true
+	ns.Log("extra_dropped", ("Player skipped added quest %d"):format(id))
+	if ns.Pins and ns.Pins.Refresh then ns.Pins.Refresh() end
+end
+
+-- Short detours from the plan ----------------------------------------------------------------
+-- 1. a finished quest whose turn-in is right here  2. an added quest's giver right here
+-- 3. an added quest's objective close by (you stay on it until it's done or you walk away)
+local function DistOf(t) return t and t.mapID and t.x and (ns.Map.FromPlayer(t.mapID, t.x, t.y)) or nil end
+
+function O.Detour(skipped)
+	if not ns.Focus.Extras() or not (ns.QuestData and ns.QuestData.Ready()) then return nil end
+	local best, bestD
+	local function Offer(t, d, limit, kind, id, title, note)
+		if not d or d > limit or (bestD and d >= bestD) then return end
+		best, bestD = t, d
+		t.kind, t.key, t.title, t.note, t.extraID = kind, (kind == "pickup" and "a" or "q") .. id, title, note, id
+	end
+	local extra, inLog = ns.char.extraQuests or {}, {}
+	for _, q in ipairs(ns.State.Quests()) do
+		inLog[q.id] = true
+		if not skipped("q" .. q.id) and not (ns.SkipQuests and ns.SkipQuests[q.id]) then
+			if q.complete then
+				local t = ns.QuestLoc.FinisherForQuest(q.id)
+				Offer(t, DistOf(t), O.HANDIN, "turnin", q.id, "Turn in: " .. q.title, t and t.npc and ("Talk to " .. t.npc) or "Return to the quest giver")
+			elseif extra[q.id] then
+				local t = ns.QuestLoc.NearestForQuest(q.id)
+				local on = ns.Guide.current and ns.Guide.current.key == "q" .. q.id
+				Offer(t, DistOf(t), on and O.STAY or O.WORK, "quest", q.id, q.title, "On your way")
+			end
+		end
+	end
+	local done = ns.QuestData.Completed()
+	for id in pairs(extra) do
+		local q = not inLog[id] and not done[id] and not skipped("a" .. id) and ns.QuestData.Quest(id)
+		if q and q.sl then
+			local npc = q.s and ns.QuestData.NPC(q.s)
+			local t = { mapID = q.sl[1], x = q.sl[2] / 100, y = q.sl[3] / 100, npc = npc and npc.n }
+			Offer(t, DistOf(t), O.GIVER, "pickup", id, "Pick up: " .. (q.n or "quest"), npc and npc.n and ("From " .. npc.n) or nil)
+		end
+	end
+	if not best then return nil end
+	return best, ("On your way: |cffffd100%s|r%s"):format(best.title, best.npc and (" - " .. best.npc) or "")
 end
 
 local acc = 0
@@ -171,10 +182,8 @@ function O.Tick(elapsed)
 	acc = acc + elapsed
 	if acc < O.EVERY then return end
 	acc = 0
-	if not ns.Active() or InCombatLockdown() or UnitIsDeadOrGhost("player") or (box and box:IsShown()) then return end
-	if not ns.Focus.Popups() or ns.Focus.Mode() == "all" then return end -- "all" already shows everything
-	local id, q, how = O.Find()
-	if id then O.Show(id, q, how) end
+	if not ns.Active() or InCombatLockdown() or UnitIsDeadOrGhost("player") or not ns.Focus.Extras() then return end
+	O.Add(O.Find())
 end
 
 ns:On("CG_READY", function()

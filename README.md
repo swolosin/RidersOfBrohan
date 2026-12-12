@@ -24,12 +24,11 @@ Works on **Windows, macOS and Linux**.
 | **Arrow + plan** | An arrow above your character walks you through your plan step by step: pick up, kill, loot, hand in, travel. Steps finish themselves when the quest says so. |
 | **Your AI writes the plan** | Type `/rob sync`. Your AI reads your level, quests, bags, talents and zone, checks real Forever quest data, and writes the fastest next steps. `/reload` and go. |
 | **Hands-off companion** | Optional app that runs next to the game. Finish a plan and a fresh one shows up a minute later. |
-| **"This quest is right here"** | Off-plan quest nearby? A pop-up says so, with an honest recommendation: worth it for the XP, or skip it. |
+| **No quest homework** | The plan already decided which quests are worth it. If it missed a good one on your way, it quietly joins the route. No pop-ups, no asking. |
 | **A map that isn't a mess** | Map modes: **focus** (only your plan), **nearby**, or **all**. Your AI can switch them for you. |
 | **Gathering** | Herb and ore hotspots for your skill level on the map; every node you gather is remembered. |
 | **Your own quest database** | Every Forever quest, NPC, trainer, vendor, herb and ore spot and recipe, built in. No Questie needed. `/rob find innkeeper`, `/rob recipes`. |
 | **Chores, the allowed way** | Once *you* open the window: accept/turn in quests, sell junk, repair, swap new spell ranks onto your bars. Hold Shift to do it yourself. |
-| **Interface (optional)** | Unit frames, raid frames, bars, bags, nameplates, chat. Your AI can set it up for your class and role. Stays out of the way if you run ElvUI. |
 
 It never presses keys, moves you, targets, casts, or buys or posts on the auction house. No botting, ever.
 
@@ -38,7 +37,7 @@ It never presses keys, moves you, targets, casts, or buys or posts on the auctio
 1. **Download** this repo (green **Code** button → **Download ZIP**, or `git clone`) and unzip it anywhere
    outside the game folder.
 2. **Install.** With WoW closed, run `Install.cmd` on Windows, `Install.command` on macOS (right-click → Open
-   the first time) or `./install.sh` on Linux. It finds WoW, installs the three addons and shows how to
+   the first time) or `./install.sh` on Linux. It finds WoW, installs the addons and shows how to
    connect your AI.
 3. **Play.** Start WoW, type `/rob`, then `/rob sync` and ask your AI to *"plan my session"*.
 
@@ -54,10 +53,10 @@ Want an AI to do the setup for you? Point Codex, Cursor, Claude Code or similar 
     └──── /reload ◀── arrow follows the new plan ◀── AI writes your plan
 ```
 
-- **Three addons:** `RidersOfBrohan` (guide), `RidersOfBrohan_Data` (Forever quest data), `RidersOfBrohan_UI`
-  (interface, optional).
+- **Two addons:** `RidersOfBrohan` (guide) and `RidersOfBrohan_Data` (Forever quest data). Keep whatever
+  interface you like: ElvUI, Blizzard's, anything.
 - **MCP server** (`mcp/`): the bridge any MCP-capable AI uses to read your character and write your plan:
-  quest data, XP, NPC services, profession plans, gathering spots, map focus, UI setup.
+  quest data, XP, NPC services, profession plans, gathering spots, map focus.
 - **Companion** (`Start Companion`): runs the AI in the background with Claude Code or an OpenAI key.
 
 WoW addons can't touch the internet, so the game and the AI only talk through saved files. That's
@@ -73,7 +72,7 @@ Blizzard's design, and it keeps your account safe.
 | `/rob ask <question>` | ask your AI; the answer appears after the next `/reload` |
 | `/rob next`, `/rob skip` | repeat the current step, skip it for 5 minutes |
 | `/rob map focus\|nearby\|all` | how busy the map is |
-| `/rob map herbs on\|off`, `/rob popups on\|off` | gathering layer, off-plan quest pop-ups |
+| `/rob map herbs on\|off`, `/rob extras on\|off` | gathering layer, adding good quests on your way |
 | `/rob find <what>` | nearest trainer, vendor, flight master, innkeeper... |
 | `/rob recipes [profession]` | what to craft next, reagents, where to learn it |
 | `/rob quests` | your quest log ranked by XP |
@@ -84,7 +83,6 @@ Blizzard's design, and it keeps your account safe.
 | `/rob route`, `/rob dungeons` | leveling route and dungeons for your level |
 | `/rob ah` | what's worth selling |
 | `/rob selftest` | check everything works |
-| `/robui` | interface settings; `/robui setup` previews your AI's UI setup, `/robui move` moves frames |
 
 ## Make it better
 

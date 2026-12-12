@@ -25,7 +25,7 @@ from pathlib import Path
 
 APP = "RidersOfBrohan"
 FLAVOR = "_forever_"
-OUR_ADDONS = ("RidersOfBrohan", "RidersOfBrohan_Data", "RidersOfBrohan_UI")
+OUR_ADDONS = ("RidersOfBrohan", "RidersOfBrohan_Data")
 WOW_NAME = "World of Warcraft"
 
 

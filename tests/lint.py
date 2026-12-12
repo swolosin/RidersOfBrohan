@@ -21,7 +21,6 @@ ADDONS = {
     # addon -> globals it may create (exact names or patterns)
     "RidersOfBrohan": [r"RidersOfBrohanDB", r"RidersOfBrohanCharDB", r"SLASH_RIDERSOFBROHAN\d", r"RidersOfBrohan\w*", r"BINDING_\w+", r"CG_\w+"],
     "RidersOfBrohan_Data": [r"ROBDB"],
-    "RidersOfBrohan_UI": [r"ROBUI", r"ROBUI_\w+", r"SLASH_ROBUI\d", r"BINDING_\w+"],
 }
 problems: list[str] = []
 
@@ -106,11 +105,11 @@ def exact_case(base, rel):
     return True
 
 
-TEX = re.compile(r"Interface\\\\AddOns\\\\(RidersOfBrohan(?:_UI|_Data)?)\\\\([^\"']+)")
+TEX = re.compile(r"Interface\\\\AddOns\\\\(RidersOfBrohan(?:_Data)?)\\\\([^\"']+)")
 DRIVE = re.compile(r"""["'][A-Za-z]:[\\/]""")
 
 
-PER_PLAYER = {"Data/Plan.lua", "Data/Companion.lua", "Data/UIPlan.lua"}  # .gitignore'd, created by the installer
+PER_PLAYER = {"Data/Plan.lua", "Data/Companion.lua"}  # .gitignore'd, created by the installer
 
 
 def portability_checks():

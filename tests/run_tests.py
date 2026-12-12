@@ -352,7 +352,7 @@ def main():
         ns.QuestData.Invalidate()
         pins = list(ns.Pins.Collect(target[1]).values())
         check("object pins for quest items", any(p.kind == "objective" and p.questID == target[0] and p.npc is None for p in pins), target)
-        # focus: map modes, gathering hotspots, off-plan pop-ups
+        # focus: map modes, gathering hotspots, extra quests
         F, O = ns.Focus, ns.Opportunity
         plan = lua.eval("{ [56] = true }")
         avail = lua.eval("function(id) return { kind = 'available', questID = id } end")
@@ -375,25 +375,61 @@ def main():
         check("judge: too high -> skip", v == "skip" and "too dangerous" in why)
         v, why, _ = O.Judge(lua.eval("{ l = 6, xp = 200, k = { { 1, 6 } } }"), lua.eval("{ level = 6, xpMax = 2800, turninNear = false }"))
         check("judge: turn-in far -> skip", v == "skip" and "far" in why, why)
-        # pop-up: stand on a quest giver in Elwynn at level 5, no plan
-        lua.execute("WOW.level = 5 WOW.quests = {} WOW.keepNotes = ns_notes")
+        # extra quests: stand on a quest giver in Elwynn; never asks, only adds what's on the way
+        lua.execute("WOW.level = 9 WOW.quests = {} WOW.keepNotes = ns_notes")
         keepNotes = ns.Plan
         ns.Plan = None
         ns.QuestData.Invalidate()
+        OK = lua.eval("function() return 'do', 'test', 1 end")
+        realJudge, realStops = O.Judge, O.Stops
+        O.Judge = OK
         giver = None
         for qid in ns.QuestData.Available().values():
             q = ns.QuestData.Quest(qid)
-            if q.sl and q.sl[1] == 1429:
-                giver = (qid, q.sl[2], q.sl[3])
-                break
-        lua.execute(f"WOW.zoneMap = 1429 WOW.px = {giver[1] / 100} WOW.py = {giver[2] / 100}")
-        fid, fq, how = O.Find()
-        check("pop-up finds the quest giver you're standing at", fid is not None and how == "giver", (fid, how))
-        O.Show(fid, fq, how)
-        check("pop-up shown with advice", O.current is not None and O.current.verdict in ("do", "skip"))
-        O.Answer("do")
-        check("'Do it' adds quest to focus", F.PlanQuests()[fid] is True and ns.char.extraQuests[fid])
-        check("answered quest not offered again", O.Find()[0] != fid)
+            if q.sl and q.sl[1] == 1429 and q.el and q.el[1] == 1429 and (q.k or q.it):
+                spot = ns.QuestLoc.ObjectiveSpots(qid)[1]
+                if spot and spot.mapID == 1429:
+                    giver = (qid, q.sl[2] / 100, q.sl[3] / 100, q.el[2] / 100, q.el[3] / 100, spot.x, spot.y)
+                    break
+        check("found an Elwynn quest to test with", giver is not None)
+        lua.execute(f"WOW.zoneMap = 1429 WOW.px = {giver[1]} WOW.py = {giver[2]}")
+        check("no plan: nothing is added", len(O.Find()) == 0)
+        stops = lua.execute(f"return {{ {{ mapID = 1429, x = {giver[3]}, y = {giver[4]} }}, {{ mapID = 1429, x = {giver[5]}, y = {giver[6]} }} }}")
+        O.Stops = lua.eval("function(s) return function() return s end end")(stops)
+        ids = [e.id for e in O.Find().values()]
+        check("good quest on the route is found", giver[0] in ids, ids)
+        far = lua.eval("{ { mapID = 1429, x = 0.02, y = 0.02 } }")
+        check("quest away from the route doesn't fit", not O.Fits(giver[0], far))
+        O.Judge = lua.eval("function() return 'skip', 'test', 50 end")
+        check("poor quest is ignored silently", len(O.Find()) == 0)
+        O.Judge = OK
+        lua.execute("WOW.printed = {}")
+        F.ExtrasCommand("on")
+        lua.execute("WOW.printed = {}")
+        O.Tick(10)
+        said = [x for x in lua.eval("WOW.printed").values() if "added to your route" in x]
+        check("added without asking, one chat line", ns.char.extraQuests[giver[0]] and len(said) == 1, said)
+        check("no pop-up window exists", lua.eval("RidersOfBrohanOpportunity") is None and O.Show is None)
+        check("added quest counts as plan quest", F.PlanQuests()[giver[0]] is True)
+        lua.execute("WOW.printed = {}")
+        O.Tick(10)
+        check("not added twice", not any("added to your route" in x for x in lua.eval("WOW.printed").values()))
+        never = lua.eval("function() return false end")
+        dt = O.Detour(never)
+        dt = dt[0] if isinstance(dt, tuple) else dt
+        check("arrow detours to the giver right here", dt is not None and dt.kind == "pickup" and dt.extraID in ids, dt and dt.title)
+        for i in ids:
+            O.Drop(i)
+        check("skipped quest is never added again", giver[0] not in [e.id for e in O.Find().values()] and O.Detour(never) is None)
+        F.ExtrasCommand("off")
+        check("/rob extras off", F.Extras() is False)
+        F.ExtrasCommand("ai")
+        O.Judge, O.Stops = realJudge, realStops
+        # real stops come from the plan and drop finished steps
+        ns.Plan = lua.eval("{ updated = 'x', waypoints = { { zone = 'Elwynn Forest', mapID = 1429, x = 10, y = 10, minLevel = 2 }, { zone = 'Elwynn Forest', mapID = 1429, x = 50, y = 50, minLevel = 60 } } }")
+        st = list(O.Stops().values())
+        check("only remaining plan stops count", len(st) == 1 and abs(st[0].x - 0.5) < 1e-6, len(st))
+        ns.Plan = None
         lua.execute("WOW.printed = {}")
         F.Command("all")
         check("/rob map all", F.Mode() == "all" and "all" in lua.eval("table.concat(WOW.printed, ' ')"))

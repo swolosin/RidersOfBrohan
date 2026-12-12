@@ -18,7 +18,7 @@ from pathlib import Path
 
 from mcp.server.mcpserver import Image, MCPServer
 
-from . import bnet, db, everlook, game, ui, wowpaths
+from . import bnet, db, everlook, game, wowpaths
 
 ROOT = Path(__file__).resolve().parents[2]          # repo / package root (has docs/, tools/)
 RESEARCH = ROOT / "docs" / "research"
@@ -59,16 +59,16 @@ Fast offline data (the same baked Forever data the addon uses - try these before
   objectives, XP, chain), find_npc_service (trainers, vendors, flight masters, innkeepers for their
   faction), profession_plan (what to craft next, reagents, where to learn it), gathering_spots
   (herb/ore hotspots for their skill).
-Shape the experience: set_focus (map = focus | nearby | all, gathering layer, off-plan quest pop-ups
-  and the XP threshold behind their do/skip advice). Interface: ui_presets / ui_schema / get_ui / set_ui.
+Shape the experience: set_focus (map = focus | nearby | all, gathering layer, and the XP
+  threshold for quests the addon adds on its own). We don't do interface addons: players keep ElvUI etc.
 Setup / install trouble: call system_info first (Windows / macOS / Linux+Wine, the WoW folder it found,
-  which of our three addons are installed). Fix with the installer: `python tools/install.py`
+  which of our addons are installed). Fix with the installer: `python tools/install.py`
   (`--wow <folder>` if WoW wasn't found). Give OS-specific steps; never assume Windows.
 Playbooks (how to reason; read the matching one first): list_research shows them as playbook_*.md -
-  playbook_events.md (reacting to the event log), playbook_ui_setup.md (setting up the interface).
+  playbook_leveling.md (how to write a good plan), playbook_events.md (reacting to the event log).
 
 In-game commands you can tell the player about: /rob (help), /rob sync, /rob quests (log ranked by XP),
-/rob map focus|nearby|all, /rob map herbs on|off, /rob popups on|off, /rob find <service>, /rob recipes,
+/rob map focus|nearby|all, /rob map herbs on|off, /rob extras on|off, /rob find <service>, /rob recipes,
 /rob cleanup [yes] (abandon quests not on the plan), /rob ranks (newest spell ranks on bars),
 /rob auto on|off (quest accept/turn-in, vendor sell/repair), /rob ah (what to post), /rob skip, /rob next.
 The addon accepts/turns in quests and sells junk only after the player opens the NPC window, and
@@ -146,7 +146,10 @@ def set_plan(message: str, waypoints: list[dict], tips: list[str] | None = None,
     Every quest ID is checked against Blizzard's official Forever data when API keys are set up:
     unknown IDs are refused (allow_unverified_quests=True overrides), mismatched titles are warned.
     Waypoints far from where EverlookDB says the giver / objective mobs / turn-in are get a warning:
-    fix them with quest_locations."""
+    fix them with quest_locations.
+    The answer also lists quests the player can pick up AT the plan's stops that the plan doesn't
+    mention. Decide every one: add it (pickup/done/turnin steps) or put it in skip_quests, then call
+    set_plan again. The player must never be left wondering about a quest giver they walk past."""
     warns: list[str] = []
     if bnet.available():
         game.validate_waypoints([dict(w) for w in waypoints])
@@ -170,7 +173,29 @@ def set_plan(message: str, waypoints: list[dict], tips: list[str] | None = None,
     out = f"Plan written to {path} ({len(waypoints)} waypoints). Tell the player to type /reload in game."
     if warns:
         out += "\nCheck these (Blizzard data):\n" + "\n".join(warns)
+    if "hearth" in " ".join([message, *new_tips, *(str(w.get("note") or "") for w in waypoints)]).lower():
+        try:
+            home = ((game.load_character(None).get("snapshot") or {}).get("profile") or {}).get("hearth")
+        except Exception:  # noqa: BLE001
+            home = None
+        if home:
+            out += f"\nThe plan mentions hearthing: this character's hearthstone is set to {home}. Fix the plan if it says otherwise."
+    missed = _undecided(waypoints, skip)
+    if missed:
+        out += ("\nUNDECIDED quests at this plan's stops - add each one or put it in skip_quests, then call set_plan again:\n"
+                + "\n".join(missed))
     return out
+
+
+def _undecided(waypoints: list[dict], skip: dict) -> list[str]:
+    """Quests this character can pick up at the plan's stops that the plan neither does nor skips."""
+    try:
+        rows = db.undecided_at_stops(db.who(None), waypoints, skip)
+    except Exception:  # noqa: BLE001 - no synced character / no data: nothing to check
+        return []
+    return [f"- {q['id']} {q['name']!r} (level {q['level']}, {q['xp']} XP) from {q['giver']} at "
+            f"{q['start']['zone']} ({q['start']['x']}, {q['start']['y']}): {q['goal'] or 'talk to ' + str(q['turn_in_to'])}"
+            for q in rows]
 
 
 @mcp.tool()
@@ -197,14 +222,14 @@ def set_bars(bars: list[dict] | None = None, macros: list[dict] | None = None) -
 @mcp.tool()
 def set_focus(map: str | None = None, gather: bool | None = None, opportunities: bool | None = None,
               min_xp_pct: float | None = None) -> str:
-    """How busy the in-game map is and what pops up. Keeps the current plan (player must /reload).
+    """How busy the in-game map is and which quests the addon may add. Keeps the current plan (player must /reload).
     map: "focus" = only quests in your plan + the quest log (best for max-level efficiency),
          "nearby" = focus + quests within ~400 yards, "all" = every quest (the old Questie view).
     gather: show herb/ore hotspots for the player's skill on the map.
-    opportunities: pop-up when an off-plan quest is right next to the player, with a do/skip call.
-    min_xp_pct: an off-plan quest is "worth it" from this % of a level (default 4; 2x it = worth a detour).
-    The player can override in game (/rob map ..., /rob popups ...) until they type /rob map ai.
-    Player answers to pop-ups show up in the event log (kinds opportunity / opportunity_answer)."""
+    opportunities: let the addon quietly add good quests that are on the plan's route (it never asks).
+    min_xp_pct: a quest is "worth it" from this % of a level (default 4).
+    The player can override in game (/rob map ..., /rob extras ...) until they type /rob map ai.
+    Added quests show up in the event log (kinds extra_quest / extra_dropped = the player skipped it)."""
     cur = game.read_plan()
     focus = dict(cur.get("focus") or {})
     for k, v in {"map": map, "gather": gather, "opportunities": opportunities, "min_xp_pct": min_xp_pct}.items():
@@ -274,47 +299,6 @@ def gathering_spots(zone: str, profession: str = "herbalism", skill: int | None 
     note = None if spots else (f"No {profession} spots in {zone} at skill {skill}: its nodes need more skill, "
                                "or the zone has none. Try a lower-level zone.")
     return {"zone": zone, "skill": skill, "spots": spots, "note": note}
-
-
-@mcp.tool()
-def ui_presets() -> dict:
-    """RidersOfBrohan UI layouts (MELEE, RANGED, CASTER, TANK, HEALER): what each sets and where frames
-    go, plus class extras and which roles each class can play. Start every UI setup here."""
-    return ui.presets()
-
-
-@mcp.tool()
-def ui_schema(module: str | None = None) -> dict:
-    """Every UI setting: type, default, range/choices, label, description, module. Filter by module."""
-    return ui.schema(module)
-
-
-@mcp.tool()
-def get_ui() -> dict:
-    """The player's current UI state (profiles, chosen layout, their own changes, frame positions).
-    Combine with get_character for class, level, screen and keybinds."""
-    return ui.current()
-
-
-@mcp.tool()
-def set_ui(why: str, preset: str | None = None, changes: dict | None = None,
-           movers: dict | None = None, notes: list[str] | None = None) -> str:
-    """Propose a UI setup. Nothing changes until the player types /robui setup (preview) and
-    /robui setup yes (applies out of combat; /robui reset undoes it).
-
-    Pick the layout from class + what the player does (ui_presets): healer -> HEALER, tank -> TANK,
-    casters -> CASTER, hunters -> RANGED, melee -> MELEE. Only change settings/positions the player
-    asked about or that clearly fit their screen and role; keep their keybind logic.
-    why: one line for the player. changes: {setting path: value} (see ui_schema).
-    movers: {frame key: "POINT,x,y"}. notes: short reasons, one per change."""
-    plan, errors = ui.validate(preset, changes, movers)
-    if not plan:
-        return "Nothing to write: " + "; ".join(errors or ["empty proposal"])
-    path = ui.write_plan(plan, why, notes)
-    out = f"UI setup written to {path}. Tell the player: /reload, then /robui setup to preview, /robui setup yes to apply."
-    if errors:
-        out += "\nSkipped: " + "; ".join(errors)
-    return out
 
 
 @mcp.tool()
@@ -442,14 +426,14 @@ def _latest_game_screenshot(max_age_min: int = 15) -> Image:
 @mcp.tool()
 def system_info() -> dict:
     """What this computer is (Windows / macOS / Linux+Wine), where WoW Forever is installed, whether
-    our three addons are there, and where our data lives. Call this first when helping someone set up."""
+    our addons are there, and where our data lives. Call this first when helping someone set up."""
     return wowpaths.describe()
 
 
 @mcp.tool()
 def list_research() -> list[str]:
     """Saved WoW: Forever research notes (routes, quest walkthroughs, class guides, addon API rules)
-    and the AI playbooks (playbook_*.md: how to reason on events, how to set up the UI)."""
+    and the AI playbooks (playbook_*.md: how to write a plan, how to reason on events)."""
     notes = sorted(p.name for p in RESEARCH.glob("*.md")) if RESEARCH.exists() else []
     books = sorted("playbook_" + p.name for p in PLAYBOOKS.glob("*.md")) if PLAYBOOKS.exists() else []
     return books + notes
@@ -469,7 +453,7 @@ def read_research(name: str, max_chars: int = 40000) -> str:
 def plan_my_session() -> str:
     """Check my character and plan the fastest next leveling steps."""
     return ("Call get_character. Look at my level, XP to next level, rested XP, zone, quest log (XP per quest, "
-            "what's complete), recent events and errors. Then plan my fastest next 30-60 minutes using real "
+            "what's complete), recent events and errors. Read playbook_leveling.md, then plan my fastest next 30-60 minutes using real "
             "Forever data (get_quest_xp, Wowhead Forever, research notes), write it with set_plan, and tell me "
             "what to do and to /reload.")
 

@@ -1,7 +1,7 @@
 """Build dist/RidersOfBrohan.zip to give to a friend.
 
 Contents: RidersOfBrohan/ (addon, with an EMPTY plan - no personal data), RidersOfBrohan_Data/ (quest data),
-RidersOfBrohan_UI/ (interface, with an empty AI proposal), mcp/ (server source), ai/ (AI playbooks),
+mcp/ (server source), ai/ (AI playbooks),
 tests/wow_stub.lua (the MCP server reads addon settings through it), tools/install.py +
 migrate_names.py + screenshot.ps1, launchers for Windows (.cmd), macOS (.command) and Linux (.sh)
 with execute bits set, docs/research/ (public guide research only), SETUP.md.
@@ -70,10 +70,6 @@ def main():
                    "-- Written by the RidersOfBrohan companion app (outside the game). Read on login / reload.\n"
                    "local _, ns = ...\nns.Companion = { state = \"none\" }\n")
         add_tree(z, ROOT / "RidersOfBrohan_Data", "RidersOfBrohan_Data")
-        add_tree(z, ROOT / "RidersOfBrohan_UI", "RidersOfBrohan_UI", skip=lambda r: r.as_posix() == "Data/UIPlan.lua")
-        z.writestr(f"{TOP}/RidersOfBrohan_UI/Data/UIPlan.lua",
-                   "-- Written by the AI through the MCP tool set_ui. Preview in game with /robui setup.\n"
-                   "local _, ns = ...\nns.UIPlan = nil\n")
         add_tree(z, ROOT / "ai", "ai")
         z.write(ROOT / "tests" / "wow_stub.lua", f"{TOP}/tests/wow_stub.lua")
         for name in LAUNCHERS:

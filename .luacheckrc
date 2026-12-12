@@ -10,11 +10,9 @@ ignore = {
 	"542",      -- empty if branch
 }
 
--- Our globals (guide, data addon, UI suite)
+-- Our globals (guide, data addon)
 globals = {
 	"RidersOfBrohan", "RidersOfBrohanDB", "RidersOfBrohanCharDB", "RidersOfBrohan_RegisterDB", "ROBDB",
-	"ROBUI", "ROBUI_DB", "ROBUI_Char", "SLASH_ROBUI1", "ROBUI_QuestLog",
-	"GetMinimapShape", -- minimap addons' convention: tells other addons the minimap is square
 	"SLASH_RIDERSOFBROHAN1", "SLASH_RIDERSOFBROHAN2", "SlashCmdList", "TomTom", "RidersOfBrohan_OnAddonCompartmentClick",
 }
 

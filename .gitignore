@@ -9,11 +9,10 @@ mcp/.venv/
 __pycache__/
 *.lua.bak
 
-# Per-player files: your AI plan, companion state, UI proposal (kept on your machine, never committed;
+# Per-player files: your AI plan, companion state (kept on your machine, never committed;
 # the installer creates blank ones and Data/Defaults.lua holds the empty values)
 RidersOfBrohan/Data/Plan.lua
 RidersOfBrohan/Data/Companion.lua
-RidersOfBrohan_UI/Data/UIPlan.lua
 
 # Local-only notes: third-party guide write-ups and notes about the author's own setup
 docs/research/2026-12-05_*.md

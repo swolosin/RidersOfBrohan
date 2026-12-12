@@ -1,6 +1,6 @@
 @echo off
 title Riders of Brohan - Install
-rem Installs / updates the three addons into WoW Forever. Close the game first.
+rem Installs / updates the addons into WoW Forever. Close the game first.
 where uv >nul 2>nul
 if %errorlevel%==0 (
   uv run --quiet --directory "%~dp0mcp" python "%~dp0tools\install.py" %*

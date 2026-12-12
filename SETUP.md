@@ -3,14 +3,13 @@
 You get these pieces:
 - **RidersOfBrohan**: an addon. It shows an arrow above your character, step-by-step chat guidance and quest XP. It also handles chores: quest accept/turn-in, selling junk, swapping in new spell ranks.
 - **RidersOfBrohan_Data**: its quest data (every quest, NPC, trainer, herb/ore spot and recipe for Forever). It replaces Questie: map pins, quest tracker, `/rob find`, `/rob recipes`.
-- **RidersOfBrohan_UI**: an optional interface (unit frames, bars, bags...) your AI can set up for your class and role. It stays off while ElvUI is enabled.
 - **An MCP server**: lets your AI app read your character after `/rob sync` and write the plan the arrow follows.
 
 It never presses keys, moves you, targets, casts, or posts auctions.
 
 ## 1. Install (Windows, macOS, or Linux)
 Close WoW first. Unzip this package anywhere you like (not inside the game folder), then run the installer for your system.
-It finds WoW Forever, copies the three addons into `Interface/AddOns`, keeps your current plan when you update, and
+It finds WoW Forever, copies the addons into `Interface/AddOns`, keeps your current plan when you update, and
 prints the exact settings to connect your AI app on this computer.
 
 | System | Do this |
@@ -27,7 +26,7 @@ The installer needs **uv**, a one-time install that also runs the AI tools. If i
 - Windows (PowerShell): `powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"`
 - macOS / Linux (Terminal): `curl -LsSf https://astral.sh/uv/install.sh | sh`
 
-Then fully restart WoW, tick the three **Riders of Brohan** addons in the AddOns list, and type `/rob` in game.
+Then fully restart WoW, tick the **Riders of Brohan** addons in the AddOns list, and type `/rob` in game.
 Questie is no longer needed (RidersOfBrohan_Data has the quest data). If you keep it, both show map pins.
 
 To update later: unzip the new version and run the installer again.
@@ -102,5 +101,5 @@ screenshot key (Print Screen) and the AI reads the newest picture from the game'
 | `get_quest_xp`, `best_xp_quests` | real Forever quest XP, traced from millions of player sessions |
 | `get_prices` | auction prices (needs TradeSkillMaster and its desktop app) |
 | `screenshot_game` | a picture of the WoW window only (Windows); on macOS/Linux the newest in-game screenshot |
-| `system_info` | which system this is, where WoW is, whether the three addons are installed |
+| `system_info` | which system this is, where WoW is, whether the addons are installed |
 | `list_research`, `read_research` | saved Forever leveling routes, quest walkthroughs, class notes |

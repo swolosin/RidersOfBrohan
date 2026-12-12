@@ -1,7 +1,6 @@
-"""Carry saved settings from the old addon names (ClaudeGuide / ClaudeGuideUI) to Riders of Brohan.
+"""Carry saved settings from the old addon names (ClaudeGuide) to Riders of Brohan.
 
-Copies WTF/.../SavedVariables/ClaudeGuide.lua -> RidersOfBrohan.lua (and ClaudeGuideUI.lua ->
-RidersOfBrohan_UI.lua) with the variables renamed. Run with the game closed. Old files are kept;
+Copies WTF/.../SavedVariables/ClaudeGuide.lua -> RidersOfBrohan.lua with the variables renamed. Run with the game closed. Old files are kept;
 existing new files are never overwritten. tools/install.py runs this for you.
 
     python tools/migrate_names.py [--wow <_forever_ folder>]
@@ -16,7 +15,6 @@ from pathlib import Path
 
 MAP = {
     "ClaudeGuide.lua": ("RidersOfBrohan.lua", {"ClaudeGuideDB": "RidersOfBrohanDB", "ClaudeGuideCharDB": "RidersOfBrohanCharDB"}),
-    "ClaudeGuideUI.lua": ("RidersOfBrohan_UI.lua", {"CGUI_DB": "ROBUI_DB", "CGUI_Char": "ROBUI_Char"}),
 }
 
 

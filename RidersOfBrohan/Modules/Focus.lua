@@ -3,7 +3,7 @@
 --   focus  - only quests in the AI's plan + quests in your log (default when there's a plan)
 --   nearby - focus + quests within NEARBY yards of you (default without a plan)
 --   all    - every quest you can do (the Questie view)
--- plus layers: gathering hotspots (herbs/ore for your skill) and off-plan quest pop-ups.
+-- plus layers: gathering hotspots (herbs/ore for your skill) and extra on-route quests.
 -- The player's choice wins over the AI's until they type /rob map ai.
 local _, ns = ...
 local F = {}
@@ -30,8 +30,9 @@ function F.Gather()
 	return v and true or false
 end
 
-function F.Popups()
-	local v = ns.char and ns.char.popups
+-- quietly add good on-route quests the plan missed: player, else AI, else on
+function F.Extras()
+	local v = ns.char and ns.char.extras
 	if v == nil then v = Notes().opportunities end
 	if v == nil then return true end
 	return v and true or false
@@ -48,7 +49,7 @@ function F.PlanQuests()
 			if type(v) == "table" then for _, id in ipairs(v) do set[id] = true end elseif v then set[v] = true end
 		end
 	end
-	for id in pairs(ns.char and ns.char.extraQuests or {}) do set[id] = true end -- "Do it" from a pop-up
+	for id in pairs(ns.char and ns.char.extraQuests or {}) do set[id] = true end -- added on the way (Opportunity.lua)
 	return set
 end
 
@@ -139,7 +140,7 @@ function F.GatherPins(mapID)
 	return out
 end
 
--- /rob map focus|nearby|all|ai|herbs on|off  -  /rob popups on|off
+-- /rob map focus|nearby|all|ai|herbs on|off  -  /rob extras on|off
 function F.Command(rest)
 	local a, b = (rest or ""):lower():match("^(%S*)%s*(%S*)")
 	if F.MODES[a] then ns.char.mapMode = a
@@ -152,8 +153,8 @@ function F.Command(rest)
 	if ns.Pins and ns.Pins.Refresh then ns.Pins.Refresh() end
 end
 
-function F.PopupCommand(rest)
+function F.ExtrasCommand(rest)
 	rest = (rest or ""):lower()
-	if rest == "on" then ns.char.popups = true elseif rest == "off" then ns.char.popups = false elseif rest == "ai" then ns.char.popups = nil end
-	ns.Print("Off-plan quest pop-ups: " .. (F.Popups() and "on" or "off") .. "  (/rob popups on | off | ai)")
+	if rest == "on" then ns.char.extras = true elseif rest == "off" then ns.char.extras = false elseif rest == "ai" then ns.char.extras = nil end
+	ns.Print("Adding good quests that are on your way: " .. (F.Extras() and "on" or "off") .. "  (/rob extras on | off | ai)")
 end

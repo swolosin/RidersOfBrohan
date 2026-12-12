@@ -1,6 +1,6 @@
 """Install or update Riders of Brohan on this computer (Windows, macOS, or Linux running WoW in Wine).
 
-Finds WoW: Forever, copies the three addons into Interface/AddOns, keeps the player's current AI plan
+Finds WoW: Forever, copies the addons into Interface/AddOns, keeps the player's current AI plan
 when updating, carries settings over from the old addon names, remembers the folder for the AI
 tools, and prints the exact settings to connect an AI app on this machine.
 
@@ -24,7 +24,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 # Files the AI writes inside the addon folders; an update must not wipe the player's plan.
-PRESERVE = {"RidersOfBrohan": ["Data/Plan.lua", "Data/Companion.lua"], "RidersOfBrohan_UI": ["Data/UIPlan.lua"]}
+PRESERVE = {"RidersOfBrohan": ["Data/Plan.lua", "Data/Companion.lua"]}
 OLD_NAMES = ("ClaudeGuide", "ClaudeGuideDB", "ClaudeGuideUI")
 
 
@@ -89,7 +89,7 @@ def install_addon(name: str, addons: Path, link: bool) -> None:
 
 
 def ensure_player_files(folder: Path, name: str) -> None:
-    """The per-player files (AI plan, companion state, UI proposal) aren't in git: create blank ones
+    """The per-player files (AI plan, companion state) aren't in git: create blank ones
     so the TOC finds every file. Data/Defaults.lua holds the actual empty values."""
     for rel in PRESERVE.get(name, []):
         f = folder / rel

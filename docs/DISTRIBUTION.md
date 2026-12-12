@@ -5,7 +5,7 @@
 - **BigWigs packager** GitHub Action builds one zip per version tag and uploads it to GitHub Releases,
   CurseForge, Wago and WoWInterface. Project IDs go in the TOC (`X-Curse-Project-ID`, `X-Wago-ID`,
   `X-WoWI-ID`); API tokens are repo secrets. Don't push workflow edits after tagging (re-uploads the tag).
-- Addon stores list only the three addons; the listing links to GitHub for the AI part.
+- Addon stores list only the addons; the listing links to GitHub for the AI part.
 - Blizzard UI policy: free, no ads, no donation asks in game, code fully visible (no obfuscation). We comply.
 - Before going public: confirm EverlookDB is OK with its data shipped in a public addon (no published terms found).
 

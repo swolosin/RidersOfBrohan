@@ -1,7 +1,7 @@
 -- RidersOfBrohan: the decision engine. Every couple of seconds it picks ONE goal and
 -- points the arrow at it. Priority (leveling mode):
 --   1. manual waypoint (/rob way, Questie "Set TomTom Target", ctrl-click map icon)
---   2. waypoints Claude Code left in Data\Plan.lua
+--   2. waypoints the AI left in Data\Plan.lua (with short detours for what's right next to you)
 --   3. turn in a finished quest (nearest finisher)
 --   4. progress an active quest (nearest objective)
 --   5. pick up a nearby quest
@@ -149,7 +149,13 @@ local function AvailableGoal(level)
 	for _, a in ipairs(availCache) do
 		if not Skipped("a" .. a.questID) then
 			local d = DistOf(a.target)
-			if d and d < 1500 and (not bestD or d < bestD) then best, bestD = a, d end
+			if d and d < 1500 then
+				local q = ns.QuestData.Quest(a.questID)
+				local verdict, _, effort = "do", nil, 0
+				if q then verdict, _, effort = ns.Opportunity.Judge(q, ns.Opportunity.Context(q)) end
+				if verdict ~= "do" then d = d + 1500 end -- poor value: only when nothing better is around
+				if effort ~= 99 and (not bestD or d < bestD) then best, bestD = a, d end
+			end
 		end
 	end
 	if not best then return nil end
@@ -195,7 +201,11 @@ function Guide:Pick()
 		return self.manual, ("Waypoint: %s%s"):format(self.manual.title or "", Where(self.manual))
 	end
 	local t, line = NotesWaypoint()
-	if t then return t, line end
+	if t then
+		local dt, dline = ns.Opportunity.Detour(Skipped) -- something worth doing right next to you first
+		if dt then return dt, dline end
+		return t, line
+	end
 	if ns.char.mode == "gather" then return ns.Gathering.Goal() end
 
 	local level = UnitLevel("player")
@@ -263,6 +273,7 @@ function Guide:Skip()
 		self.manual = nil
 	elseif t.key then
 		ns.char.skipped[t.key] = time() + 300
+		if t.extraID and (ns.char.extraQuests or {})[t.extraID] then ns.Opportunity.Drop(t.extraID) end
 	end
 	if t.nodeKey then ns.Gathering.MarkVisited(t) end
 	ns.Print("Skipped: " .. (t.title or "?"))

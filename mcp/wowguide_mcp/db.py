@@ -170,6 +170,28 @@ def available_quests(w: dict, zone: str | None = None, above: int = 3, limit: in
     return out
 
 
+def undecided_at_stops(w: dict, waypoints: list[dict], skip: dict, radius: float = 6.0) -> list[dict]:
+    """Pick-up-able quests whose giver is within `radius` map % of a stop and that the plan neither
+    uses nor skips. Dungeon quests and ones 6+ levels below the player are left out."""
+    used = {int(i) for i in skip}
+    stops: dict[str, list[tuple[float, float]]] = {}
+    for p in waypoints:
+        for key in ("pickup", "done", "turnin"):
+            v = p.get(key)
+            used |= {int(i) for i in (v if isinstance(v, list) else [v] if v is not None else [])}
+        if p.get("x") is not None and p.get("y") is not None:
+            stops.setdefault(p["zone"], []).append((float(p["x"]), float(p["y"])))
+    out = []
+    for zone, pts in stops.items():
+        for q in available_quests(w, zone, limit=200):
+            s = q["start"]
+            if q["id"] in used or q["dungeon"] or (q["level"] or 99) <= w["level"] - 6 or not s:
+                continue
+            if any(((s["x"] - x) ** 2 + (s["y"] - y) ** 2) ** 0.5 <= radius for x, y in pts):
+                out.append(q)
+    return sorted(out, key=lambda q: -(q["xp"] or 0))
+
+
 def quest_xp_all() -> dict[int, tuple[int, int]]:
     """{questID: (quest level, full XP)} from the baked Forever data (EverlookDB)."""
     if "xp" not in _cache:

@@ -23,7 +23,7 @@ def check(name, cond, detail=""):
 # tools registered and exposed to the companion
 tools = {t.name for t in asyncio.run(server.mcp.list_tools())}
 for t in ("available_quests", "quest_details", "find_npc_service", "profession_plan", "gathering_spots", "set_focus",
-          "get_character", "set_plan", "set_ui", "ui_schema"):
+          "get_character", "set_plan"):
     check(f"tool {t} registered", t in tools)
 from wowguide_mcp import companion  # noqa: E402
 check("every companion tool exists on the server",
@@ -46,6 +46,12 @@ aq = db.available_quests(w, "Duskwood")
 check("available quests in Duskwood for a 23 human priest", any(x["id"] == 56 for x in aq), [x["name"] for x in aq[:5]])
 hq = db.available_quests(dict(w, faction="H", race="Orc", **{"class": "WARRIOR"}), "Duskwood")
 check("not for horde", not any(x["id"] == 56 for x in hq))
+
+# every quest at a plan's stops must be decided: done by the plan or skipped
+darkshire = [{"title": "x", "zone": "Duskwood", "x": 73.6, "y": 46.9, "pickup": 56}]
+und = db.undecided_at_stops(w, darkshire, {})
+check("undecided quests in Darkshire listed, planned one isn't", und and 56 not in [x["id"] for x in und], [x["name"] for x in und])
+check("skipped quests count as decided", db.undecided_at_stops(w, darkshire, {x["id"]: "no" for x in und}) == [])
 
 # quest XP works without Questie (baked Forever data), and best-XP quests come with names
 xp = server.get_quest_xp([56])["56"]
@@ -114,17 +120,17 @@ with tempfile.TemporaryDirectory() as tmp:
     r = run()
     addons = wow / "Interface" / "AddOns"
     check("installer: exit 0", r.returncode == 0, (r.stdout + r.stderr)[-300:])
-    check("installer: three addons copied", all((addons / n / f"{n}.toc").exists() for n in wowpaths.OUR_ADDONS))
+    check("installer: both addons copied", all((addons / n / f"{n}.toc").exists() for n in wowpaths.OUR_ADDONS))
     check("installer: never touches other addons", (addons / "SomeoneElses").is_dir())
     check("installer: old settings carried over", "RidersOfBrohanDB" in (wow / "WTF" / "Account" / "ACC" / "SavedVariables" / "RidersOfBrohan.lua").read_text())
     (addons / "RidersOfBrohan" / "Data" / "Plan.lua").write_text("-- my plan\n", encoding="utf-8")
     r = run()
     check("installer: update keeps the player's plan", (addons / "RidersOfBrohan" / "Data" / "Plan.lua").read_text() == "-- my plan\n", r.stdout[-200:])
-    shutil.rmtree(addons / "RidersOfBrohan_UI")
-    (addons / "RidersOfBrohan_UI").mkdir()
-    (addons / "RidersOfBrohan_UI" / "x.lua").write_text("", encoding="utf-8")
+    shutil.rmtree(addons / "RidersOfBrohan_Data")
+    (addons / "RidersOfBrohan_Data").mkdir()
+    (addons / "RidersOfBrohan_Data" / "x.lua").write_text("", encoding="utf-8")
     r = run()
-    check("installer: refuses to delete a folder that isn't ours", r.returncode != 0 and (addons / "RidersOfBrohan_UI" / "x.lua").exists())
+    check("installer: refuses to delete a folder that isn't ours", r.returncode != 0 and (addons / "RidersOfBrohan_Data" / "x.lua").exists())
     check("installer: remembered the folder for the AI tools", any((home / "appdata").rglob("config.json")))
     r = run("--check")
     check("installer --check reports", r.returncode == 0 and "RidersOfBrohan:" in r.stdout, r.stdout[-200:])

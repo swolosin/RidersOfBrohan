@@ -10,8 +10,8 @@ Never type the user's passwords or API keys yourself. When a step needs a secret
 exact command to run themselves.
 
 ## What this repo is
-- `RidersOfBrohan/`, `RidersOfBrohan_Data/`, `RidersOfBrohan_UI/`: the three WoW addons (Lua): the
-  guide (arrow, plan, tracker), its baked Forever quest/NPC/recipe data, and an optional interface.
+- `RidersOfBrohan/`, `RidersOfBrohan_Data/`: the two WoW addons (Lua): the guide (arrow, plan,
+  tracker) and its baked Forever quest/NPC/recipe data. There is no interface addon; players keep theirs.
 - `mcp/`: a Python package with two programs:
   - `wow-forever-guide-mcp`: an MCP server. It lets an AI app read the character (after `/rob sync`)
     and write the plan file the in-game arrow follows. Tool `system_info` reports the OS, the WoW
@@ -72,7 +72,7 @@ The installer printed the exact settings for this machine. All use command `uv` 
 ### 5. First run (tell the user)
 1. Start the companion launcher for their system and leave it open (macOS: right-click → Open the
    first time, because macOS blocks downloaded scripts).
-2. Start WoW, tick the three Riders of Brohan addons, type `/rob` to check, then `/rob plan`.
+2. Start WoW, tick the Riders of Brohan addons, type `/rob` to check, then `/rob plan`.
 3. After the notification (1-3 minutes), `/reload`. Follow the arrow.
 
 ### 6. Finish
@@ -86,8 +86,8 @@ the spirit and the short ground rules.
   `docs/research/`. Say when something is unverified.
 - Never add features that press keys, move, target, cast, or post or buy on the auction house for the
   player. That's botting and risks their account.
-- Per-player files are never committed: `RidersOfBrohan/Data/Plan.lua`, `Data/Companion.lua`,
-  `RidersOfBrohan_UI/Data/UIPlan.lua` (empty values live in `Data/Defaults.lua`; the installer creates
+- Per-player files are never committed: `RidersOfBrohan/Data/Plan.lua`, `Data/Companion.lua`
+  (empty values live in `Data/Defaults.lua`; the installer creates
   blank files). Never put a player's names, account or personal notes in the repo.
 - Every platform: OS paths only through `mcp/wowguide_mcp/wowpaths.py`; file names must match case
   exactly. `docs/ARCHITECTURE.md` explains the layout.

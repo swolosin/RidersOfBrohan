@@ -15,8 +15,8 @@ LUACHECK = shutil.which("luacheck") or r"C:\Dev\tools\luacheck\luacheck.exe"
 
 steps = []
 if os.path.exists(LUACHECK):
-    steps.append(("luacheck", [LUACHECK, "RidersOfBrohan", "RidersOfBrohan_UI", "RidersOfBrohan_Data/API.lua", "--codes", "-q"]))
-for name in ("lint", "run_tests", "run_ui_tests", "run_db_tests", "run_mcp_tests"):
+    steps.append(("luacheck", [LUACHECK, "RidersOfBrohan", "RidersOfBrohan_Data/API.lua", "--codes", "-q"]))
+for name in ("lint", "run_tests", "run_db_tests", "run_mcp_tests"):
     steps.append((name, [sys.executable, os.path.join(ROOT, "tests", name + ".py")]))
 
 failed = []

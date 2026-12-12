@@ -154,6 +154,7 @@ function EditMacro(i, _, _, body) WOW.macros[i].body = body return i end
 function PickupMacro(i) WOW.cursor = "macro:" .. i end
 function GetActionText() return nil end
 function GetCursorInfo() return WOW.cursor and "spell" or nil end
+function UnitIsDeadOrGhost() return WOW.dead or false end
 function InCombatLockdown() return WOW.combat end
 
 -- Quest dialogs / merchant

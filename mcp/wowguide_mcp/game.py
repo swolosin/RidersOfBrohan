@@ -201,7 +201,7 @@ FOCUS_MAP = {"focus", "nearby", "all"}
 
 
 def validate_focus(f: dict) -> dict:
-    """Map/pop-up focus written by the AI: {map, gather, opportunities, min_xp_pct}."""
+    """Map / extra-quest focus written by the AI: {map, gather, opportunities, min_xp_pct}."""
     out: dict = {}
     for k, v in f.items():
         if k == "map":
