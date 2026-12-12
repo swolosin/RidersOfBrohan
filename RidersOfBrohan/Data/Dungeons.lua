@@ -7,6 +7,10 @@
 -- Looking For Group tool lists groups and players, but there's no queue, no teleport and the
 -- meeting stones don't summon (warcrafttavern.com/forever/news/no-group-finder-or-summoning-stones-in-wow-forever/,
 -- 14 Sep 2026) - list yourself there or ask in /4 LookingForGroup, then walk in.
+-- XP (re-read 2026-12-12, docs/research/2026-12-12_forever_spot_check_and_hotfixes.md): dungeon quests'
+-- bonus above a normal quest was halved in the Oct 1 beta notes and not changed since; kills give 50%
+-- more XP since the Nov 9 hotfix; no kill XP for the party when a member is more than 12 levels above
+-- the mob (Nov 14; exact edge UNCONFIRMED). So: one run with all its quests, with a group close in level.
 local _, ns = ...
 
 ns.Dungeons = {

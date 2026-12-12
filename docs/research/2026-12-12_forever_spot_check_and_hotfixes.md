@@ -61,6 +61,32 @@ Each line names its source; read 2026-12-12.
   but its quests require 54-57 and are level 56-60 in the baked data, so the addon keeps 55. Skyborne
   (High Order = Alliance, Windshaper = Horde) start on Zephras Isle, 1-12 (Blizzard news 24302071, 22 Sep).
 
+## Dungeon XP recheck and grouping (read 2026-12-12)
+The playbook said "dungeon kills give 50% more XP since Nov 9" while the Oct 1 beta notes halved the
+dungeon-quest bonus. Both are true; they are different numbers:
+- Quests: "Dungeon quests now reward 50% less extra experience beyond normal quest values" (Blizzard,
+  "WoW Forever Beta Development Notes", us.forums.blizzard.com thread 2360696, Oct 1 2026). Base quest
+  XP unchanged (Icy Veins, 4 Oct 2026). No hotfix on Blizzard's Forever hotfix page (news 24315281, Nov
+  6 to Dec 11) changes dungeon quest XP.
+- Kills: Oct 8 beta notes, about 20% more; Nov 9 hotfix "Experience rewarded for all enemy kills in
+  dungeons increased by 50%" (news 24315281; Kaivax announced it Nov 8, quoted by warcrafttavern.com
+  "Experience from Dungeon Kills Increased", 8 Nov 2026). Icy Veins' Nov 9 hotfix article lists only
+  the kill buff.
+- Party rule: Nov 13 hotfix, zero kill XP for the whole party when the mob is trivial to any member;
+  Nov 14, only when a member is more than 12 levels above the mob (Kaivax, via Warcraft Tavern and Icy
+  Veins, 15 Nov 2026). Icy Veins also writes "12 or more": the exact edge is UNCONFIRMED.
+- Community only, UNCONFIRMED: guided.news says the Nov 8 buff took kill XP from 40% to 60% of Classic
+  Era values; MassivelyOP (10 Nov 2026) says that week also cut dungeon quest XP by 50%, which isn't in
+  Blizzard's Nov 9 notes and looks like the Oct 1 beta change retold.
+- Grouping: quest items drop for each player, not shared, while Blizzard won't add shared tagging
+  outside a group; a beta system spreads drops more evenly in a party but doesn't raise drop rates
+  (Icy Veins, "WoW Forever players are leveling solo because grouping slows quests down", 4 Oct 2026).
+  Since launch Blizzard made some named items drop for the whole party (Nov 6 "some quest item drops
+  in Riverglades", Nov 9, 10, 13 and 17: named items such as Deadwood Key and the Depleted Crystal
+  Heart; Nov 17 the "Powering the Pylons" objective is shared), never as a general rule. That a kill
+  counts for every party member's kill objective is standard WoW, not restated for Forever: UNCONFIRMED.
+  Used by `Modules/Party.lua` and `coach.quest_score`.
+
 ## Leveling advice
 - ConquestCapped "WoW Forever Tips and Tricks" (Sibop, 09 Dec 2026): cooked food +5% kill XP for 15
   min; Cozy Sleeping Bag +1%/stack up to 3% (kills and quests, group); Camp Tent rested top-up; run each

@@ -82,8 +82,14 @@ feels like someone who knows the zone is driving.
   eat before a kill camp.
 - **Cozy Sleeping Bag** (chain from 14): 1% more XP per stack, up to 3%, kills and quests, group too.
   The chain also gives two 12-slot bags.
-- **Dungeons:** run each once with all its quests; kills give 50% more XP since Nov 9, but nothing if
-  any party member finds the mob trivial (Nov 13 hotfix), so a much higher carry kills the XP.
+- **Dungeons:** run each once with all its quests: most of a dungeon's XP is in its quests. Two
+  separate changes, often mixed up: (1) dungeon **quests**' bonus above a normal quest reward was cut
+  by half in the Oct 1 beta notes, and no hotfix through Dec 11 has changed dungeon quest XP since;
+  (2) dungeon **kills** give 50% more XP since the Nov 9 hotfix (Kaivax announced it Nov 8). Kill XP
+  for the whole party is zero when any member is more than 12 levels above the mob (Nov 13 hotfix,
+  relaxed Nov 14), so a much higher carry still kills the XP; a group a few levels apart is fine.
+  Community numbers (kill XP now about 60% of Classic Era; a "quest XP cut 50%" in November) aren't
+  in Blizzard's notes: UNCONFIRMED. Sources in docs/research/2026-12-12_forever_spot_check_and_hotfixes.md.
 - **Gold:** quests from 48 pay gold. Save about 150 gold by 40: riding 100 (90 at Honored), dual
   spec 50. Trainers where they're Honored charge 10% less. Skip ranks they never cast.
 - **Riding:** Warlock Felsteed and Paladin Warhorse quests teach riding too (Nov 9 and Nov 25 hotfixes).
