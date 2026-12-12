@@ -25,10 +25,14 @@ RidersOfBrohan/        the guide (always on)               -> junctioned into th
     Gathering, Auction, Ranks, Bars, Automation   herb/ore, AH prices + form filling, spell ranks, bar layout, chores
     QuestieBridge     optional: reads Questie if installed, TomTom stand-in
     SelfTest, Commands
-RidersOfBrohan_Data/      baked data, load-on-demand (generated - never hand-edit except API.lua)
+RidersOfBrohan_Data/      baked data, load-on-demand (generated - never hand-edit except API.lua and Fixes.lua)
   Meta, Quests, NPCs, Items, Services, Nodes, Recipes   <- tools/bake_db.py
   NPCLevels           mob level and rank <- bake_db.py (EverlookDB), tools/import_npc_levels.py (QuestieDB)
   QuestieDrops        every dropper of quest items EverlookDB cuts off at 3 <- tools/import_questie_drops.py
+  QuestieQuests       prerequisites as the game checks them: preAny (any one of), ex (pick one, locks
+                      the others) <- tools/import_questie_quests.py (classic ids only)
+  Fixes.lua           hand-made, source-cited corrections (Forever follow-ups, Camping 101); loaded
+                      after the generated files, before API.lua
   API.lua             pure lookups (Eligible, Available, FindService, LevelingRecipes...) and the
                       routing core: MobLevel, LevelFit, Camps, ObjectiveSpots, BestSpot (the camp
                       that fits your level), SpotLevel/AreaLevel (estimates), QuestKind, WorkableAt,
@@ -44,7 +48,8 @@ mcp/wowguide_mcp/   MCP server + companion app
                       game folder detection, our data folder, remembered choice
 ai/                 playbooks the AI reads (served as playbook_*.md by list_research)
 tools/              install.py (any OS installer), migrate_names, crawlers, bake_db, import_npc_levels,
-                    import_questie_drops, coverage_report (docs/QA/data-coverage.md),
+                    import_questie_drops, import_questie_quests, coverage_report (docs/QA/data-coverage.md),
+                    spot_check (our data vs docs/QA/spot-check-reference.txt),
                     route_sim (docs/QA/route-simulation.md: 1-60 for 8 race/class starts), package, read_state
 Install.* / Start Companion.* / *.sh   launchers: .cmd Windows, .command macOS, .sh Linux
 tests/              run_all.py runs everything: luacheck, lint, guide/DB/MCP suites
@@ -113,5 +118,5 @@ reports has its output under `docs/QA/`.
 * **Say what's unconfirmed.** Facts with no Forever source (profession ranks, some camp buffs) are
   marked UNCONFIRMED in code and docs, and the in-game test plan has a test that checks each one.
 * Before committing: `uv run --directory mcp python ../tests/run_all.py` must say "All checks passed."
-  After a re-bake, run `tools/import_questie_drops.py`, `tools/coverage_report.py` and
-  `tools/route_sim.py` (about 2 minutes) and commit their output.
+  After a re-bake, run `tools/import_questie_drops.py`, `tools/import_questie_quests.py`,
+  `tools/coverage_report.py`, `tools/spot_check.py` and `tools/route_sim.py` (about 2 minutes) and commit their output.

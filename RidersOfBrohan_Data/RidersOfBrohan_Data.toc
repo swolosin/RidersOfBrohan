@@ -16,4 +16,6 @@ Nodes.lua
 Recipes.lua
 NPCLevels.lua
 QuestieDrops.lua
+QuestieQuests.lua
+Fixes.lua
 API.lua

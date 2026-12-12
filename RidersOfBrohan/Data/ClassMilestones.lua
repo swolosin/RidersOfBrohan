@@ -18,7 +18,7 @@ ns.ClassMilestones = {
 		{ level = 30, quests = { "Seeking Strahad" }, reward = "your Felhunter",
 			why = "dispels and interrupts, best against casters" },
 		{ level = 40, quests = { "Summon Felsteed" }, reward = "your Felsteed mount",
-			why = "a free mount instead of buying one" },
+			why = "a free mount, and the quest teaches the riding skill too (Blizzard hotfix, Nov 9 2026)" },
 	},
 	DRUID = {
 		{ level = 10, quests = { "Heeding the Call", "The Great Ursera Spirit" }, reward = "Bear Form",
@@ -58,7 +58,7 @@ ns.ClassMilestones = {
 		{ level = 20, quests = { "The Tome of Valor" }, reward = "Verigan's Fist (a two-handed mace)",
 			why = "a strong weapon for the 20s" },
 		{ level = 25, quests = { "Seeking the Kor Gem" }, reward = "a class quest", forever = true,
-			why = "a Forever paladin quest (Undead paladins) - check what it gives" },
+			why = "Alliance paladins: a step of the Verigan's Fist chain (from 20). Undead paladins get a Forever version at 25 in Ashenvale - check what it gives" },
 		{ level = 30, quests = { "A Strange Artifact" }, reward = "a class quest", forever = true,
 			why = "a Forever paladin quest - check what it gives" },
 		{ level = 40, quests = { "The Tome of Nobility" }, reward = "Summon Warhorse",

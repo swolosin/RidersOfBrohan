@@ -26,8 +26,10 @@ exact command to run themselves.
   test results, the data coverage report and the 1-60 route simulation) and `docs/research/`, notes the AI can read with
   `list_research` (people can keep their own private notes there too; git ignores them).
 - `ai/`: playbooks the AI reads (leveling, events, camping, professions).
-- Data reports: after a data re-bake run `tools/import_questie_drops.py`, `tools/coverage_report.py`
-  and `tools/route_sim.py` (about 2 minutes), and commit what they write under `docs/QA/`.
+- Data reports: after a data re-bake run `tools/import_questie_drops.py`, `tools/import_questie_quests.py`,
+  `tools/coverage_report.py`, `tools/spot_check.py` and `tools/route_sim.py` (about 2 minutes), and commit
+  what they write. `RidersOfBrohan_Data/Fixes.lua` is hand-made: add a line only with a source and a date,
+  mark it UNCONFIRMED, and add an in-game test for it.
 
 ## Steps
 

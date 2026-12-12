@@ -16,9 +16,10 @@ LUACHECK = shutil.which("luacheck") or r"C:\Dev\tools\luacheck\luacheck.exe"
 
 steps = []
 if os.path.exists(LUACHECK):
-    steps.append(("luacheck", [LUACHECK, "RidersOfBrohan", "RidersOfBrohan_Data/API.lua", "--codes", "-q"]))
+    steps.append(("luacheck", [LUACHECK, "RidersOfBrohan", "RidersOfBrohan_Data/API.lua", "RidersOfBrohan_Data/Fixes.lua", "--codes", "-q"]))
 for name in ("lint", "run_tests", "run_db_tests", "run_mcp_tests"):
     steps.append((name, [sys.executable, os.path.join(ROOT, "tests", name + ".py")]))
+steps.append(("spot_check", [sys.executable, os.path.join(ROOT, "tools", "spot_check.py"), "--strict"]))
 
 # children print non-ASCII (quest names, arrows); a Windows console's code page would choke on it
 ENV = dict(os.environ, PYTHONUTF8="1", PYTHONIOENCODING="utf-8")

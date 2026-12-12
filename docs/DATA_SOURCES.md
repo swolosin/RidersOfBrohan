@@ -15,9 +15,14 @@ Read on 2026-12-04.
 | Camping (The Great Outdoors, campfire tiers, objects, buffs, Camp Tent rested top-up) | Blizzard news 24301516 (read 2026-12-12), warcrafttavern Forever camping guide | Good for the system; exact buff values and object recipes UNCONFIRMED. No source mentions a "campfire reputation", so the addon has none |
 | Profession ranks and level gates | Icy Veins, "WoW Forever professions overview" (checked 2026-12-12): crafting Journeyman 10/50, Expert 20/125, Artisan 35/200 (same as Classic); gathering Expert at level 10, Artisan at 25 (a Forever change). Warcraft Tavern's trainer guide: Cooking, Fishing, First Aid Expert from books, Artisan from quests; gathering trainers outside starting areas teach every rank | One community source for the levels: UNCONFIRMED — in-game tests P1-P9 in `docs/QA/IN_GAME_TEST_PLAN.md` |
 | Class milestones | Classic class-quest levels matched to quest names in the baked data; checked against conquestcapped's "WoW Forever Class Quests Guide" and Warcraft Tavern's "Druid Cat Form Quests Guide" (2026-12-12) | Levels from two community guides; Forever-only rewards marked; in-game tests K1-K7 |
+| Quest prerequisites (any one of, pick one) | QuestieDB Forever quest DB (`QuestieQuests.lua`); taken only where name and giver match ours | Good for classic quests; Questie has some Alliance/Horde copies swapped, those are skipped (see `docs/QA/spot-check-2026-12-12.md`) |
+| Forever follow-up links and Camping 101 | outof.games Forever DB, game data 1.60.1, read 2026-12-12 (`Fixes.lua`) | Good source, few quests checked; UNCONFIRMED in game, tests D1-D4 |
+| Spot-check reference | 34 quests from outof.games (`docs/QA/spot-check-reference.txt`), rerun with `tools/spot_check.py` | 0 mismatches on 2026-12-12 |
 | Skinning skill per mob level | Classic formula: (level−10)×10 up to level 20, level×5 above | Classic-good, UNCONFIRMED for Forever |
 
-Research notes for these: `docs/research/2026-12-12_forever_camping_and_leveling.md`.
+Research notes for these: `docs/research/2026-12-12_forever_camping_and_leveling.md`, `docs/research/2026-12-12_forever_spot_check_and_hotfixes.md`.
+
+The full data check of 2026-12-12 (method, sample, results, what's left to review): `docs/QA/spot-check-2026-12-12.md`.
 
 Could not read (HTTP 403): overgear.com Forever 1-60 guide, icy-veins Forever leveling news.
 

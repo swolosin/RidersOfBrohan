@@ -25,12 +25,27 @@ function DB.Eligible(q, who)
 end
 
 -- prerequisites: Forever data lists the previous quest(s) in a chain; all must be done
+-- pre = all of these turned in; preAny = any one of them (breadcrumbs, race variants). Returns
+-- false and a quest that would unlock it.
 function DB.PrereqsDone(q, completed)
-	if not q.pre then return true end
-	for _, p in ipairs(q.pre) do
+	for _, p in ipairs(q.pre or {}) do
 		if not completed[p] then return false, p end
 	end
+	if q.preAny and q.preAny[1] then
+		for _, p in ipairs(q.preAny) do
+			if completed[p] then return true end
+		end
+		return false, q.preAny[1]
+	end
 	return true
+end
+
+-- Pick-one quests (ex): once one of the group is turned in or taken, the game won't offer the rest.
+function DB.LockedOut(q, completed, inLog)
+	for _, p in ipairs(q.ex or {}) do
+		if completed[p] or (inLog and inLog[p]) then return true, p end
+	end
+	return false
 end
 
 -- Quests you start from a looted item: the listed "giver" is only where you hand them in.
@@ -48,7 +63,8 @@ function DB.Available(who, completed, inLog, opts)
 		if not completed[id] and not (inLog and inLog[id]) then
 			local min = q.min or q.r or 1
 			local okLevel = lvl >= min and (opts.anyLevel or not q.l or q.l <= lvl + (opts.above or 4))
-			if okLevel and DB.Eligible(q, who) and DB.PrereqsDone(q, completed) and (q.s or q.si) and not DB.StartItem(q) then
+			if okLevel and DB.Eligible(q, who) and DB.PrereqsDone(q, completed) and not DB.LockedOut(q, completed, inLog)
+				and (q.s or q.si) and not DB.StartItem(q) then
 				out[#out + 1] = id
 			end
 		end
@@ -72,7 +88,7 @@ function DB.NamedQuests(who, completed, inLog, names)
 			out.exists = true
 			if completed[id] then out.done = true
 			elseif inLog and inLog[id] then out.inLog = true
-			elseif (who.level or 1) >= (q.min or q.r or 1) and DB.PrereqsDone(q, completed) and q.s
+			elseif (who.level or 1) >= (q.min or q.r or 1) and DB.PrereqsDone(q, completed) and q.s and not DB.LockedOut(q, completed, inLog)
 				and (not out.avail or (q.l or 0) < (ns.quests[out.avail].l or 0)) then
 				out.avail = id
 			end

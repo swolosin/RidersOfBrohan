@@ -59,6 +59,15 @@ Forever may have retuned some. Target each mob and compare its level with the ad
 | R5 | Have a dungeon quest in the log (any instance quest). | The guide calls it a group/dungeon quest and doesn't point at it. `/rob dungeons` lists the dungeon. |
 | R6 | Alliance level 14: ask your AI app (MCP connected) which zones to quest in; it uses `recommend_zones`. Horde level 14: same. | Alliance gets Westfall, Loch Modan or Darkshore near the top; Horde gets no Alliance zones. |
 
+## 3b. Quest prerequisites (data spot-check, 2026-12-12)
+
+| Id | Do | Expect |
+|---|---|---|
+| D1 release | Horde 20+, finish only one of the Ashenvale Hunt breadcrumbs (235, 742 or 6382). Go to Splintertree Post. | The guide offers The Ashenvale Hunt (6383). Before this fix it never did. |
+| D2 | Have one of those breadcrumbs in your log. | The guide stops offering the other two (you can only take one). Tell us if the game actually lets you take a second. |
+| D3 | Alliance in Swamp of Sorrows: finish Draenethyst Crystals (1389). | Only after that, the guide offers The Visiting Mage (93464). If the game offers it earlier, report it. |
+| D4 | Finish The Great Outdoors in one starting area, then visit another starting area's camping trainer. | That area's Camping 101 quests are offered too (the game says "finish one of"). |
+
 ## 4. Fewer trips to town (batching and follow-ups)
 
 | Id | Do | Expect |
