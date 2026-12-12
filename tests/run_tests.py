@@ -1083,6 +1083,29 @@ def main():
     """)
     sold = sorted(lua.eval(f"WOW.sold[{i}]") for i in range(1, lua.eval("#WOW.sold") + 1))
     check("auto-sell greys + plan vendor items only", sold == ["0:1", "1:4"], sold)
+    # reopening the vendor mid-sale: one sell chain, every item sold once
+    lua.execute("""
+        WOW.items[4] = { name = 'Torn Pelt', quality = 0, sellPrice = 3 }
+        WOW.bag = { ['0:1'] = { id = 1 }, ['0:2'] = { id = 4 }, ['0:3'] = { id = 1 } }
+        WOW.sold = {} WOW.timers = {}
+        RidersOfBrohan:Fire('MERCHANT_SHOW')
+        RidersOfBrohan:Fire('MERCHANT_CLOSED')
+        RidersOfBrohan:Fire('MERCHANT_SHOW')
+        for _ = 1, 6 do WOW.RunTimers() end
+    """)
+    sold = [lua.eval(f"WOW.sold[{i}]") for i in range(1, lua.eval("#WOW.sold") + 1)]
+    check("auto-sell: a reopened vendor doesn't run two sell chains", sorted(sold) == ["0:1", "0:2", "0:3"], sold)
+    # the grey-items reminder stays quiet while auto-sell is selling them
+    lua.execute("""WOW.saidLines = {} WOW.realSay = RidersOfBrohan.Say
+        RidersOfBrohan.Say = function(m) table.insert(WOW.saidLines, m) end
+        WOW.bag = { ['0:1'] = { id = 1, count = 2 } } WOW.sold = {}
+        RidersOfBrohan:Fire('MERCHANT_SHOW') WOW.RunTimers() RidersOfBrohan:Fire('MERCHANT_CLOSED')""")
+    check("no 'sell your greys' line while auto-sell runs", not any("grey items" in (lua.eval(f"WOW.saidLines[{i}]") or "") for i in range(1, lua.eval("#WOW.saidLines") + 1)))
+    lua.execute("""RidersOfBrohan.db.autoSell = false WOW.bag = { ['0:1'] = { id = 1, count = 2 } }
+        RidersOfBrohan:Fire('MERCHANT_SHOW') WOW.RunTimers() RidersOfBrohan:Fire('MERCHANT_CLOSED')
+        RidersOfBrohan.db.autoSell = true RidersOfBrohan.Say = WOW.realSay""")
+    check("auto-sell off: the grey-items reminder", any("grey items" in (lua.eval(f"WOW.saidLines[{i}]") or "") for i in range(1, lua.eval("#WOW.saidLines") + 1)))
+    lua.execute("WOW.bag = {} WOW.sold = {}")
 
     # turn-ins: only quests in your log; a repeatable hand-in (not in the log) is left to you
     lua.execute("WOW.quests = { { title = 'Kept', questID = 4242, isHeader = false } } WOW.questDialog = { id = 4242, title = 'Kept' } RidersOfBrohan:Fire('QUEST_PROGRESS')")
