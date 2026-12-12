@@ -235,6 +235,7 @@ with tempfile.TemporaryDirectory() as tmp, mock.patch.object(game, "load_charact
     check("coach: camping not unlocked -> The Great Outdoors, with where", any("The Great Outdoors" in t and "Elwynn" in t for t in adv["camping"]), adv)
     check("coach: no colour codes reach the AI", not any("|c" in t for t in adv["camping"] + adv["professions"]))
     check("coach: two free profession slots", any("2 free profession slots" in t for t in adv["professions"]), adv["professions"])
+    check("coach: class milestones reach the AI, without colour codes", "class" in adv and not any("|c" in t for t in adv["class"]), adv.get("class"))
     check("local: briefing carries the camping unlock as due", "ALSO DUE" in b and "The Great Outdoors" in b, b[-400:])
     wps, bad = local_ai.build_waypoints([{"quest": 163, "action": "turnin", "note": "x"}, {"quest": 56, "action": "do", "note": ""},
                                          {"quest": 999999, "action": "do", "note": ""}, {"quest": 56, "action": "do", "note": ""}], cand)

@@ -23,9 +23,11 @@ exact command to run themselves.
   player's plan. Launchers: `Install.cmd` (Windows), `Install.command` (macOS), `install.sh` (Linux).
 - `Start Companion.cmd` / `Start Companion.command` / `start-companion.sh`: launch the companion.
 - `docs/`: ARCHITECTURE.md (how the pieces fit), `docs/QA/` (the QA cycle, the in-game test plan,
-  test results and the data coverage report) and `docs/research/`, notes the AI can read with
+  test results, the data coverage report and the 1-60 route simulation) and `docs/research/`, notes the AI can read with
   `list_research` (people can keep their own private notes there too; git ignores them).
 - `ai/`: playbooks the AI reads (leveling, events, camping, professions).
+- Data reports: after a data re-bake run `tools/import_questie_drops.py`, `tools/coverage_report.py`
+  and `tools/route_sim.py` (about 2 minutes), and commit what they write under `docs/QA/`.
 
 ## Steps
 

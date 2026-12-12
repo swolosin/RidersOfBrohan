@@ -61,6 +61,26 @@ function DB.Available(who, completed, inLog, opts)
 	return out
 end
 
+-- Quests by name for one character (class milestones): exists = some quest with that name is for
+-- them, done = one is turned in, inLog = one is in the log, avail = one they can pick up now (any
+-- level gate except min), giver of that one. Names are the English client's.
+function DB.NamedQuests(who, completed, inLog, names)
+	local want, out = {}, { exists = false, done = false, inLog = false }
+	for _, n in ipairs(names or {}) do want[n] = true end
+	for id, q in pairs(ns.quests or {}) do
+		if want[q.n] and DB.Eligible(q, who) then
+			out.exists = true
+			if completed[id] then out.done = true
+			elseif inLog and inLog[id] then out.inLog = true
+			elseif (who.level or 1) >= (q.min or q.r or 1) and DB.PrereqsDone(q, completed) and q.s
+				and (not out.avail or (q.l or 0) < (ns.quests[out.avail].l or 0)) then
+				out.avail = id
+			end
+		end
+	end
+	return out
+end
+
 function DB.Where(npcId)
 	local n = ns.npcs and ns.npcs[npcId]
 	if not n or not n.c then return nil end

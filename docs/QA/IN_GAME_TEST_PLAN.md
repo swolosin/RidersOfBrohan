@@ -83,8 +83,10 @@ source; if you find one in game, write down exactly what the game calls it.
 
 ## 6. Professions
 
-Ranks and trainer levels are Classic numbers (Apprentice 75, Journeyman 150 at level 10, Expert 225
-at level 20, Artisan 300 at level 35). They're UNCONFIRMED for Forever: this section confirms them.
+Ranks and trainer levels come from one community source (Icy Veins' Forever overview): crafting
+Journeyman 150 at level 10, Expert 225 at 20, Artisan 300 at 35; gathering (Herbalism, Mining,
+Skinning) Journeyman at any level, Expert at 10, Artisan at 25. They're UNCONFIRMED: this section
+confirms them. P9 is the one most likely to differ.
 
 | Id | Do | Expect |
 |---|---|---|
@@ -96,8 +98,27 @@ at level 20, Artisan 300 at level 35). They're UNCONFIRMED for Forever: this sec
 | P6 | One or zero primary professions at level 5+. | It says how many slots are free and suggests a gathering pair. |
 | P7 | Get a skill point that reaches a cap. | One chat line, once per cap. |
 | P8 | `/rob selftest`, "professions" line. | Says which API the client has (`GetSkillLineInfo` or `GetProfessions`) and lists your skills with rank/max. Write the API name in the results: it decides how the coach reads skills. |
+| P9 | A gatherer at level 10-19 near Herbalism, Mining or Skinning 125+, then at 25-34 near 200+. Visit that trainer. | The trainer offers Expert from level 10 and Artisan from level 25 (the coach says the same). If the trainer asks for 20 or 35, write it down: that's the Classic rule and the data needs changing. |
 
-## 7. Companion and AI (on the machine)
+## 7. Class quests and pacing
+
+Milestone levels and rewards (`RidersOfBrohan/Data/ClassMilestones.lua`) are matched to quest names
+in the baked Forever data and checked against two community guides. They're UNCONFIRMED until this
+section passes. Three Forever-only class quests (Mage "Research Access", Paladin "Seeking the Kor Gem"
+and "A Strange Artifact") have no reward in any source we could read: write down what they give.
+Druid Cat Form at 20 comes from "The Great Cat Spirit" in Forever, not the trainer.
+
+| Id | Do | Expect |
+|---|---|---|
+| K1 release | A level 8-9 Warlock, Hunter or Druid: `/rob class`. | "At level 10: <pet / Tame Beast / Bear Form> from a class quest". |
+| K2 release | Same class at 10 or more, quest not taken: `/rob class`. | "Class quest (level 10): ..." with the quest's name, the giver and where. Go there: is the giver right, and is the quest offered? |
+| K3 | Take the quest, then `/rob class` again. | That milestone is gone from the list. |
+| K4 | Level up past a milestone level without taking it. | One chat line about it after the level-up, once per level. |
+| K5 | A Shaman at 4, 10, 20 and 30 (or any class at its milestone levels). | The level in the coach matches the level the game offers the quest at. Write down any that differ. |
+| K6 | Any of the three Forever-only class quests above, and a Druid's Cat Form chain at 20. | Write down what it rewards; it feeds `Data/ClassMilestones.lua`. |
+| K7 | A Mage at 20: `/rob class`. | The pace line says Teleport trains at 20. Check at your trainer. |
+
+## 8. Companion and AI (on the machine)
 
 | Id | Do | Expect |
 |---|---|---|
@@ -106,7 +127,7 @@ at level 20, Artisan 300 at level 35). They're UNCONFIRMED for Forever: this sec
 | A3 | Ask "which zones should I quest in?" | It calls `recommend_zones`; the zones fit your faction and level. |
 | A4 | A local model (Ollama or llama.cpp) as the companion's AI: `--test-ai`, then `/rob plan`. | A plan that groups quests done at the same place. |
 
-## 8. Every platform
+## 9. Every platform
 
 Run S1-S3 and M1/M4 on each system you have. Note anything specific:
 

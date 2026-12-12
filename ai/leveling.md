@@ -55,7 +55,13 @@ feels like someone who knows the zone is driving.
 - Solo: quests up to the player's level + 1; +2 only for strong classes or a short list.
 - Collect quests with low drop rates (`item_sources`) are slow. Take them only when the mobs are
   already being killed for something else.
-- Class quests and new spell ranks come first when they're due.
+- Class quests and new spell ranks come first when they're due. `coach_advice` lists the class
+  milestones that are open (pet, totems, stances, forms, mounts) with the giver and place: put the
+  giver in the plan the next time the route passes that town, and batch the chain's work with
+  quests in the same zone (a Mage's wand chain with Dustwallow Marsh quests, a Shaman's Call of
+  Water with that zone's quests).
+- Where to quest next: `recommend_zones` already prefers staying in the current zone, then the same
+  continent, over a boat ride. Plan one crossing per band of levels, not several.
 
 ## Check
 - `set_plan` answers with problems: wrong IDs, far-off coordinates, and **UNDECIDED** quests at your

@@ -299,10 +299,11 @@ def quest_spots(quest_id: int, character: str | None = None, limit: int = 4) -> 
 
 @mcp.tool()
 def coach_advice(character: str | None = None) -> dict:
-    """What the in-game coaches would tell this character now (`/rob camp` and `/rob prof`): the
+    """What the in-game coaches would tell this character now (`/rob camp`, `/rob prof`, `/rob class`): the
     camping unlock quest and where it is, their campfire and which camp object each profession can
     build, rested XP and the Camp Tent, profession rank caps and when to train, gathering skills
-    behind their level, free profession slots. Use it before planning a session, and add a training
+    behind their level, free profession slots, and class quests worth the trip (pet, totems, stances,
+    forms) with where they start. Use it before planning a session, and add a training
     or camping stop to the plan when it says one is due."""
     w = _who(character)
     snap = game.load_character(character).get("snapshot") or {}

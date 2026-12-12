@@ -30,9 +30,10 @@ function Prof.Advice(ctx)
 				local how = P.special[name] and P.special[name][nextRank.name]
 				local where = how and ("To go past %d, %s"):format(max, how)
 					or ("Train %s %s at your trainer"):format(nextRank.name, name)
-				if level < nextRank.level then
+				local needLevel = P.gathering[name] and nextRank.gatherLevel or nextRank.level
+				if level < needLevel then
 					add("cap:" .. name, ("%s %d/%d: it can't go past %d until level %d, when you can learn %s."):format(name, rank, max,
-						max, nextRank.level, nextRank.name), "cap:" .. name .. ":" .. max)
+						max, needLevel, nextRank.name), "cap:" .. name .. ":" .. max)
 				elseif rank >= nextRank.skill then
 					add("train:" .. name, ("%s %d/%d: %s%s."):format(name, rank, max, where,
 						rank >= max and " - you get no more skill-ups until you do" or ""), "train:" .. name .. ":" .. max)

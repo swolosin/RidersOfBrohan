@@ -7,7 +7,7 @@ the AI is the deep brain (reasons on synced state, writes plans/settings the pla
 RidersOfBrohan/        the guide (always on)               -> junctioned into the game's AddOns
   Core.lua            namespace, events (ns:On), saved vars, error capture, ns.Log (events for the AI)
   Data/               AI-written plan (Plan.lua), companion status, static tables;
-                      Camping.lua and Professions.lua hold the facts the two coaches use (with sources)
+                      Camping.lua, Professions.lua, ClassMilestones.lua: the facts the coaches use (with sources)
   Modules/
     Map, State        position/zone maths; everything about the character (snapshot for the AI)
     QuestData         bridge to RidersOfBrohan_Data (loads it, caches Available/InLog/Completed)
@@ -21,20 +21,22 @@ RidersOfBrohan/        the guide (always on)               -> junctioned into th
                       town batching (pick up same-camp quests before leaving), "next part returns here"
     Camp              camping coach (/rob camp): unlock, campfire tier, profession objects, rested XP
     Professions       profession coach (/rob prof): rank caps, training due, gathering behind level
+    ClassCoach        class coach (/rob class): pet, totem, stance and form quests, class pacing notes
     Gathering, Auction, Ranks, Bars, Automation   herb/ore, AH prices + form filling, spell ranks, bar layout, chores
     QuestieBridge     optional: reads Questie if installed, TomTom stand-in
     SelfTest, Commands
 RidersOfBrohan_Data/      baked data, load-on-demand (generated - never hand-edit except API.lua)
   Meta, Quests, NPCs, Items, Services, Nodes, Recipes   <- tools/bake_db.py
   NPCLevels           mob level and rank <- bake_db.py (EverlookDB), tools/import_npc_levels.py (QuestieDB)
+  QuestieDrops        every dropper of quest items EverlookDB cuts off at 3 <- tools/import_questie_drops.py
   API.lua             pure lookups (Eligible, Available, FindService, LevelingRecipes...) and the
                       routing core: MobLevel, LevelFit, Camps, ObjectiveSpots, BestSpot (the camp
-                      that fits your level), QuestKind, WorkableAt, ReturnsHere, ZoneOverview,
-                      CampingQuests
+                      that fits your level), SpotLevel/AreaLevel (estimates), QuestKind, WorkableAt,
+                      ReturnsHere, ZoneOverview/ZoneFactor (where to quest), CampingQuests, NamedQuests
 mcp/wowguide_mcp/   MCP server + companion app
   server.py           tools (list in INSTRUCTIONS); game.py SavedVariables + plan file;
   db.py               baked data via the addon's own API.lua;
-  coach.py            the guide's camp and profession coaches (same Lua) for coach_advice;
+  coach.py            the guide's camp, profession and class coaches (same Lua) for coach_advice;
   everlook.py/bnet.py online sources; companion.py background AI (auto-plan, /rob ask)
   local_ai.py         Ollama / llama.cpp / OpenAI-style servers: facts in, quest order out, our coordinates;
   web.py              the one HTTP helper for AI backends (standard library)
@@ -42,11 +44,12 @@ mcp/wowguide_mcp/   MCP server + companion app
                       game folder detection, our data folder, remembered choice
 ai/                 playbooks the AI reads (served as playbook_*.md by list_research)
 tools/              install.py (any OS installer), migrate_names, crawlers, bake_db, import_npc_levels,
-                    coverage_report (docs/QA/data-coverage.md), package, read_state
+                    import_questie_drops, coverage_report (docs/QA/data-coverage.md),
+                    route_sim (docs/QA/route-simulation.md: 1-60 for 8 race/class starts), package, read_state
 Install.* / Start Companion.* / *.sh   launchers: .cmd Windows, .command macOS, .sh Linux
 tests/              run_all.py runs everything: luacheck, lint, guide/DB/MCP suites
 .github/workflows/  ci.yml: run_all.py on Windows, macOS and Linux for every push and PR
-docs/QA/            QA_PLAN.md (the cycle), IN_GAME_TEST_PLAN.md, results/, data-coverage.md
+docs/QA/            QA_PLAN.md (the cycle), IN_GAME_TEST_PLAN.md, results/, data-coverage.md, route-simulation.md
 ```
 
 ## How the arrow picks where to send you
@@ -65,7 +68,34 @@ docs/QA/            QA_PLAN.md (the cycle), IN_GAME_TEST_PLAN.md, results/, data
 4. Before a long trip, `Guide.BatchPickup` looks for another quest from a giver near you whose work
    is at the same place (`DB.WorkableAt`), and points at that giver first.
 5. At a turn-in, `DB.ReturnsHere` tells you when the next part sends you back where you were.
+6. Where to quest next (`recommend_zones`, the AI's plan): `DB.ZoneOverview` counts solo quest XP by
+   the zone where the work is done, then weighs it by `DB.ZoneFactor`: staying put beats a zone on
+   the same continent, which beats a boat ride. Cities only count when you're in one.
 The companion and local AI use the same functions through db.py, so the AI and the arrow agree.
+
+## Why the folders are laid out this way
+
+We looked at restructuring (Steve gave the go-ahead) and kept the layout. What decides it:
+
+* **The game decides the top level.** WoW loads an addon only from a folder in `Interface/AddOns`
+  whose name matches its `.toc`. `RidersOfBrohan/` and `RidersOfBrohan_Data/` are those folders, so
+  they stay top-level siblings that `tools/install.py --link` links straight into the game. Moving
+  them under `src/` or `addons/` would only add a copy or link step on three operating systems.
+* **Two addons, on purpose.** The data addon is load-on-demand: about 3.5 MB of quests, NPCs and
+  items load only when the guide asks, and a player can update the data without touching the guide.
+* **One copy of the logic.** `mcp/` is a normal `uv` Python package that loads the addon's Lua
+  (`db.py`, `coach.py`) instead of porting it, so the arrow and the AI can't disagree. That only
+  works because the Lua stays plain files at known paths.
+* **Modules stay flat.** About 25 modules, each one job, listed in the TOC in load order. Sub-folders
+  (Routing/, Coaches/, UI/) would add path noise to the TOC and every test loader for little gain.
+  Revisit at around 40 modules, or if two modules start sharing private helpers.
+* **Generated vs hand-written is by file, not folder.** In `RidersOfBrohan_Data/` only `API.lua` and
+  `NOTICE.md` are hand-written; the rest comes from `tools/`. That rule is in AGENTS.md and the
+  bake scripts overwrite only their own files.
+
+What changed instead: the routing core moved into `API.lua` as pure functions with tests, the
+coaches got their facts split into `Data/` (with sources), and every tool that rewrites data or
+reports has its output under `docs/QA/`.
 
 ## Rules of thumb for new work
 * **One source of truth.** Logic lives in Lua; the MCP server loads the same Lua (db.py)
@@ -83,4 +113,5 @@ The companion and local AI use the same functions through db.py, so the AI and t
 * **Say what's unconfirmed.** Facts with no Forever source (profession ranks, some camp buffs) are
   marked UNCONFIRMED in code and docs, and the in-game test plan has a test that checks each one.
 * Before committing: `uv run --directory mcp python ../tests/run_all.py` must say "All checks passed."
-  After a re-bake, also run `tools/coverage_report.py`.
+  After a re-bake, run `tools/import_questie_drops.py`, `tools/coverage_report.py` and
+  `tools/route_sim.py` (about 2 minutes) and commit their output.

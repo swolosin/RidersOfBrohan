@@ -518,8 +518,13 @@ def main():
         Prof = ns.Professions
         def padv(ctx):
             return {a.key: a.text for a in Prof.Advice(lua.eval(ctx)).values()}
-        a = padv("{ level = 9, professions = { Herbalism = { rank = 70, max = 75 }, Mining = { rank = 30, max = 75 } } }")
-        check("prof: capped before level 10 -> says when Journeyman opens", "level 10" in a.get("cap:Herbalism", "") and "Journeyman" in a["cap:Herbalism"], a)
+        a = padv("{ level = 9, professions = { Tailoring = { rank = 70, max = 75 }, Mining = { rank = 30, max = 75 } } }")
+        check("prof: crafting capped before level 10 -> says when Journeyman opens", "level 10" in a.get("cap:Tailoring", "") and "Journeyman" in a["cap:Tailoring"], a)
+        a2 = padv("{ level = 6, professions = { Herbalism = { rank = 72, max = 75 }, Skinning = { rank = 140, max = 150 } } }")
+        check("prof: gathering Journeyman has no level gate (Forever)", "Journeyman Herbalism" in a2.get("train:Herbalism", ""), a2)
+        check("prof: gathering Expert opens at 10 (Forever)", "level 10" in a2.get("cap:Skinning", "") and "Expert" in a2["cap:Skinning"], a2)
+        a2 = padv("{ level = 22, professions = { Mining = { rank = 220, max = 225 }, Tailoring = { rank = 220, max = 225 } } }")
+        check("prof: gathering Artisan at 25, crafting at 35", "level 25" in a2.get("cap:Mining", "") and "level 35" in a2.get("cap:Tailoring", ""), a2)
         check("prof: not near the cap -> no rank advice", not any(k.endswith("Mining") for k in a), a)
         check("prof: First Aid suggested", "firstaid" in a)
         check("prof: both primary slots used -> no slot advice", "slot" not in a)
@@ -533,6 +538,40 @@ def main():
         check("prof: herbalism close enough -> quiet", "behind:Herbalism" not in a, a)
         check("prof: one free slot named", "1 free profession slot" in a.get("slot", ""), a)
         check("prof: skinning formula", [ns.ProfessionRules.SkinSkill(x) for x in (15, 20, 30)] == [50, 100, 150])
+        # class coach (pure, then against the baked data)
+        CC = ns.ClassCoach
+        def cadv(ctx):
+            return {a.key: a.text for a in CC.Advice(lua.eval(ctx)).values()}
+        a = cadv("{ class = 'WARLOCK', level = 9 }")
+        check("class: two levels before -> says what level 10 brings", "Voidwalker" in a.get("soon:10", ""), a)
+        a = cadv("{ class = 'WARLOCK', level = 10, status = { { exists = true, name = 'The Slaughtered Lamb', where = 'from Gakin (Stormwind 26, 77)' } } }")
+        check("class: milestone open -> due, with the quest and where", "Voidwalker" in a.get("due:10", "") and "The Slaughtered Lamb" in a["due:10"] and "Stormwind" in a["due:10"], a)
+        a = cadv("{ class = 'WARLOCK', level = 12, status = { { exists = true, done = true } } }")
+        check("class: started or done -> quiet", "due:10" not in a, a)
+        a = cadv("{ class = 'PALADIN', level = 26, status = { { exists = true, done = true }, { exists = true, inLog = true }, { exists = false } } }")
+        check("class: another faction's quest -> not mentioned", "due:25" not in a and "due:20" not in a, a)
+        a = cadv("{ class = 'MAGE', level = 20 }")
+        check("class: mage pace at 20 mentions Teleport", any("Teleport" in t for k, t in a.items() if k.startswith("pace")), a)
+        check("class: forever-only quests say 'check what it gives'", "check what it gives" in a.get("due:20", ""), a)
+        DBx = ns.QuestData.db.DB
+        st = DBx.NamedQuests(lua.eval("{ class = 'WARLOCK', race = 'Human', faction = 'A', level = 10 }"), lua.eval("{}"), lua.eval("{}"),
+                             lua.eval("{ \"The Slaughtered Lamb\", \"Gan'rul's Summons\", \"Halgar's Summons\", \"Gakin's Summons\" }"))
+        q = st.avail and ns.QuestData.db.quests[st.avail]
+        check("class: alliance warlock 10 -> an alliance voidwalker quest to pick up", st.exists and q and q.f != "H", (st.exists, st.avail))
+        st = DBx.NamedQuests(lua.eval("{ class = 'MAGE', race = 'Human', faction = 'A', level = 30 }"), lua.eval("{}"), lua.eval("{}"), lua.eval("{ 'Speak with Deino' }"))
+        check("class: horde-only quest -> doesn't exist for alliance", not st.exists, st.exists)
+        missing = []
+        for cls, miles in ns.ClassMilestones.items():
+            for m in miles.values():
+                found = False
+                for qid in ns.QuestData.db.quests.keys():
+                    qq = ns.QuestData.db.quests[qid]
+                    if qq.c and cls in list(qq.c.values()) and qq.n in list(m.quests.values()):
+                        found = True
+                        break
+                if not found:
+                    missing.append((cls, m.level))
+        check("class: every milestone matches a class quest in the data", not missing, missing)
         # extra quests: stand on a quest giver in Elwynn; never asks, only adds what's on the way
         lua.execute("WOW.level = 9 WOW.quests = {} WOW.keepNotes = ns_notes")
         keepNotes = ns.Plan

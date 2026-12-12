@@ -30,7 +30,8 @@ One line per test you ran. Status: pass, fail, skip (and why), or n/a.
 ## Facts confirmed or corrected
 
 Anything marked UNCONFIRMED in the plan that you checked (profession rank levels, camp buffs, the
-Camp Tent's rested top-up, a "campfire reputation" if the game has one):
+Camp Tent's rested top-up, class milestone levels, what the Forever-only class quests give, a
+"campfire reputation" if the game has one):
 
 -
 

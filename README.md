@@ -31,6 +31,7 @@ Works on **Windows, macOS and Linux**.
 | **Knows a group quest when it sees one** | Elite and dungeon quests are called what they are and left for later ("come back at level 18") instead of getting you killed. |
 | **Camping, Forever's new system** | `/rob camp`: how to unlock camping, your campfire, the camp object your profession can build and its buff, and when a Camp Tent tops up your rested XP. |
 | **Profession coach** | `/rob prof`: when to train the next rank, when a gathering skill has fallen behind your level, free profession slots. |
+| **Class coach** | `/rob class`: the class quests worth the trip (your pet, totems, stances, forms, mounts), where they start, and short class pacing tips. |
 | **No quest homework** | The plan already decided which quests are worth it. If it missed a good one on your way, it quietly joins the route. No pop-ups, no asking. |
 | **A map that isn't a mess** | Map modes: **focus** (only your plan), **nearby**, or **all**. Your AI can switch them for you. |
 | **The NPC is the truth** | If a quest giver turns out not to have the quest, the arrow says so once and moves on. Quests that start from a dropped item are never sent to an NPC. |
@@ -110,6 +111,7 @@ Blizzard's design, and it keeps your account safe.
 | `/rob route`, `/rob dungeons` | leveling route and dungeons for your level |
 | `/rob camp` | camping: unlock quest, your campfire and camp objects, rested XP |
 | `/rob prof` | professions: training due, skills behind your level, free slots |
+| `/rob class` | class quests worth the trip and where they start, class pacing tips |
 | `/rob completionist on\|off` | take every at-level quest in your area (on, the default) or only the best XP |
 | `/rob ah` | what's worth selling (at the auction house the list opens by itself) |
 | `/rob selftest` | check everything works |

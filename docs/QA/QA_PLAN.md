@@ -15,11 +15,11 @@ addons, and automating the character would break the no-botting rule. So the QA 
 | Level | What it proves | How | When |
 |---|---|---|---|
 | 1. Static | Lua compiles; no leaked globals; luacheck clean; Python compiles, no unused imports; TOC entries and texture paths match file names exactly (case matters on macOS/Linux); addon files are UTF-8, no BOM, LF; both TOCs on the same Interface number; no drive-letter paths outside `wowpaths.py` | `tests/lint.py`, luacheck | every run |
-| 2. Logic | Pure Lua functions do what the guide promises: routing, level fit, batching, quest kinds, Judge verdicts, camping and profession advice, plan handling | `tests/run_tests.py` (stubbed client in `tests/wow_stub.lua`) | every run |
+| 2. Logic | Pure Lua functions do what the guide promises: routing, level fit, batching, quest kinds, Judge verdicts, camping, profession and class advice, plan handling | `tests/run_tests.py` (stubbed client in `tests/wow_stub.lua`) | every run |
 | 3. Data | The baked data answers real questions correctly: Westfall Stew at 13 goes to an at-level mob, the camping unlock quest per race, follow-ups that return to the same place, zone picks per faction | `tests/run_db_tests.py` | every run |
 | 4. Companion and AI | MCP tools exist and return the right shape; the local-AI brief carries mob levels, quest kinds and same-place groups; installer and paths on every OS; data coverage does not drop | `tests/run_mcp_tests.py` | every run |
 | 5. Platforms | Levels 1-4 on Windows, macOS and Linux | `.github/workflows/ci.yml` | every push and PR |
-| 6. Coverage | How much of 1-60 the data can guide, per faction, level band and class | `tools/coverage_report.py` -> `data-coverage.md` | after every re-bake |
+| 6. Coverage and route | How much of 1-60 the data can guide, per faction, level band and class; whether a simulated player of 8 race/class starts reaches 60 by questing, how often it crosses seas, grinds or meets camps above its level | `tools/coverage_report.py` -> `data-coverage.md`, `tools/route_sim.py` -> `route-simulation.md` | after every re-bake or routing change |
 | 7. In game | The client APIs behave as we assume; the arrow and coaching are right in the world | `IN_GAME_TEST_PLAN.md`, `/rob selftest`, `/rob sync` | before a release, after a client patch, after a re-bake |
 
 One command runs levels 1-4 locally:
@@ -72,7 +72,10 @@ Claude Code reads these with the saved state (`python -I tools/read_state.py`, w
 ## When to run what
 
 - **Any change:** `run_all.py`.
-- **Data re-bake (`tools/bake_db.py`):** `run_all.py`, then `tools/coverage_report.py`, then the
+- **Routing change (API.lua BestSpot, LevelFit, ZoneOverview, Opportunity):** also `tools/route_sim.py`;
+  compare the new `route-simulation.md` with the last one before committing.
+- **Data re-bake (`tools/bake_db.py`):** `tools/import_questie_drops.py`, `run_all.py`, then
+  `tools/coverage_report.py` and `tools/route_sim.py`, then the
   in-game sections "Mob levels" and "Routing" on one character.
 - **Client patch (new build number):** the in-game smoke section and `/rob selftest` on Windows and
   macOS. Update `docs/research/` if an API changed.

@@ -5,16 +5,19 @@ annoying: a skill stuck at its cap for ten levels, or herbs in every zone they c
 the addon uses are in `RidersOfBrohan/Data/Professions.lua`; `coach_advice` gives this character's
 tips, and `profession_plan` / `gathering_spots` give recipes and nodes.
 
-All rank numbers below are Classic Era. Forever hasn't published its own, so say "probably" until
-the in-game test plan confirms them.
+Rank numbers come from Icy Veins' Forever professions overview (one community source, checked
+2026-12-12). Blizzard hasn't published them, so say "probably" until the in-game test plan confirms
+them.
 
 ## Ranks
-| Rank | Skill cap | Trainer asks for |
-|---|---|---|
-| Apprentice | 75 | - |
-| Journeyman | 150 | level 10, skill 50 |
-| Expert | 225 | level 20, skill 125 |
-| Artisan | 300 | level 35, skill 200 |
+| Rank | Skill cap | Skill needed | Crafting level | Gathering level (Herbalism, Mining, Skinning) |
+|---|---|---|---|---|
+| Apprentice | 75 | - | - | - |
+| Journeyman | 150 | 50 | 10 | - |
+| Expert | 225 | 125 | 20 | 10 |
+| Artisan | 300 | 200 | 35 | 25 |
+
+Gathering opening earlier is a Forever change: a level 12 herbalist can already train Expert.
 
 Cooking, Fishing and First Aid past 225 need a book or a quest, not the trainer (the coach names
 them). Artisan for those needs level 35.

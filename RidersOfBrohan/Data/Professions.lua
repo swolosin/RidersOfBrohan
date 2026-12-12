@@ -1,7 +1,9 @@
 -- Profession ranks and leveling rules the profession coach uses (Modules/Professions.lua).
--- These are Classic Era numbers. WoW: Forever runs Classic content, but Blizzard hasn't published
--- its profession ranks, so every number here is UNCONFIRMED for Forever until the in-game test plan
--- checks it (docs/QA/IN_GAME_TEST_PLAN.md, section "Professions").
+-- Ranks, caps and trainer levels: Icy Veins' WoW: Forever professions overview (checked 2026-12-12).
+-- Crafting ranks keep the Classic levels (Journeyman 10, Expert 20, Artisan 35). Gathering ranks
+-- open earlier in Forever: Journeyman at any level, Expert at 10, Artisan at 25. One community
+-- source each, so still UNCONFIRMED until the in-game test plan checks them
+-- (docs/QA/IN_GAME_TEST_PLAN.md, section "Professions").
 -- Names are the English client's; on other locales the coach finds nothing and stays quiet.
 local _, ns = ...
 
@@ -11,12 +13,13 @@ ns.ProfessionRules = {
 		Leatherworking = true, Mining = true, Skinning = true, Tailoring = true },
 	secondary = { Cooking = true, Fishing = true, ["First Aid"] = true },
 	gathering = { Herbalism = true, Mining = true, Skinning = true },
-	-- cap = the skill this rank lets you reach; level and skill = what the next trainer asks for
+	-- cap = the skill this rank lets you reach; level and skill = what the next trainer asks for;
+	-- gatherLevel = the level Herbalism, Mining and Skinning need instead (Forever)
 	ranks = {
-		{ name = "Apprentice", cap = 75,  level = 1,  skill = 0 },
-		{ name = "Journeyman", cap = 150, level = 10, skill = 50 },
-		{ name = "Expert",     cap = 225, level = 20, skill = 125 },
-		{ name = "Artisan",    cap = 300, level = 35, skill = 200 },
+		{ name = "Apprentice", cap = 75,  level = 1,  gatherLevel = 1,  skill = 0 },
+		{ name = "Journeyman", cap = 150, level = 10, gatherLevel = 1,  skill = 50 },
+		{ name = "Expert",     cap = 225, level = 20, gatherLevel = 10, skill = 125 },
+		{ name = "Artisan",    cap = 300, level = 35, gatherLevel = 25, skill = 200 },
 	},
 	-- secondary skills: Expert and Artisan don't come from the trainer in Classic
 	special = {

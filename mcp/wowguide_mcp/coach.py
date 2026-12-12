@@ -1,8 +1,8 @@
-"""The guide's camping and profession coaches, for the AI.
+"""The guide's camping, profession and class coaches, for the AI.
 
-Loads the addon's own pure Lua (Data/Camping.lua, Data/Professions.lua, Modules/Camp.lua,
-Modules/Professions.lua) next to the baked data, so the AI says exactly what `/rob camp` and
-`/rob prof` say in game. Reads only the synced snapshot; nothing here touches the game.
+Loads the addon's own pure Lua (Data/Camping.lua, Data/Professions.lua, Data/ClassMilestones.lua and
+the matching Modules/) next to the baked data, so the AI says exactly what `/rob camp`, `/rob prof`
+and `/rob class` say in game. Reads only the synced snapshot; nothing here touches the game.
 """
 from __future__ import annotations
 
@@ -12,7 +12,8 @@ from . import db
 
 COLOR = re.compile(r"\|c[0-9a-fA-F]{8}|\|r")
 
-FILES = ("Data/Camping.lua", "Data/Professions.lua", "Modules/Camp.lua", "Modules/Professions.lua")
+FILES = ("Data/Camping.lua", "Data/Professions.lua", "Data/ClassMilestones.lua",
+         "Modules/Camp.lua", "Modules/Professions.lua", "Modules/ClassCoach.lua")
 _cache: dict = {}
 
 
@@ -62,6 +63,27 @@ def advice(snap: dict, w: dict) -> dict:
                           "quests": quests, "outdoorsWhere": where})
     camp = _texts(ns.Camp.Advice(ctx))
     prof = _texts(ns.Professions.Advice(lua.table_from({"level": level, "professions": prof_t})))
-    return {"camping": camp, "professions": prof,
+    cls = _texts(ns.ClassCoach.Advice(class_context(lua, ns, data, w, completed, level)))
+    return {"camping": camp, "professions": prof, "class": cls,
             "note": "Camping facts: Blizzard's camping article and warcrafttavern. Profession ranks are Classic "
-                    "numbers, unconfirmed for Forever. No source mentions a campfire reputation."}
+                    "numbers, unconfirmed for Forever. No source mentions a campfire reputation. Class "
+                    "milestones are Classic levels, unconfirmed for Forever."}
+
+
+def class_context(lua, ns, data, w, completed, level):
+    """The ctx ClassCoach.Advice wants: class, level and DB.NamedQuests per milestone, with the giver."""
+    cls = w.get("class")
+    who_t = lua.table_from({"class": cls, "race": w.get("race"), "faction": w.get("faction"), "level": level})
+    log = lua.table_from({int(q): True for q in w.get("in_log") or [] if q})
+    status = {}
+    miles = ns.ClassMilestones[cls] if cls and ns.ClassMilestones[cls] else None
+    for i in range(1, (len(miles) if miles else 0) + 1):
+        st = data.DB.NamedQuests(who_t, completed, log, miles[i].quests)
+        if st.avail:
+            q = data.quests[st.avail]
+            npc = q.s and data.npcs[q.s]
+            st.name = q.n
+            st.where = "from " + (npc.n if npc else "your class trainer") + (
+                f" ({db.zone_name(q.sl[1]) or '?'} {q.sl[2]:.0f}, {q.sl[3]:.0f})" if q.sl else "")
+        status[i] = st
+    return lua.table_from({"class": cls, "level": level, "status": lua.table_from(status)})

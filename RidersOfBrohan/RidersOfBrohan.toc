@@ -21,6 +21,7 @@ Data\Dungeons.lua
 Data\Gathering.lua
 Data\Camping.lua
 Data\Professions.lua
+Data\ClassMilestones.lua
 # Empty defaults, then the per-player files your AI / the companion write (not in git; re-read on /reload)
 Data\Defaults.lua
 Data\Plan.lua
@@ -45,5 +46,6 @@ Modules\Automation.lua
 Modules\Guide.lua
 Modules\Camp.lua
 Modules\Professions.lua
+Modules\ClassCoach.lua
 Modules\SelfTest.lua
 Modules\Commands.lua
