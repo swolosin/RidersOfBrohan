@@ -42,7 +42,7 @@ read_globals = {
 	"UnitRace", "UnitXP", "UnitXPMax", "GetXPExhaustion", "GetMoney", "GetRealmName", "GetBindLocation", "GetTaxiMapID", "UnitOnTaxi", "C_TaxiMap",
 	"GetZoneText", "GetSubZoneText", "GetPlayerFacing", "GetInventoryItemLink", "GetInventoryItemDurability",
 	-- quest dialogs (the windows the player opens)
-	"AcceptQuest", "CompleteQuest", "IsQuestCompletable", "GetQuestID", "GetTitleText", "GetQuestText",
+	"AcceptQuest", "CompleteQuest", "IsQuestCompletable", "GetQuestID", "GetLocale", "GetTitleText", "GetQuestText",
 	"GetObjectiveText", "GetProgressText", "GetRewardText", "GetRewardXP", "GetQuestReward", "GetQuestItemLink",
 	"GetNumQuestChoices", "GetNumActiveQuests", "GetActiveTitle", "SelectActiveQuest", "GetNumAvailableQuests",
 	"GetAvailableQuestInfo", "SelectAvailableQuest", "GetQuestLogRewardXP",

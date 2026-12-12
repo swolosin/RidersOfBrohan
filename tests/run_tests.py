@@ -377,6 +377,33 @@ def main():
         lua.execute("WOW.quests[1].done = false")
         near = L.NearestForQuest(56)
         check("nearest objective is a skeleton camp in Duskwood", near is not None and near.mapID == 1431 and "Skeletal" in (near.npc or ""), near and near.npc)
+        # objectives done by the quest's own numbers, not the (localized) objective text; read once per frame
+        lua.execute("""WOW.realObjectives = C_QuestLog.GetQuestObjectives WOW.objCalls = 0
+            C_QuestLog.GetQuestObjectives = function(id) WOW.objCalls = WOW.objCalls + 1
+                return { { text = 'Skelettkrieger getötet: 8/8', type = 'monster', finished = true, numFulfilled = 8, numRequired = 8 },
+                         { text = 'Skelettmagier getötet: 2/6', type = 'monster', finished = false, numFulfilled = 2, numRequired = 6 } } end
+            GetLocale = function() return 'deDE' end""")
+        ns.Pins.ResetProgress()
+        pins = list(ns.Pins.Collect(1431).values())
+        check("pins: a finished kill objective (by type and count) loses its camps", not any(p.kind == "objective" and p.npc == 48 for p in pins)
+              and any(p.kind == "objective" and p.npc == 203 for p in pins))
+        lua.execute("WOW.objCalls = 0")
+        near = L.NearestForQuest(56)
+        L.ObjectiveSpots(56)
+        check("arrow skips the finished kill objective on a German client", near is not None and near.npc == "Skeletal Mage", near and near.npc)
+        check("quest objectives read once per quest per frame", lua.eval("WOW.objCalls") == 0, lua.eval("WOW.objCalls"))
+        lua.execute("C_QuestLog.GetQuestObjectives = WOW.realObjectives GetLocale = nil")
+        ns.Pins.ResetProgress()
+        DF = ns.Pins.DoneFrom
+        want = lua.eval("{ kills = { { 48, 8, 'Skeletal Warrior' }, { 203, 6, 'Skeletal Mage' } }, items = { { 900, 5, 'Bone Dust' } } }")
+        cnt = lua.eval("function(id) return id == 900 and 5 or 0 end")
+        r = DF(want, lua.eval("{ { type = 'monster', numFulfilled = 3, numRequired = 8 }, { type = 'monster', numFulfilled = 6, numRequired = 6 } }"), cnt, False)
+        check("done: kills matched in order by count, items by what you carry", r.kills[1] is False and r.kills[2] is True and r["items"][900] is True)
+        objs = lua.eval("{ { text = 'Skeletal Mage slain: 6/6', finished = true }, { text = 'Bone Dust: 1/5', finished = false } }")
+        r = DF(want, objs, lua.eval("function() return 0 end"), True)
+        check("done: no objective types -> English text match as a last resort", r.kills[2] is True and r.kills[1] is False and r["items"][900] is False)
+        r = DF(want, objs, lua.eval("function() return 0 end"), False)
+        check("done: no text matching on other languages", r.kills[2] is False)
         # level-aware camps: Westfall Stew's meat drops from 10-32 mobs; a level 13 goes to an at-level one
         lua.execute("WOW.level = 13 WOW.zoneMap = 1436 WOW.px = 0.56 WOW.py = 0.47 WOW.quests = { { title = 'Westfall Stew', questID = 38, level = 13, isHeader = false, done = false } }")
         ns.QuestData.Invalidate()
