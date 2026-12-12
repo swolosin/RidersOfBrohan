@@ -1068,8 +1068,127 @@ def main():
         check("/rob story 57 prints the chain", "part 2 of 3" in lua.eval("table.concat(WOW.printed, ' ')"))
         lua.execute("for _, l in ipairs(WOW.printed) do table.insert(WOW._kept, l) end WOW.printed = WOW._kept")
         lua.execute("WOW.questDialog = {} RidersOfBrohan.char.journal = {}")
+
+        # --- /rob wrong: a spot the player says is wrong leaves the picks (WrongSpots.lua) ---
+        W = ns.WrongSpots
+        lua.execute("""RidersOfBrohan.db.wrongSpots = {} WOW._kept = WOW.printed WOW.printed = {}
+            WOW.level = 13 WOW.zoneMap = 1436 WOW.px = 0.56 WOW.py = 0.47
+            WOW.quests = { { title = 'Westfall Stew', questID = 38, level = 13, isHeader = false, done = false } }""")
+        ns.QuestData.Invalidate()
+        first = L.NearestForQuest(38)
+        check("wrong: Westfall Stew has an objective spot to mark", first is not None and first.locKind == "objective" and first.npcID is not None)
+        lua.execute("RidersOfBrohan.Guide.current = RidersOfBrohan.QuestLoc.NearestForQuest(38)")
+        lua.execute("local t = RidersOfBrohan.Guide.current t.kind, t.key, t.questID = 'quest', 'q38', 38")
+        lua.execute("SlashCmdList.RIDERSOFBROHAN('wrong nothing|cff drops here')")
+        rep = ns.db.wrongSpots[1]
+        check("wrong: report recorded account-wide with quest, kind, place, map size, distance, note",
+              rep is not None and rep.questID == 38 and rep.kind == "objective" and rep.mapID == 1436 and rep.mapW == 1000
+              and rep.mapH == 1000 and rep.distance is not None and rep.note == "nothing/cff drops here" and rep.zone == "Westfall"
+              and rep.npcID == first.npcID and rep.version is not None and rep.time is not None,
+              rep and (rep.questID, rep.kind, rep.mapID, rep.mapW, rep.note, rep.zone))
+        out = lua.eval("table.concat(WOW.printed, ' ')")
+        check("wrong: one line says what was marked and how to undo", "Marked wrong: the objective spot of Westfall Stew" in out and "/rob wrong undo" in out, out[:300])
+        nxt = L.NearestForQuest(38)
+        check("wrong: the arrow moves to another camp (not within 40 yards)", nxt is not None
+              and (W.Distance(rep, nxt.mapID, nxt.x * 100, nxt.y * 100) or 999) > 40, nxt and (nxt.npc, nxt.x, nxt.y))
+        check("wrong: the spots list says how many were left out", L.ObjectiveSpots(38)[1] is not None and L.DroppedSpots(38) >= 1, L.DroppedSpots(38))
+        check("wrong: event logged for the AI", any(e.kind == "wrong_spot" for e in ns.char.log.values()))
+        lua.execute("WOW.printed = {} SlashCmdList.RIDERSOFBROHAN('wrong list')")
+        out = lua.eval("table.concat(WOW.printed, ' ')")
+        check("wrong list shows the report", "1 wrong spot(s)" in out and "Westfall Stew" in out and "nothing/cff drops here" in out, out[:300])
+        lua.execute("WOW.printed = {} SlashCmdList.RIDERSOFBROHAN('wrong undo')")
+        back = L.NearestForQuest(38)
+        check("wrong undo: list empty and the first camp is back", len(list(ns.db.wrongSpots.values())) == 0 and back.x == first.x and back.y == first.y
+              and "Undone" in lua.eval("table.concat(WOW.printed, ' ')"))
+        # turn-in: the finisher's marked spot is dropped (another spawn of the NPC, or none)
+        fin = L.FinisherForQuest(38)
+        check("wrong: Westfall Stew has a turn-in to mark", fin is not None and fin.locKind == "turnin")
+        if fin is not None:
+            lua.execute(f"RidersOfBrohan.WrongSpots.Add(RidersOfBrohan.WrongSpots.List(), {{ questID = 38, kind = 'turnin', mapID = {fin.mapID}, x = {fin.x * 100}, y = {fin.y * 100}, mapW = 1000, mapH = 1000 }})")
+            fin2 = L.FinisherForQuest(38)
+            check("wrong: marked turn-in left out", fin2 is None or (fin2.mapID != fin.mapID or ((fin2.x - fin.x) ** 2 + (fin2.y - fin.y) ** 2) ** 0.5 * 1000 > 40), fin2 and (fin2.x, fin2.y))
+            check("wrong: an objective report doesn't hide the turn-in (kind matters)", L.ObjectiveSpots(38)[1] is not None and L.DroppedSpots(38) == 0)
+            lua.execute("RidersOfBrohan.db.wrongSpots = {}")
+        # quest giver: the marked giver isn't offered (pickups, batching, detours share QuestLoc)
+        lua.execute("WOW.quests = {}")
+        ns.QuestData.Invalidate()
+        av = [a for a in L.AvailableQuests(13, 80).values() if a.target.mapID == 1436]
+        check("wrong: a Westfall quest giver to mark", len(av) > 0)
+        if av:
+            a = av[0]
+            lua.execute(f"RidersOfBrohan.WrongSpots.Add(RidersOfBrohan.WrongSpots.List(), {{ questID = {a.questID}, kind = 'giver', mapID = 1436, x = {a.target.x * 100}, y = {a.target.y * 100}, mapW = 1000, mapH = 1000 }})")
+            g = L.GiverForQuest(a.questID)
+            check("wrong: marked giver left out", g is None or ((g.x - a.target.x) ** 2 + (g.y - a.target.y) ** 2) ** 0.5 * 1000 > 40)
+            check("wrong: QuestLoc.Reported for batching/detours", L.Reported(a.questID, "giver", ns.QuestData.Quest(a.questID).sl) is True)
+            again = [x for x in L.AvailableQuests(13, 80).values() if x.questID == a.questID]
+            check("wrong: pickup list skips or moves it", not again or again[0].target.x != a.target.x or again[0].target.y != a.target.y)
+            lua.execute("RidersOfBrohan.db.wrongSpots = {}")
+        # plan step: marked, the plan moves to the next step; undo puts it back
+        lua.execute("""WOW._manual = RidersOfBrohan.Guide.manual RidersOfBrohan.Guide.manual = nil RidersOfBrohan.Plan.updated = 'wrong-test' RidersOfBrohan.char.notesVersion = nil
+            RidersOfBrohan.Plan.waypoints = { { title = 'Stew camp', zone = 'Westfall', x = 40, y = 30, done = 38 },
+                                              { title = 'Next', zone = 'Westfall', x = 60, y = 60, travel = true } }
+            WOW.quests = { { title = 'Westfall Stew', questID = 38, level = 13, isHeader = false, done = false } }""")
+        ns.QuestData.Invalidate()
+        ns.Guide.Recompute(ns.Guide)
+        check("wrong: plan step active", ns.Guide.current.kind == "claude" and ns.Guide.current.key == "claude:1", ns.Guide.current.key)
+        lua.execute("SlashCmdList.RIDERSOFBROHAN('wrong')")
+        rep = ns.db.wrongSpots[1]
+        check("wrong: plan step recorded with its quest and plan key", rep is not None and rep.kind == "plan" and rep.questID == 38
+              and rep.key == "plan:wrong-test:1" and rep.note is None and abs(rep.x - 40) < 0.01)
+        check("wrong: plan moves on", ns.char.noteIndex == 2 and ns.Guide.current.title == "Next", (ns.char.noteIndex, ns.Guide.current.title))
+        lua.execute("SlashCmdList.RIDERSOFBROHAN('wrong undo')")
+        check("wrong undo: plan step back", ns.char.noteIndex == 1 and ns.Guide.current.title == "Stew camp", (ns.char.noteIndex, ns.Guide.current.title))
+        lua.execute("RidersOfBrohan.Plan.waypoints = {} RidersOfBrohan.Plan.updated = nil RidersOfBrohan.Guide.manual = WOW._manual")
+        lua.execute("RidersOfBrohan.Guide.current = { kind = 'travel', mapID = 1436, x = 0.5, y = 0.5 }")
+        lua.execute("WOW.printed = {} RidersOfBrohan.WrongSpots.Mark('x')")
+        check("wrong: travel goal can't be marked", len(list(ns.db.wrongSpots.values())) == 0 and "Nothing to mark" in lua.eval("table.concat(WOW.printed, ' ')"))
+        lua.execute("RidersOfBrohan.WrongSpots.Add(RidersOfBrohan.WrongSpots.List(), { questID = 1, kind = 'giver', mapID = 1436, x = 1, y = 1 })")
+        lua.execute("WOW.printed = {} SlashCmdList.RIDERSOFBROHAN('wrong clear')")
+        check("wrong clear empties the list", len(list(ns.db.wrongSpots.values())) == 0 and "Cleared 1" in lua.eval("table.concat(WOW.printed, ' ')"))
+        lua.execute("for _, l in ipairs(WOW.printed) do table.insert(WOW._kept, l) end WOW.printed = WOW._kept")
+
         lua.execute("WOW.quests = {} ROBDB = nil")
         ns.QuestData.db = None
+
+    # --- /rob wrong: the pure part (WrongSpots.lua; the MCP server loads the same file) ---
+    W = ns.WrongSpots
+    rep = lua.eval("{ questID = 5, kind = 'giver', mapID = 1436, x = 50, y = 50, mapW = 2000, mapH = 1000 }")
+    check("wrong distance: map size in yards per axis", abs(W.Distance(rep, 1436, 51, 50) - 20) < 1e-6 and abs(W.Distance(rep, 1436, 50, 52) - 20) < 1e-6)
+    check("wrong distance: another map is never near", W.Distance(rep, 1429, 50, 50) is None)
+    bare = lua.eval("{ questID = 5, kind = 'giver', mapID = 1436, x = 50, y = 50 }")
+    check("wrong distance: no map size -> FALLBACK_PCT is 40 yards", abs(W.Distance(bare, 1436, 50 + W.FALLBACK_PCT, 50) - 40) < 1e-6)
+    lst = lua.eval("{ { questID = 5, kind = 'giver', mapID = 1436, x = 50, y = 50, mapW = 1000, mapH = 1000, note = 'old' },"
+                   "  { questID = 5, kind = 'objective', mapID = 1436, x = 50, y = 50, mapW = 1000, mapH = 1000 },"
+                   "  { questID = 5, kind = 'giver', mapID = 1436, x = 50.5, y = 50, mapW = 1000, mapH = 1000, note = 'new' },"
+                   "  { kind = 'plan', mapID = 1436, x = 10, y = 10, mapW = 1000, mapH = 1000 } }")
+    r, d, i = W.Match(lst, 5, "giver", 1436, 50.2, 50)
+    check("wrong match: newest report for the same quest and kind", r is not None and r.note == "new" and i == 3 and abs(d - 3) < 1e-6, (r and r.note, d, i))
+    check("wrong match: outside 40 yards no match", W.Match(lst, 5, "giver", 1436, 55, 50) is None)
+    check("wrong match: another quest no match", W.Match(lst, 6, "giver", 1436, 50, 50) is None)
+    check("wrong match: kind nil matches any kind (AI checks)", W.Match(lst, 5, None, 1436, 50, 50.1) is not None)
+    check("wrong match: questless plan report matches a questless point", W.Match(lst, None, "plan", 1436, 10, 10.5) is not None)
+    kept, dropped = W.Filter(lua.eval("{ { map = 1436, x = 50, y = 50 }, { mapID = 1436, x = 80, y = 80 } }"), lst, 5, "objective")
+    check("wrong filter keeps the other camp", dropped == 1 and len(list(kept.values())) == 1 and kept[1].x == 80)
+    check("wrong note: chat escapes and control characters out, cut to NOTE_MAX",
+          W.CleanNote("a|Hlink\nb\t c") == "a/Hlink b c" and len(W.CleanNote("x" * 200)) == W.NOTE_MAX and W.CleanNote("  ") is None)
+    small = lua.eval("{}")
+    for k in range(5):
+        W.Add(small, lua.eval(f"{{ n = {k} }}"), 3)
+    check("wrong add: oldest drop off past max", len(list(small.values())) == 3 and small[1].n == 2)
+    plan = lua.eval("{ updated = 'p1', waypoints = { { title = 'a', pickup = { 7, 8 } }, { title = 'b' } } }")
+    ft = lambda t: list(W.FromTarget(lua.eval(t), plan) or [])  # noqa: E731
+    pos = "mapID = 1436, x = 0.5, y = 0.5"
+    check("wrong target: plan step -> its first pickup quest and plan key", ft(f"{{ kind = 'claude', key = 'claude:1', {pos} }}")[:3] == [7, "plan", "plan:p1:1"])
+    check("wrong target: travel-only plan step has no quest", ft(f"{{ kind = 'claude', key = 'claude:2', {pos} }}")[:3] == [None, "plan", "plan:p1:2"])
+    check("wrong target: pickup -> giver", ft(f"{{ kind = 'pickup', key = 'a12', {pos} }}")[:2] == [12, "giver"])
+    check("wrong target: turn-in", ft(f"{{ kind = 'turnin', key = 'q12', {pos} }}")[:2] == [12, "turnin"])
+    check("wrong target: quest objective vs talk-to destination", ft(f"{{ kind = 'quest', questID = 12, locKind = 'objective', {pos} }}")[1] == "objective"
+          and ft(f"{{ kind = 'quest', key = 'q12', locKind = 'turnin', {pos} }}")[1] == "turnin")
+    check("wrong target: manual, travel and no position -> nothing", ft(f"{{ kind = 'manual', {pos} }}") == [] and ft(f"{{ kind = 'travel', {pos} }}") == []
+          and ft("{ kind = 'turnin', key = 'q12' }") == [])
+    check("wrong describe", W.Describe(lua.eval("{ kind = 'turnin', questID = 9, zone = 'Westfall', x = 1.25, y = 2 }"), "Stew")
+          == "the turn-in of Stew (Westfall 1.2, 2.0)" or W.Describe(lua.eval("{ kind = 'turnin', questID = 9, zone = 'Westfall', x = 1.25, y = 2 }"), "Stew")
+          == "the turn-in of Stew (Westfall 1.3, 2.0)")
 
     # self-test runs end to end in the stub (no Questie loaded -> those checks fail, that's fine)
     results, passed, failed = ns.SelfTest.Run()

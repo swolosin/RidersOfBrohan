@@ -166,8 +166,13 @@ def candidates(char: dict, per_zone: int = 12) -> dict[int, dict]:
                 q["id"] in skip or q["kind"] in ("dungeon", "group") or (q["level"] or 0) > level + 2):
             return False
         spot = None if done else db.objective_spot(q["id"], w)
+        if spot and spot.get("reported_wrong"):   # every camp left was marked wrong in game (/rob wrong)
+            spot = None
         if spot and spot["fit"] == "deadly" and not in_log:   # only reachable through mobs far above them
             return False
+        for loc, kind, needed in ((q["start"], "giver", not in_log), (q["end"], "turnin", True)):
+            if needed and loc and db.wrong_near(w.get("wrong_spots") or [], q["id"], kind, loc["mapID"], loc["x"], loc["y"]):
+                return False                    # the player marked that NPC's spot wrong: don't send them back
         work = bool(q["kill"] or q["items"])
         if work and not done and not spot:      # we don't know where: no arrow is better than a wrong one
             return False

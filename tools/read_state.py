@@ -6,6 +6,7 @@ WoW writes SavedVariables only on /reload, logout or quit, so type /rob sync
 Usage:
   python -I tools/read_state.py                 # newest character snapshot
   python -I tools/read_state.py --all           # every character + account data
+Each character carries wrong_spots: the spots marked with /rob wrong on that account.
   python -I tools/read_state.py [--wow "<the game's _forever_ folder>"]   (auto-detected on Windows/macOS/Linux)
 Requires:  pip install lupa
 """
@@ -45,6 +46,15 @@ def load_sv(path):
     return lua_to_py(loader(src, env))
 
 
+def wrong_spots(char_file):
+    """Spots marked with /rob wrong on this character's account (oldest first), [] if none."""
+    acct = wowpaths.ci_path(_P(char_file).parents[3], "SavedVariables", "RidersOfBrohan.lua")
+    if not acct.exists():
+        return []
+    got = load_sv(str(acct)).get("RidersOfBrohanDB", {}).get("wrongSpots") or []
+    return got if isinstance(got, list) else list(got.values())
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--wow", default=DEFAULT_WOW)
@@ -72,6 +82,9 @@ def main():
             "selftest": data.get("selftest"),
         })
     chars.sort(key=lambda c: c["mtime"], reverse=True)
+    # /rob wrong reports are account-wide (RidersOfBrohanDB.wrongSpots): show them with each character
+    for c in chars:
+        c["wrong_spots"] = wrong_spots(c["file"])
 
     if args.all:
         acct = {p: load_sv(p).get("RidersOfBrohanDB", {}) for p in acct_files}

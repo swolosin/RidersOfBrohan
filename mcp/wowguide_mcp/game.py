@@ -117,6 +117,27 @@ def character_files() -> list[dict]:
     return out
 
 
+def account_file(char_file: str | Path) -> Path:
+    """The account-wide SavedVariables next to a character's: WTF/Account/<account>/SavedVariables/RidersOfBrohan.lua."""
+    acct = Path(char_file).parents[3]
+    return wowpaths.ci_path(acct, "SavedVariables", "RidersOfBrohan.lua")
+
+
+def load_wrong_spots(char_file: str | Path) -> list[dict]:
+    """Spots the player marked with /rob wrong (RidersOfBrohanDB.wrongSpots, account-wide), oldest first.
+    [] when the account file isn't there yet or can't be read."""
+    path = account_file(char_file)
+    if not path.exists():
+        return []
+    try:
+        got = (load_saved_vars(path).get("RidersOfBrohanDB") or {}).get("wrongSpots") or []
+    except Exception:  # noqa: BLE001 - a half-written file mid-save: no reports this time
+        return []
+    if isinstance(got, dict):  # a list with holes reads back as a dict
+        got = [got[k] for k in sorted(got, key=lambda k: (not isinstance(k, int), k))]
+    return [r for r in got if isinstance(r, dict)]
+
+
 def load_character(name: str | None = None) -> dict:
     files = character_files()
     if not files:
@@ -139,6 +160,7 @@ def load_character(name: str | None = None) -> dict:
         "journal": data.get("journal") or {},
         "plan_step": data.get("noteIndex"), "plan_version_seen": data.get("notesVersion"),
         "plan_request": data.get("planRequest"), "ai_ask": data.get("aiAsk"), "file_mtime": pick["mtime"],
+        "wrong_spots": load_wrong_spots(pick["file"]),
     }
 
 

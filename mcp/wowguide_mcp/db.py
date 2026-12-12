@@ -83,7 +83,8 @@ def zone_id(name: str) -> int | None:
 
 def who(character: str | None = None) -> dict:
     """The player as the lookups need it, from the latest /rob sync."""
-    snap = game.load_character(character).get("snapshot") or {}
+    c = game.load_character(character)
+    snap = c.get("snapshot") or {}
     prof = snap.get("profile") or {}
     return {
         "class": snap.get("class"), "race": (prof.get("raceName") or snap.get("race")),
@@ -91,6 +92,7 @@ def who(character: str | None = None) -> dict:
         "mapID": snap.get("mapID"), "x": snap.get("x"), "y": snap.get("y"),
         "professions": snap.get("professions") or {}, "completed": prof.get("completed") or [],
         "in_log": [q.get("id") for q in snap.get("quests") or [] if isinstance(q, dict)],
+        "wrong_spots": c.get("wrong_spots") or [],
     }
 
 
@@ -230,14 +232,104 @@ def _spot(s) -> dict:
 def objective_spots(qid: int, w: dict | None = None, limit: int = 4) -> list[dict]:
     """Where to work on a quest, best first for this character's level (the addon's DB.BestSpot):
     every camp of every mob it wants killed or that drops its items, scored by level fit, elite,
-    drop chance and camp size. fit = gray/easy/even/hard/deadly for w's level ("unknown" without w)."""
+    drop chance and camp size. fit = gray/easy/even/hard/deadly for w's level ("unknown" without w).
+    A camp the player marked with /rob wrong (w["wrong_spots"]) carries reported_wrong and goes last,
+    the same spots the in-game arrow leaves out."""
     lua, ns = _ns()
     q = ns.quests[qid]
     if q is None:
         return []
     _, spots = ns.DB.BestSpot(q, _who_t(lua, w))
-    out = [_spot(s) for s in spots.values()]
-    return [s for s in out if s["zone"]][:limit]
+    out = [s for s in (_spot(s) for s in spots.values()) if s["zone"]]
+    reports = (w or {}).get("wrong_spots") or []
+    if reports:
+        for s in out:
+            hit = wrong_near(reports, qid, "objective", s["mapID"], s["x"], s["y"])
+            if hit:
+                s["reported_wrong"] = hit
+        out.sort(key=lambda s: "reported_wrong" in s)  # stable: best-first order kept within each group
+    return out[:limit]
+
+
+# ---------------------------------------------------------------------------------- /rob wrong
+def _wrong():
+    """The guide addon's WrongSpots.lua (the 40-yard test the arrow uses) in this runtime."""
+    lua, _ = _ns()
+    if _cache.get("wrong_for") is lua:
+        return lua, _cache["wrong"]
+    g = lua.table()
+    src = (REPO / "RidersOfBrohan" / "Modules" / "WrongSpots.lua").read_text(encoding="utf-8")
+    lua.execute("return function(...) " + src + "\nend")("RidersOfBrohan", g)
+    _cache.update(wrong_for=lua, wrong=g.WrongSpots)
+    return lua, g.WrongSpots
+
+
+_REPORT_KEYS = ("questID", "kind", "mapID", "x", "y", "mapW", "mapH")
+
+
+def wrong_near(reports: list[dict], qid: int | None, kind: str | None, map_id, x, y) -> dict | None:
+    """The newest /rob wrong report for this quest (None = a report with no quest) and kind (None = any)
+    within 40 yards of map_id x, y (map percent), as a short dict for the AI: kind, note, when,
+    yards. Same WrongSpots.Match the arrow uses."""
+    if not reports or map_id is None or x is None or y is None:
+        return None
+    lua, W = _wrong()
+    lst = lua.table_from([lua.table_from({k: r[k] for k in _REPORT_KEYS if r.get(k) is not None}) for r in reports])
+    got = W.Match(lst, int(qid) if qid is not None else None, kind, int(map_id), float(x), float(y))
+    if not isinstance(got, tuple):  # nil: no report near
+        return None
+    _, d, i = got
+    r = reports[int(i) - 1]
+    return {"kind": r.get("kind"), "note": r.get("note"), "reported": _when(r.get("time")), "yards_from_report": round(float(d))}
+
+
+def _when(t) -> str | None:
+    return time.strftime("%Y-%m-%d", time.localtime(t)) if isinstance(t, (int, float)) and t > 0 else None
+
+
+def wrong_spot_rows(reports: list[dict], quest_id: int | None = None) -> list[dict]:
+    """/rob wrong reports for the AI, newest first: quest (id + name), what kind of spot, where, the
+    NPC / mob, the player's note, when, how far the player stood from it, addon version."""
+    _, ns = _ns()
+    rows = []
+    for r in reversed(reports or []):
+        qid = r.get("questID")
+        if quest_id is not None and qid != quest_id:
+            continue
+        q = ns.quests[qid] if isinstance(qid, int) else None
+        rows.append({"quest_id": qid, "quest": q.n if q is not None else None, "kind": r.get("kind"),
+                     "zone": zone_name(r.get("mapID")) or r.get("zone"), "mapID": r.get("mapID"), "x": r.get("x"), "y": r.get("y"),
+                     "npc_id": r.get("npcID"), "what": r.get("what"), "note": r.get("note"), "reported": _when(r.get("time")),
+                     "player_yards_away": r.get("distance"), "player_level": r.get("level"), "faction": r.get("faction"),
+                     "addon_version": r.get("version"), "plan_step": r.get("key") if r.get("kind") == "plan" else None})
+        rows[-1] = {k: v for k, v in rows[-1].items() if v is not None}
+    return rows
+
+
+def wrong_spot_warnings(waypoints: list[dict], reports: list[dict]) -> list[str]:
+    """Plan waypoints within 40 yards of a spot the player marked wrong for the same quest (any kind;
+    a step with no quest matches reports with no quest)."""
+    out = []
+    if not reports:
+        return out
+    for i, wp in enumerate(waypoints, 1):
+        pk = wp.get("pickup")
+        qids = [wp.get("done"), wp.get("turnin"), *(pk if isinstance(pk, (list, tuple)) else [pk])]
+        qids = [int(q) for q in qids if q is not None] or [None]
+        try:
+            map_id = zone_id(str(wp.get("zone") or ""))
+        except Exception:  # noqa: BLE001 - no baked zones: nothing to compare
+            map_id = None
+        for q in qids:
+            hit = wrong_near(reports, q, None, map_id, wp.get("x"), wp.get("y"))
+            if hit:
+                who = f"quest {q}" if q is not None else "this spot"
+                out.append(f"waypoint {i} ({wp.get('title')!r}) is {hit['yards_from_report']} yards from where the player marked the "
+                           f"{hit['kind']} of {who} wrong ({hit['reported'] or 'date unknown'}"
+                           + (f": {hit['note']!r}" if hit.get("note") else "") + "). Pick another camp or spawn (quest_spots), "
+                           "or keep it only with a newer Forever source, and suggest the player report a data fix.")
+                break
+    return out
 
 
 def objective_spot(qid: int, w: dict | None = None) -> dict | None:
@@ -334,8 +426,17 @@ def quest_summary(qid: int, w: dict | None = None) -> dict | None:
     extra = {}
     if w:
         extra = {"best_spot": objective_spot(qid, w), "next_part_returns_here": returns_here(qid, w)}
+    reports = (w or {}).get("wrong_spots") or []
+    start, end = _loc(q.sl), _loc(q.el)
+    for loc, kind in ((start, "giver"), (end, "turnin")):
+        hit = loc and wrong_near(reports, qid, kind, loc["mapID"], loc["x"], loc["y"])
+        if hit:
+            loc["reported_wrong"] = hit
+    mine = wrong_spot_rows(reports, qid)
+    if mine:
+        extra["wrong_spot_reports"] = mine
     return extra | {"id": qid, "kind": ns.DB.QuestKind(q), "name": q.n, "level": q.l, "min_level": q.min, "xp": q.xp, "class": _py(q.c),
-            "giver": npc(q.s), "start": _loc(q.sl), "turn_in_to": npc(q.e), "end": _loc(q.el),
+            "giver": npc(q.s), "start": start, "turn_in_to": npc(q.e), "end": end,
             "kill": [{"npc": k[0], "name": npc(k[0]), "count": k[1], "mob_level": _mob_level(k[0])} for k in _py(q.k) or []],
             "items": [{"item": it[0], "name": ns.DB.ItemName(it[0]), "count": it[1]} for it in _py(q.it) or []],
             "goal": q.g, "dungeon": bool(q.im), "previous": _py(q.pre), "previous_any_one": _py(q.preAny), "pick_one_of": _py(q.ex), "next": _py(q.nx),

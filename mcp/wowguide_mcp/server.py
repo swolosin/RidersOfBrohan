@@ -81,6 +81,11 @@ Quest story: the addon keeps a quest journal (the quest text the player read, gi
   accepted and handed in). For "why am I on this chain / how did we get here", call quest_story (the
   chain, part N of M, with each step's text) or quest_history (recent quests), and tell it in your own
   words with the lore.
+Wrong spots: when a quest giver isn't there, a camp is empty or an item doesn't drop where the data says,
+  the player types /rob wrong [note] in game and the arrow moves on. These are player reports, not data:
+  get_character shows the count (wrong_spots tool for the list); quest_spots, quest_details and set_plan
+  flag coordinates within 40 yards of one for the same quest. Don't send the player back there; pick another
+  camp or spawn, and suggest they report the data fix (docs/DATA_SOURCES.md says how).
 Shape the experience: set_focus (map = focus | nearby | all, gathering layer, and the XP
   threshold for quests the addon adds on its own). We don't do interface addons: players keep ElvUI etc.
 How the pieces fit (so you can explain or fix any of them):
@@ -105,7 +110,8 @@ In-game commands you can tell the player about: /rob (help), /rob sync, /rob que
 /rob map focus|nearby|all, /rob map herbs on|off, /rob extras on|off, /rob find <service>, /rob recipes,
 /rob cleanup [yes] (abandon quests not on the plan), /rob ranks (newest spell ranks on bars),
 /rob auto on|off (quest accept/turn-in, vendor sell/repair), /rob panel (companion window),
-/rob voice on|off|test (reads quests aloud with the game's text-to-speech), /rob story (the quest's chain), /rob ah (what to post; at the AH it fills in Blizzard's sell form, the player presses Create Auction), /rob skip, /rob next.
+/rob voice on|off|test (reads quests aloud with the game's text-to-speech), /rob story (the quest's chain), /rob ah (what to post; at the AH it fills in Blizzard's sell form, the player presses Create Auction), /rob skip, /rob next,
+/rob wrong [note] (the arrow's spot is wrong: marks it, the arrow moves on; /rob wrong undo|list|clear).
 The addon accepts/turns in quests and sells junk only after the player opens the NPC window, and
 never posts auctions, moves, targets or casts. Don't suggest botting or input automation.
 Prefer: quests at or below the player's level, short travel, chains that are already started,
@@ -137,8 +143,9 @@ def get_character(character: str | None = None, include_bags: bool = False, incl
     include_profile adds gear (ilvl, durability), reputations, learned recipes, the bank (as of the
     last time the bank window was open) and every completed quest ID. Always there: race, gender,
     hearth, played time (as of the player's last /played), the completed count, a bank summary and
-    logistics (quest log space with what to drop, the flight masters known). Data is as of the last
-    /rob sync (see synced_minutes_ago)."""
+    logistics (quest log space with what to drop, the flight masters known), and wrong_spots: how many
+    spots the player marked with /rob wrong (the full list with include_profile, or the wrong_spots tool).
+    Data is as of the last /rob sync (see synced_minutes_ago)."""
     c = game.load_character(character)
     snap = dict(c["snapshot"])
     if not include_bags:
@@ -163,6 +170,12 @@ def get_character(character: str | None = None, include_bags: bool = False, incl
                      "failed": [r for r in (st.get("results") or []) if not r.get("ok")]}
     c["snapshot"] = snap
     c["journal_quests"] = len(c.pop("journal", None) or {})  # the text is in quest_story / quest_history
+    reports = c.pop("wrong_spots", None) or []
+    if include_profile:
+        c["wrong_spots"] = db.wrong_spot_rows(reports)
+    else:
+        c["wrong_spots"] = {"count": len(reports), "quests": sorted({r.get("questID") for r in reports if isinstance(r.get("questID"), int)}),
+                            "note": "player-reported wrong spots (/rob wrong); the wrong_spots tool lists them"}
     return c
 
 
@@ -196,7 +209,8 @@ def set_plan(message: str, waypoints: list[dict], tips: list[str] | None = None,
     Every quest ID is checked against Blizzard's official Forever data when API keys are set up:
     unknown IDs are refused (allow_unverified_quests=True overrides), mismatched titles are warned.
     Waypoints far from where EverlookDB says the giver / objective mobs / turn-in are get a warning:
-    fix them with quest_locations.
+    fix them with quest_locations. Waypoints within 40 yards of a spot the player marked with
+    /rob wrong for the same quest are warned too: move them to another camp or spawn.
     The answer also lists quests the player can pick up AT the plan's stops that the plan doesn't
     mention. Decide every one: add it (pickup/done/turnin steps) or put it in skip_quests, then call
     set_plan again. The player must never be left wondering about a quest giver they walk past."""
@@ -216,6 +230,8 @@ def set_plan(message: str, waypoints: list[dict], tips: list[str] | None = None,
         warns += db.item_start_pickups(waypoints)
     with contextlib.suppress(Exception):  # no character synced yet
         warns += db.sell_plan_conflicts(sell_plan or {}, db.who())
+    with contextlib.suppress(Exception):  # no character synced yet: no reports
+        warns += db.wrong_spot_warnings(waypoints, game.load_character(None).get("wrong_spots") or [])
     cur = game.read_plan()
     skip = dict(cur["skip_quests"]) if keep_existing_lists else {}
     sell = dict(cur["sell_plan"]) if keep_existing_lists else {}
@@ -323,7 +339,8 @@ def quest_details(quest_ids: list[int], character: str | None = None) -> dict:
     """Baked quest data (offline, instant): giver/turn-in with map positions, objectives (with mob
     levels), XP, chain, kind (dungeon / group / kill / collect / delivery / talk). For a synced
     character also best_spot (the objective camp that suits their level, not just the nearest) and
-    next_part_returns_here (follow-ups done at the same place)."""
+    next_part_returns_here (follow-ups done at the same place). start / end carry reported_wrong and
+    wrong_spot_reports lists the player's /rob wrong reports when they marked this quest's spots."""
     try:
         w = _who(character)
     except ValueError:
@@ -380,8 +397,21 @@ def quest_spots(quest_id: int, character: str | None = None, limit: int = 4) -> 
     """Every place to work on a quest, best first for the character's level: each mob camp or object
     spot with the mob's level, how it plays for them (fit: gray / easy / even / hard / deadly), elite,
     drop vs kill and camp size. Use it so the plan sends them to the camp at their level, not to a
-    closer one 5 levels higher."""
+    closer one 5 levels higher. A camp the player marked with /rob wrong carries reported_wrong and is
+    listed last: don't send them there."""
     return db.objective_spots(int(quest_id), _who(character), limit)
+
+
+@mcp.tool(annotations=READ)
+def wrong_spots(quest_id: int | None = None, character: str | None = None) -> list[dict]:
+    """Spots the player marked in game with /rob wrong, newest first: the quest giver wasn't there,
+    the camp was empty, the item didn't drop, or a plan step was wrong. Each: quest, kind (giver /
+    turnin / objective / plan), zone and x, y (map %), npc id, the player's note, date, how far
+    they stood from it, addon version. They are player reports for this account (all characters),
+    not verified data: avoid those coordinates (40 yards, same quest) and suggest the player report
+    a data fix. quest_id narrows it to one quest."""
+    reports = game.load_character(character).get("wrong_spots") or []
+    return db.wrong_spot_rows(reports, int(quest_id) if quest_id is not None else None)
 
 
 @mcp.tool(annotations=READ)

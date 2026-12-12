@@ -129,6 +129,72 @@ try:
 except ValueError:
     check("bad focus refused", True)
 
+import pathlib  # noqa: E402
+import tempfile  # noqa: E402
+from unittest import mock  # noqa: E402
+
+# /rob wrong: player-reported wrong spots reach the AI's location tools (same 40-yard test as the arrow)
+check("tool wrong_spots registered and offered to the companion", "wrong_spots" in tools and "wrong_spots" in companion.PLAN_TOOLS)
+rep = {"questID": 38, "kind": "objective", "mapID": 1436, "x": 50.0, "y": 50.0, "mapW": 3000, "mapH": 2000, "note": "empty", "time": 1765500000}
+hit = db.wrong_near([rep], 38, "objective", 1436, 50.5, 50.5)
+check("wrong_near: within 40 yards (map size in yards)", hit and hit["note"] == "empty" and hit["yards_from_report"] == 18 and hit["reported"], hit)
+check("wrong_near: 2% east on a 3000-yard map is 60 yards: no", db.wrong_near([rep], 38, "objective", 1436, 52, 50) is None)
+check("wrong_near: other quest, other kind, other map: no", db.wrong_near([rep], 39, "objective", 1436, 50, 50) is None
+      and db.wrong_near([rep], 38, "giver", 1436, 50, 50) is None and db.wrong_near([rep], 38, None, 1429, 50, 50) is None)
+check("wrong_near: kind None matches any kind", db.wrong_near([rep], 38, None, 1436, 50, 50) is not None)
+check("wrong_near: no map size -> about 1.2% is 40 yards", db.wrong_near([dict(rep, mapW=None, mapH=None)], 38, None, 1436, 51.1, 50) is not None
+      and db.wrong_near([dict(rep, mapW=None, mapH=None)], 38, None, 1436, 51.3, 50) is None)
+best = db.objective_spots(38, w13, 10)
+mark = {"questID": 38, "kind": "objective", "mapID": best[0]["mapID"], "x": best[0]["x"], "y": best[0]["y"], "note": "nothing drops"}
+again = db.objective_spots(38, dict(w13, wrong_spots=[mark]), 1000)
+check("quest_spots: a marked camp is flagged and goes last", "reported_wrong" not in again[0] and (again[0]["x"], again[0]["y"]) != (mark["x"], mark["y"])
+      and any(s.get("reported_wrong", {}).get("note") == "nothing drops" for s in again), [(s["x"], s["y"], s.get("reported_wrong")) for s in again])
+sp_ok = db.objective_spot(38, dict(w13, wrong_spots=[mark]))
+check("quest_details best_spot skips the marked camp", sp_ok and "reported_wrong" not in sp_ok)
+qs = db.quest_summary(38)
+giver_mark = {"questID": 38, "kind": "giver", "mapID": qs["start"]["mapID"], "x": qs["start"]["x"], "y": qs["start"]["y"], "time": 1765500000}
+qs2 = db.quest_summary(38, dict(w13, wrong_spots=[giver_mark]))
+check("quest_details: giver flagged, turn-in not, reports listed", qs2["start"].get("reported_wrong") and "reported_wrong" not in (qs2["end"] or {})
+      and qs2["wrong_spot_reports"][0]["kind"] == "giver" and "reported_wrong" not in db.quest_summary(38)["start"], qs2["start"])
+wps = [{"title": "Take stew", "zone": qs["start"]["zone"], "x": qs["start"]["x"], "y": qs["start"]["y"], "pickup": [38]},
+       {"title": "Other", "zone": qs["start"]["zone"], "x": qs["start"]["x"], "y": qs["start"]["y"], "pickup": 39},
+       {"title": "Far", "zone": qs["start"]["zone"], "x": 5, "y": 5, "done": 38}]
+warn = db.wrong_spot_warnings(wps, [giver_mark])
+check("set_plan check: only the waypoint near a marked spot of the same quest", len(warn) == 1 and "waypoint 1" in warn[0] and "quest 38" in warn[0], warn)
+rows = db.wrong_spot_rows([giver_mark, mark])
+check("wrong_spot_rows: newest first, named, no empty fields", rows[0]["kind"] == "objective" and rows[1]["quest"] == "Westfall Stew"
+      and "npc_id" not in rows[0] and rows[1]["reported"] and db.wrong_spot_rows([giver_mark, mark], 39) == [], rows)
+with tempfile.TemporaryDirectory() as tmp:
+    acct = pathlib.Path(tmp) / "WTF" / "Account" / "ACC"
+    (acct / "Realm" / "Hero" / "SavedVariables").mkdir(parents=True)
+    (acct / "Realm" / "Hero" / "SavedVariables" / "RidersOfBrohan.lua").write_text("RidersOfBrohanCharDB = { snapshot = { level = 13 } }\n", encoding="utf-8")
+    (acct / "SavedVariables").mkdir()
+    (acct / "SavedVariables" / "RidersOfBrohan.lua").write_text(
+        'RidersOfBrohanDB = { wrongSpots = { { questID = 38, kind = "giver", mapID = 1436, x = 1.5, y = 2, note = "gone" } } }\n', encoding="utf-8")
+    with mock.patch.object(game, "WOW", pathlib.Path(tmp)):
+        ch = game.load_character("Hero")
+        check("game: character carries the account's wrong spots", ch["wrong_spots"] and ch["wrong_spots"][0]["note"] == "gone", ch.get("wrong_spots"))
+        summ = server.get_character("Hero")
+        full = server.get_character("Hero", include_profile=True)
+        check("get_character: count by default, full list with include_profile", summ["wrong_spots"]["count"] == 1 and summ["wrong_spots"]["quests"] == [38]
+              and full["wrong_spots"][0]["note"] == "gone", (summ["wrong_spots"], full["wrong_spots"]))
+        check("wrong_spots tool lists them", server.wrong_spots()[0]["quest"] == "Westfall Stew" and server.wrong_spots(quest_id=1) == [])
+        sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tools"))
+        import wrong_spots_report as wsr
+        got = wsr.load(str(acct / "Realm" / "Hero" / "SavedVariables" / "RidersOfBrohan.lua"))
+        check("report tool: a character's file finds its account's reports", len(got) == 1 and got[0]["note"] == "gone", got)
+    (acct / "SavedVariables" / "RidersOfBrohan.lua").write_text("RidersOfBrohanDB = {}\n", encoding="utf-8")
+    with mock.patch.object(game, "WOW", pathlib.Path(tmp)):
+        check("game: no reports yet -> []", game.load_character("Hero")["wrong_spots"] == [])
+two = [dict(giver_mark, distance=5, time=1), dict(giver_mark, x=giver_mark["x"] + 0.3, distance=12, time=2, note="no one"),
+       dict(mark, distance=300, time=3)]
+groups = wsr.group(wsr.dedupe(wsr.reports_from({"characters": [{"wrong_spots": two}], "account": {"f": {"wrongSpots": two}}})))
+check("report tool: same spot merged, read twice counted once", len(groups) == 2 and len(groups[0]["reports"]) == 2 and groups[0]["strength"] == "strong"
+      and groups[1]["strength"].startswith("weak"), [(g["kind"], len(g["reports"]), g["strength"]) for g in groups])
+md = wsr.markdown(groups)
+check("report tool: checklist names the quest, our data and the fix", "38 Westfall Stew: giver" in md and 'Fix(38, "sl"' in md
+      and "note: no one" in md and "UNCONFIRMED" in md, md[:400])
+
 # ---------------------------------------------------------------- Plan.lua is data, never code
 import contextlib  # noqa: E402
 import pathlib  # noqa: E402
