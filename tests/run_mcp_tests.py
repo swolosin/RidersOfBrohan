@@ -129,6 +129,13 @@ with tempfile.TemporaryDirectory() as tmp:
     with mock.patch.object(wowpaths, "system", return_value="linux"), mock.patch.object(wowpaths.Path, "home", return_value=home), \
          mock.patch.dict(os.environ, clean_env, clear=True):
         check("linux: data in ~/.local/share", wowpaths.data_dir() == home / ".local" / "share" / "RidersOfBrohan")
+    with mock.patch.object(wowpaths, "system", return_value="windows"), \
+         mock.patch.dict(os.environ, dict(clean_env, LOCALAPPDATA=str(home / "lad")), clear=True):
+        check("windows: data in %LOCALAPPDATA%", wowpaths.data_dir() == home / "lad" / "RidersOfBrohan")
+        (home / "lad" / "WoWForeverGuide").mkdir(parents=True)
+        check("windows: keeps using the pre-rename cache folder", wowpaths.data_dir() == home / "lad" / "WoWForeverGuide")
+        shutil.rmtree(home / "lad")
+        check("windows: default WoW location", str(wowpaths.default_root()).replace("\\", "/").endswith("Program Files (x86)/World of Warcraft"))
     with mock.patch.dict(os.environ, {"WOW_FOREVER_DIR": str(home / "W")}):
         check("env override accepts the root folder", wowpaths.find_wow() == home / "W" / "_forever_")
 

@@ -210,7 +210,7 @@ end
 -- Returns a pickup target or nil. BATCH_GIVER = yards to the giver, BATCH_TRIP = only for trips at
 -- least this long (a camp next door isn't worth stopping for).
 Guide.BATCH_GIVER, Guide.BATCH_TRIP = 200, 300
-function Guide.BatchPickup(target, level)
+function Guide.BatchPickup(target)
 	local QD = ns.QuestData
 	if not (target and target.mapID and QD and QD.Ready()) then return nil end
 	local trip = DistOf(target)
@@ -255,7 +255,7 @@ function Guide:Pick()
 	t, line = QuestGoal(quests, level)
 	if t then
 		if t.kind == "quest" then
-			local bt, bline = Guide.BatchPickup(t, level)
+			local bt, bline = Guide.BatchPickup(t)
 			if bt then return bt, bline end
 		end
 		return t, line

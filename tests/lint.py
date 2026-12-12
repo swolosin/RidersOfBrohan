@@ -7,6 +7,9 @@ Portable (WoW runs on Windows, macOS, and Linux via Wine; macOS/Linux file syste
         case-sensitive): every TOC entry and every Interface\\AddOns\\<ours>\\... path in Lua names
         a file that exists with exactly that case; no two files differ only by case; shipped Python
         has no drive-letter paths (only wowpaths.py knows OS locations).
+Encoding: addon .lua/.toc/.xml files are UTF-8 without a byte-order mark (a BOM hides the TOC's
+        first "## Interface" line) and use LF line endings (.gitattributes keeps them that way on
+        Windows checkouts); both TOCs name the same Interface number.
 Exit code 1 on any finding.
 """
 import ast
@@ -152,8 +155,36 @@ def portability_checks():
                 problems.append(f"{rel}:{i}: drive-letter path - use wowpaths instead")
 
 
+def encoding_checks():
+    interfaces = {}
+    for addon in ADDONS:
+        for dirpath, _, files in os.walk(os.path.join(ROOT, addon)):
+            for fn in files:
+                if not fn.endswith((".lua", ".toc", ".xml")):
+                    continue
+                rel = os.path.relpath(os.path.join(dirpath, fn), ROOT).replace(os.sep, "/")
+                if rel.endswith(tuple(PER_PLAYER)):
+                    continue
+                raw = open(os.path.join(dirpath, fn), "rb").read()
+                if raw.startswith(b"\xef\xbb\xbf"):
+                    problems.append(f"{rel}: starts with a UTF-8 byte-order mark")
+                try:
+                    text = raw.decode("utf-8")
+                except UnicodeDecodeError as e:
+                    problems.append(f"{rel}: not UTF-8 ({e})")
+                    continue
+                if "\r" in text:
+                    problems.append(f"{rel}: CRLF line endings (use LF)")
+                if fn.endswith(".toc"):
+                    m = re.search(r"^## Interface:\s*([\d, ]+)$", text, re.M)
+                    interfaces[rel] = m and m.group(1).strip()
+    if len(set(interfaces.values())) != 1 or None in interfaces.values():
+        problems.append(f"TOC Interface numbers differ or are missing: {interfaces}")
+
+
 lua_checks()
 py_checks()
+encoding_checks()
 portability_checks()
 for p in problems:
     print("LINT", p)

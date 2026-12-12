@@ -356,14 +356,14 @@ def main():
             tgt = L.NearestForQuest(a)
             tgt.title = "A"
             G.BATCH_TRIP = 50  # the stub's maps are small: 1.0 of a map is a few hundred yards
-            r = G.BatchPickup(tgt, lvl)
+            r = G.BatchPickup(tgt)
             bt, bline = r if isinstance(r, tuple) else (r, None)
             if bt is None:
                 qb = ns.QuestData.Quest(b)
                 print("     debug:", a, b, "trip", ns.Map.FromPlayer(tgt.mapID, tgt.x, tgt.y), "giver", ns.Map.FromPlayer(qb.sl[1], qb.sl[2] / 100, qb.sl[3] / 100), "avail", b in list(ns.QuestData.Available().values()))
             check("batching: pick up the same-camp quest before leaving town", bt is not None and bt.kind == "pickup" and bt.key.startswith("a"), bline)
             lua.execute(f"WOW.px = {tgt.x} WOW.py = {tgt.y}")
-            check("batching: not once you're already at the camp", G.BatchPickup(tgt, lvl) is None)
+            check("batching: not once you're already at the camp", G.BatchPickup(tgt) is None)
             Op.Judge = realJ
             G.BATCH_TRIP = 300
         lua.execute("WOW.level = 24 WOW.zoneMap = 1431 WOW.px = 0.73 WOW.py = 0.46 WOW.quests = {}")

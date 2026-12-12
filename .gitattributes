@@ -1,3 +1,11 @@
-*.sh       text eol=lf
-*.command  text eol=lf
+# Everything text is stored with LF and checked out with LF on every OS, so Windows, macOS and
+# Linux checkouts are byte-identical (tests/lint.py rejects CRLF in addon files).
+* text=auto eol=lf
 *.cmd      text eol=crlf
+# binaries
+*.tga      binary
+*.blp      binary
+*.png      binary
+*.jpg      binary
+*.ico      binary
+*.zip      binary

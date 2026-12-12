@@ -2,7 +2,8 @@
 
     uv run --directory mcp python ../tests/run_all.py
 
-luacheck (if installed at C:\\Dev\\tools\\luacheck), the lint, and all four suites. Exit 1 if any fail.
+luacheck (when it's on PATH, or at C:\\Dev\\tools\\luacheck), the lint, and all four suites. Exit 1
+if any fail. CI runs this same file on Windows, macOS and Linux (.github/workflows/ci.yml).
 """
 import os
 import shutil
@@ -19,10 +20,12 @@ if os.path.exists(LUACHECK):
 for name in ("lint", "run_tests", "run_db_tests", "run_mcp_tests"):
     steps.append((name, [sys.executable, os.path.join(ROOT, "tests", name + ".py")]))
 
+# children print non-ASCII (quest names, arrows); a Windows console's code page would choke on it
+ENV = dict(os.environ, PYTHONUTF8="1", PYTHONIOENCODING="utf-8")
 failed = []
 for name, cmd in steps:
     t = time.time()
-    r = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace")
+    r = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace", env=ENV)
     ok = r.returncode == 0
     print(f"{'ok  ' if ok else 'FAIL'} {name:14s} {time.time() - t:5.1f}s")
     if not ok:
