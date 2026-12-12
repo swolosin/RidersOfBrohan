@@ -134,8 +134,11 @@ def get_character(character: str | None = None, include_bags: bool = False, incl
     complete flag), professions, money, talents, recent events (quests turned in with XP, deaths,
     level-ups), addon self-test and errors. Bags, spell list and action bars (every slot with its
     spell/macro and keybinds, plus the player's macros) are large - ask for them when needed.
-    include_profile adds gear (ilvl, durability), reputations, hearth and every completed quest ID
-    (the summary count and logistics, quest log space with what to drop and the flight masters known, are always there). Data is as of the last /rob sync (see synced_minutes_ago)."""
+    include_profile adds gear (ilvl, durability), reputations, learned recipes, the bank (as of the
+    last time the bank window was open) and every completed quest ID. Always there: race, gender,
+    hearth, played time (as of the player's last /played), the completed count, a bank summary and
+    logistics (quest log space with what to drop, the flight masters known). Data is as of the last
+    /rob sync (see synced_minutes_ago)."""
     c = game.load_character(character)
     snap = dict(c["snapshot"])
     if not include_bags:
@@ -148,8 +151,12 @@ def get_character(character: str | None = None, include_bags: bool = False, incl
     prof = snap.get("profile") or {}
     if not include_profile and prof:
         done = prof.get("completed") or []
-        snap["profile"] = {"raceName": prof.get("raceName"), "hearth": prof.get("hearth"),
+        bank = prof.get("bank") if isinstance(prof.get("bank"), dict) else None
+        snap["profile"] = {"raceName": prof.get("raceName"), "gender": prof.get("gender"), "hearth": prof.get("hearth"),
+                           "played": prof.get("played"),
                            "completed_count": len(done) if isinstance(done, list) else None,
+                           "bank": {"items": len(bank.get("items") or []), "free": bank.get("free"),
+                                    "total": bank.get("total"), "at": bank.get("at")} if bank else None,
                            "logistics": prof.get("logistics")}
     st = c["selftest"] or {}
     c["selftest"] = {"date": st.get("date"), "pass": st.get("pass"), "fail": st.get("fail"),

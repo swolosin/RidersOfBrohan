@@ -257,9 +257,93 @@ function State.RaceName()
 	return RACE_BY_TOKEN[token] or localName
 end
 
+-- UnitSex: 2 male, 3 female (1 unknown)
+function State.Gender()
+	local n = UnitSex and UnitSex("player")
+	return n == 2 and "male" or n == 3 and "female" or nil
+end
+
+-- Played time: only recorded when the player types /played themselves (we never ask the server, so
+-- nothing extra appears in their chat).
+ns:On("TIME_PLAYED_MSG", function(_, total, level)
+	if ns.char and type(total) == "number" then
+		ns.char.played = { total = total, level = type(level) == "number" and level or nil, at = time() }
+	end
+end)
+
+-- Bank: readable only while the bank window is open, so we keep what it held the last time.
+-- The retail 11.2+ bank (which Forever's engine has) is tabs: C_Bank.FetchPurchasedBankTabIDs gives
+-- their container IDs. Enum.BankType.Character = 0 there (UNCONFIRMED: not in the Forever enum dump).
+-- Older banks: the main bank (-1) and the bank bags after the carried ones.
+local BANK_CHARACTER = 0
+function State.BankContainers()
+	local ids = {}
+	if C_Bank and C_Bank.FetchPurchasedBankTabIDs then
+		local ok, tabs = pcall(C_Bank.FetchPurchasedBankTabIDs, BANK_CHARACTER)
+		if ok and type(tabs) == "table" then
+			for _, id in ipairs(tabs) do ids[#ids + 1] = id end
+		end
+	end
+	if #ids == 0 then
+		ids[1] = -1
+		for bag = LastBag() + 1, LastBag() + 7 do ids[#ids + 1] = bag end
+	end
+	return ids
+end
+
+-- Pure (tested): { [containerID] = { { id, count, name } } } -> sorted { { id, name, count } }, free, total
+function State.SummariseBank(contents, slots)
+	local byID, free, total = {}, 0, 0
+	for cid, items in pairs(contents) do
+		total = total + (slots[cid] or 0)
+		free = free + (slots[cid] or 0) - #items
+		for _, it in ipairs(items) do
+			local e = byID[it.id]
+			if not e then e = { id = it.id, name = it.name, count = 0 } byID[it.id] = e end
+			e.count = e.count + (it.count or 1)
+		end
+	end
+	local out = {}
+	for _, e in pairs(byID) do out[#out + 1] = e end
+	table.sort(out, function(a, b) return a.id < b.id end)
+	return out, free, total
+end
+
+local bankOpen = false
+function State.ScanBank()
+	if not (bankOpen and ns.char) then return end
+	local contents, slots = {}, {}
+	for _, cid in ipairs(State.BankContainers()) do
+		local n = C_Container.GetContainerNumSlots(cid) or 0
+		if n > 0 then
+			slots[cid], contents[cid] = n, {}
+			for slot = 1, n do
+				local info = C_Container.GetContainerItemInfo(cid, slot)
+				if info and info.itemID then
+					local list = contents[cid]
+					list[#list + 1] = { id = info.itemID, count = info.stackCount, name = info.hyperlink and info.hyperlink:match("%[(.-)%]") }
+				end
+			end
+		end
+	end
+	if next(slots) == nil then return end -- nothing readable: keep the last good copy
+	local items, free, total = State.SummariseBank(contents, slots)
+	ns.char.bank = { at = time(), items = items, free = free, total = total }
+end
+ns:On("BANKFRAME_OPENED", function()
+	bankOpen = true
+	C_Timer.After(0.5, ns.Guard("bank", State.ScanBank))
+end)
+ns:On("BANKFRAME_CLOSED", function() bankOpen = false end)
+ns:On("PLAYERBANKSLOTS_CHANGED", function() if bankOpen then ns.Safe("bank", State.ScanBank) end end)
+ns:On("BAG_UPDATE_DELAYED", function() if bankOpen then ns.Safe("bank", State.ScanBank) end end)
+
 function State.Profile()
 	return {
 		raceName = State.RaceName(), -- English name, matches the quest data's race lists
+		gender = State.Gender(),
+		played = ns.char and ns.char.played or nil, -- seconds, as of the player's last /played
+		bank = ns.char and ns.char.bank or nil, -- as of the last time the bank window was open
 		hearth = GetBindLocation and GetBindLocation() or nil,
 		completed = State.CompletedQuests(),
 		gear = State.Gear(),

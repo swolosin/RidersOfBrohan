@@ -847,6 +847,26 @@ def main():
         check("/rob flights off", ns.db.flightNudge is False)
         ns.db.flightNudge = True
         prof = ns.State.Profile()
+        # profile extras for the AI: gender, played time (only from the player's own /played), the bank
+        S = ns.State
+        lua.execute("WOW.realUnitSex = UnitSex UnitSex = function(u) return u == 'player' and 3 or 1 end")
+        check("profile: gender from UnitSex", S.Gender() == "female")
+        lua.execute("UnitSex = WOW.realUnitSex")
+        fire(ns, "TIME_PLAYED_MSG", 7200, 600)
+        check("profile: played time recorded from /played", ns.char.played.total == 7200 and ns.char.played.level == 600)
+        items, free, total = S.SummariseBank(lua.eval("{ [-1] = { { id = 2589, count = 20, name = 'Linen Cloth' }, { id = 2589, count = 5 } }, [6] = { { id = 765, count = 3 } } }"),
+                                             lua.eval("{ [-1] = 28, [6] = 6 }"))
+        check("bank summary: stacks merged, free slots counted", items[1].id == 765 and items[2].count == 25 and free == 31 and total == 34)
+        lua.execute("WOW.bag = { ['-1:1'] = { id = 2589, count = 12 } } WOW.realNum = C_Container.GetContainerNumSlots C_Container.GetContainerNumSlots = function(b) return b == -1 and 28 or (b >= 0 and b <= 5) and 16 or 0 end")
+        fire(ns, "BANKFRAME_OPENED")
+        ns.State.ScanBank()
+        bank = ns.char.bank
+        check("bank: scanned while the window is open", bank is not None and bank["items"][1].id == 2589 and bank["items"][1].count == 12 and bank.total == 28, bank and bank.total)
+        fire(ns, "BANKFRAME_CLOSED")
+        lua.execute("WOW.bag = {} RidersOfBrohan.State.ScanBank()")
+        check("bank: kept after the window closes", ns.char.bank["items"][1].count == 12)
+        lua.execute("C_Container.GetContainerNumSlots = WOW.realNum WOW.bag = nil")
+        check("profile has gender, played and bank fields", ns.State.Profile().played is not None and ns.State.Profile().bank is not None)
         check("snapshot has logistics for the AI", prof.logistics is not None and prof.logistics.flightMasters[1] == 352)
         # flight map node states: isUndiscovered wins; without it state 2 (unreachable) is ambiguous -> unknown
         NK = LG.NodeKnown

@@ -20,16 +20,16 @@ Live in game, refreshed on events; written to SavedVariables on `/rob sync`. The
 
 | Area | Fields | Status |
 |---|---|---|
-| Identity | name, realm/ruleset, race, class, faction, gender | have (no gender) |
-| Progress | level, XP, rested XP, money, played time | have (no played time) |
-| Location | zone, subzone, map ID, x/y, hearthstone bind location | have (no hearth) |
-| Quests | log with objectives and progress, **all completed quest IDs** | log only. Completed IDs needed (`C_QuestLog.GetAllCompletedQuestIDs`) |
-| Professions | both main professions plus cooking, first aid, fishing, skill and max skill, known recipes | skill levels only. Recipes needed |
+| Identity | name, realm/ruleset, race, class, faction, gender | have |
+| Progress | level, XP, rested XP, money, played time | have (played time as of the player's last `/played`) |
+| Location | zone, subzone, map ID, x/y, hearthstone bind location | have |
+| Quests | log with objectives and progress, **all completed quest IDs** | have |
+| Professions | both main professions plus cooking, first aid, fishing, skill and max skill, known recipes | have (recipes once each profession window has been opened) |
 | Class | spells and ranks, talents, missing spells you could train now | have spells and talents. "Trainable now" needs trainer data |
-| Gear | equipped items (slot, item level, stats), weapon skills | needed |
-| Bags | contents, free space, bank (when opened), keyring | bags have. Bank needed |
+| Gear | equipped items (slot, item level, stats), weapon skills | have gear. Weapon skills needed |
+| Bags | contents, free space, bank (when opened), keyring | have (bank as of the last visit) |
 | Bars | action slots, keybinds, macros | have |
-| Reputation | factions and standing | needed |
+| Reputation | factions and standing | have |
 | History | deaths (where, by what), quest timing (XP/min), zones visited | partial (deaths) |
 | Settings | questing on/off, auto chores, plan state | have |
 
