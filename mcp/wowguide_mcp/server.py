@@ -76,7 +76,9 @@ Fast offline data (the same baked Forever data the addon uses - try these before
   level - use it for "do" waypoints so they never get sent to a camp 5 levels up), find_npc_service (trainers, vendors, flight masters, innkeepers for their
   faction), profession_plan (what to craft next, reagents, where to learn it), gathering_spots
   (herb/ore hotspots for their skill), coach_advice (camping and profession tips the addon gives:
-  unlock quest, campfire and camp objects, rested XP, when to train the next profession rank).
+  unlock quest, campfire and camp objects, rested XP, when to train the next profession rank, and class
+  training: what it costs now and next and whether their gold covers it). "Can I afford training?":
+  get_character's training (copper and gold text, short_now / short_next, the riding goal).
 Quest story: the addon keeps a quest journal (the quest text the player read, giver, zone, level, when
   accepted and handed in). For "why am I on this chain / how did we get here", call quest_story (the
   chain, part N of M, with each step's text) or quest_history (recent quests), and tell it in your own
@@ -147,7 +149,10 @@ def get_character(character: str | None = None, include_bags: bool = False, incl
     hearth, played time (as of the player's last /played), the completed count, a bank summary and
     logistics (quest log space with what to drop, the flight masters known), and party (group size,
     raid or not, each member's level and class, the widest level gap, and a note when grouped: prefer
-    kill quests, quest items drop per player), and wrong_spots: how many spots the player marked
+    kill quests, quest items drop per player), training (can they afford it: what's trainable now and
+    the next two training levels with costs, money, short_now / short_next, the riding goal; costs from
+    the class trainer's list as last seen in game, else a rough estimate flagged estimate), and
+    wrong_spots: how many spots the player marked
     with /rob wrong (the full list with include_profile, or the wrong_spots tool). Data is as of the
     last /rob sync (see synced_minutes_ago)."""
     c = game.load_character(character)
@@ -160,6 +165,7 @@ def get_character(character: str | None = None, include_bags: bool = False, incl
         snap.pop("bars", None)
     snap.pop("talentApi", None)
     snap["party"] = coach.party_summary(snap)   # size, raid, member levels/classes, level gap, grouping note
+    snap["training"] = coach.training_summary(snap)  # class training due now / next, gold, shortfall, riding goal
     prof = snap.get("profile") or {}
     if not include_profile and prof:
         done = prof.get("completed") or []
@@ -424,9 +430,10 @@ def coach_advice(character: str | None = None) -> dict:
     """What the in-game coaches would tell this character now (`/rob camp`, `/rob prof`, `/rob class`): the
     camping unlock quest and where it is, their campfire and which camp object each profession can
     build, rested XP and the Camp Tent, profession rank caps and when to train, gathering skills
-    behind their level, free profession slots, and class quests worth the trip (pet, totems, stances,
-    forms) with where they start. Use it before planning a session, and add a training
-    or camping stop to the plan when it says one is due."""
+    behind their level, free profession slots, class quests worth the trip (pet, totems, stances,
+    forms) with where they start, and training (`/rob train`: spells trainable now and next with their
+    cost, whether their gold covers it, the riding savings goal). Use it before planning a session, and
+    add a training or camping stop to the plan when it says one is due."""
     w = _who(character)
     snap = game.load_character(character).get("snapshot") or {}
     return coach.advice(snap, w)

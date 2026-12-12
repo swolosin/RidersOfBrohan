@@ -11,7 +11,8 @@ Hardcore, Season of Discovery, Anniversary, Cataclysm or MoP Classic, or retail.
 they will act on from memory: look it up.
 
 ## Tools (the wow-forever-guide MCP server, if it's connected)
-- **Them:** `get_character` (after they type `/rob sync` in game), `get_plan`.
+- **Them:** `get_character` (after they type `/rob sync` in game), `get_plan`. "Can I afford
+  training?": its `training` (trainable now and next, costs, gold, shortfall, riding goal).
 - **Find anything by name, offline:** `search_forever_db` (quests, NPCs, items, recipes, zones; gives ids).
 - **Offline Forever data:** `quest_details`, `quest_spots`, `available_quests`, `recommend_zones`,
   `find_npc_service`, `profession_plan`, `gathering_spots`, `get_quest_xp`, `best_xp_quests`,

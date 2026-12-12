@@ -14,6 +14,11 @@ feels like someone who knows the zone is driving.
    stops: in the plan, or in `skip_quests` with a reason.
 5. `coach_advice`: profession training that's due, the camping unlock, rested XP. Put a training
    stop or camp in the route when the route passes the right town anyway.
+6. Class training money: `get_character` → `training` (what's trainable now and the next two training
+   levels with costs, money, `short_now` / `short_next`, the riding goal; `coach_advice` → `training`
+   says it in words). Costs come from the player's class trainer list as last seen; `estimate: true`
+   means no visit yet (a rough Classic guess). When they're short, favour quests that pay gold and
+   say so; don't plan auction house shopping before training.
 
 ## The camp that fits their level
 - A quest's mobs often live in several places on the same map at different levels. Westfall Stew's
