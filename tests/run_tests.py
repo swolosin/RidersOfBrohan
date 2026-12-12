@@ -318,6 +318,56 @@ def main():
         lua.execute("WOW.quests[1].done = false")
         near = L.NearestForQuest(56)
         check("nearest objective is a skeleton camp in Duskwood", near is not None and near.mapID == 1431 and "Skeletal" in (near.npc or ""), near and near.npc)
+        # level-aware camps: Westfall Stew's meat drops from 10-32 mobs; a level 13 goes to an at-level one
+        lua.execute("WOW.level = 13 WOW.zoneMap = 1436 WOW.px = 0.56 WOW.py = 0.47 WOW.quests = { { title = 'Westfall Stew', questID = 38, level = 13, isHeader = false, done = false } }")
+        ns.QuestData.Invalidate()
+        near = L.NearestForQuest(38)
+        check("level 13 sent to an at-level stew mob, not the 30+ one", near is not None and near.hi is not None and near.hi <= 15 and near.fit in ("even", "easy"), near and (near.npc, near.lo, near.hi))
+        check("spot text names the mob level", "level" in (L.SpotText(near) or "") and "your level" in L.SpotText(near), L.SpotText(near))
+        spots = list(L.ObjectiveSpots(38).values())
+        check("the high camp is still listed, just last", any((s.lo or 0) >= 28 for s in spots) and spots[0].hi < 28)
+        # town batching: standing at a giver, about to walk out - pick up the quest done at the same place first
+        G, DB = ns.Guide, ns.QuestData.db.DB
+        found = None
+        lua.execute("WOW.quests = {}")
+        for lvl, zm in ((8, 1429), (13, 1436), (18, 1433), (6, 1426), (10, 1411), (8, 1438)):
+            lua.execute(f"WOW.level = {lvl}")
+            ns.QuestData.Invalidate()
+            who = ns.QuestData.Who()
+            ids = [i for i in ns.QuestData.Available().values() if ns.QuestData.Quest(i).sl and ns.QuestData.Quest(i).sl[1] == zm and (ns.QuestData.Quest(i).k or ns.QuestData.Quest(i).it)]
+            for g in DB.GroupByArea(lua.table_from(ids), who).values():
+                if len(g.ids) < 2: continue
+                a, b = g.ids[1], g.ids[2]
+                qa, qb = ns.QuestData.Quest(a), ns.QuestData.Quest(b)
+                if qa.sl[1] == qb.sl[1] and (qa.sl[2] - qb.sl[2]) ** 2 + (qa.sl[3] - qb.sl[3]) ** 2 < 49 and (qa.sl[2] - g.area.x) ** 2 + (qa.sl[3] - g.area.y) ** 2 > 400:
+                    found = (lvl, zm, a, b, g.area)
+                    break
+            if found: break
+        check("found two quests from one town done at one camp", found is not None)
+        if found:
+            lvl, zm, a, b, area = found
+            qa = ns.QuestData.Quest(a)
+            lua.execute(f"WOW.level = {lvl} WOW.zoneMap = {zm} WOW.px = {qa.sl[2] / 100} WOW.py = {qa.sl[3] / 100}")
+            lua.execute(f"WOW.quests = {{ {{ title = 'A', questID = {a}, level = {lvl}, isHeader = false, done = false }} }}")
+            ns.QuestData.Invalidate()
+            Op = ns.Opportunity
+            realJ = Op.Judge
+            Op.Judge = lua.eval("function() return 'do', 'test', 1 end")
+            tgt = L.NearestForQuest(a)
+            tgt.title = "A"
+            G.BATCH_TRIP = 50  # the stub's maps are small: 1.0 of a map is a few hundred yards
+            r = G.BatchPickup(tgt, lvl)
+            bt, bline = r if isinstance(r, tuple) else (r, None)
+            if bt is None:
+                qb = ns.QuestData.Quest(b)
+                print("     debug:", a, b, "trip", ns.Map.FromPlayer(tgt.mapID, tgt.x, tgt.y), "giver", ns.Map.FromPlayer(qb.sl[1], qb.sl[2] / 100, qb.sl[3] / 100), "avail", b in list(ns.QuestData.Available().values()))
+            check("batching: pick up the same-camp quest before leaving town", bt is not None and bt.kind == "pickup" and bt.key.startswith("a"), bline)
+            lua.execute(f"WOW.px = {tgt.x} WOW.py = {tgt.y}")
+            check("batching: not once you're already at the camp", G.BatchPickup(tgt, lvl) is None)
+            Op.Judge = realJ
+            G.BATCH_TRIP = 300
+        lua.execute("WOW.level = 24 WOW.zoneMap = 1431 WOW.px = 0.73 WOW.py = 0.46 WOW.quests = {}")
+        ns.QuestData.Invalidate()
         av = list(L.AvailableQuests(24, 20).values())
         check("available quests with targets", len(av) > 0 and all(a.target and a.target.mapID for a in av))
         check("no gray quests offered", all(a.level == 0 or a.level >= 19 for a in av))
@@ -425,7 +475,15 @@ def main():
         v, why, _ = O.Judge(lua.eval("{ l = 6, xp = 120, it = { { 1, 10 } } }"), lua.eval("{ level = 6, xpMax = 2800, turninNear = true, dropChance = 0.3 }"))
         check("judge: little XP, lots of loot -> skip", v == "skip" and "too much work" in why, why)
         v, why, _ = O.Judge(lua.eval("{ l = 12, xp = 900 }"), lua.eval("{ level = 6, xpMax = 2800 }"))
-        check("judge: too high -> skip", v == "skip" and "too dangerous" in why)
+        check("judge: too high -> later, with the level to come back at", v == "later" and "come back at level 10" in why, why)
+        v, why, _ = O.Judge(lua.eval("{ l = 6, xp = 450, im = 1 }"), lua.eval("{ level = 6, xpMax = 2800 }"))
+        check("judge: dungeon quest -> group", v == "group" and "dungeon" in why, why)
+        v, why, _ = O.Judge(lua.eval("{ l = 6, xp = 450, k = { { 1, 1 } } }"), lua.eval("{ level = 6, xpMax = 2800, kind = 'group' }"))
+        check("judge: elite objective -> group", v == "group" and "elite" in why, why)
+        v, why, _ = O.Judge(lua.eval("{ l = 6, xp = 450, k = { { 1, 1 } } }"), lua.eval("{ level = 10, xpMax = 2800, kind = 'group', turninNear = true }"))
+        check("judge: elite quest soloable 4 levels later", v == "do", why)
+        v, why, _ = O.Judge(lua.eval("{ l = 6, xp = 120, it = { { 1, 10 } } }"), lua.eval("{ level = 6, xpMax = 2800, turninNear = true, dropChance = 0.3, completionist = true }"))
+        check("judge: completionist keeps an in-area quest at your level", v == "do" and "finishing this area" in why, why)
         v, why, _ = O.Judge(lua.eval("{ l = 6, xp = 200, k = { { 1, 6 } } }"), lua.eval("{ level = 6, xpMax = 2800, turninNear = false }"))
         check("judge: turn-in far -> skip", v == "skip" and "far" in why, why)
         # extra quests: stand on a quest giver in Elwynn; never asks, only adds what's on the way

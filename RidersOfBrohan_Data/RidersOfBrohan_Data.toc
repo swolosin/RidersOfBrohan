@@ -14,4 +14,5 @@ Items.lua
 Services.lua
 Nodes.lua
 Recipes.lua
+NPCLevels.lua
 API.lua

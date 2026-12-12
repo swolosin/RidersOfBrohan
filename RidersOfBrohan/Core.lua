@@ -31,6 +31,7 @@ ns.defaults = {
 	trackerOn     = false,     -- our quest tracker instead of Blizzard's (/rob tracker on)
 	tracker       = { point = "TOPRIGHT", x = -60, y = -260 },
 	questTooltips = true,      -- quest progress lines on mob and item tooltips
+	completionist = true,      -- do every at-level quest in the area you're in (/rob completionist off)
 	nodes         = { herb = {}, mine = {} }, -- account-wide gathered node memory
 }
 

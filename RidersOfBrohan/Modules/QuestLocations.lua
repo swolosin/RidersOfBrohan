@@ -1,6 +1,7 @@
 -- Where to go for a quest, for the arrow (Guide.lua). Our own data (RidersOfBrohan_Data) first;
 -- Questie only as a fallback when our data addon isn't loaded. Same answers either way:
---   NearestForQuest(id)  -> nearest unfinished objective (mob camp, drop mob, object) or nil
+--   NearestForQuest(id)  -> best unfinished objective for your level and position, or nil
+--   ObjectiveSpots(id)   -> every objective spot, best first (mob level, fit, elite on each)
 --   FinisherForQuest(id) -> turn-in NPC
 --   AvailableQuests(level, max) -> { questID, name, level, target } for quests you can pick up
 -- target = { mapID, x, y (0-1), npc = name }
@@ -17,44 +18,42 @@ local function At(c, name)
 	if c and c[1] then return { mapID = c[1], x = c[2] / 100, y = c[3] / 100, npc = name } end
 end
 
--- every place that can progress the quest's unfinished objectives
+-- Every place that can progress the quest's unfinished objectives, best first for YOUR level and
+-- position (RidersOfBrohan_Data API: DB.BestSpot). Each target also carries the mob's level range,
+-- how it plays for you (fit: gray/easy/even/hard/deadly), elite, and the kind (kill/drop/object).
+-- Same mob, two camps, or two mobs that drop the item: the one at your level wins over a closer
+-- camp 5 levels up (2026-12-12: the arrow sent a level-13 to 30+ mobs for Westfall Stew).
+local function DistPct(map, x, y) return ns.Map.FromPlayer(map, x / 100, y / 100) end
+
 function L.ObjectiveSpots(id)
 	local QD, out = ns.QuestData, {}
 	local q = QD.Quest(id)
 	if not q then return out end
-	for _, k in ipairs(q.k or {}) do
-		local n = QD.NPC(k[1])
-		if n and not ns.Pins.ObjectiveDone(id, n.n) then out[#out + 1] = At(n.c, n.n) end
-	end
-	for _, it in ipairs(q.it or {}) do
-		local item = QD.Item(it[1])
-		if item and not ns.Pins.ObjectiveDone(id, item.n) then
-			for i, d in ipairs(item.d or {}) do
-				if i > 3 then break end
-				local n = QD.NPC(d[1])
-				if n then out[#out + 1] = At(n.c, n.n) end
-			end
-			for _, o in ipairs(item.o or {}) do
-				out[#out + 1] = { mapID = o.m, x = o.x / 100, y = o.y / 100, npc = o.n }
-			end
-		end
+	local done = function(name) return ns.Pins.ObjectiveDone(id, name) end
+	local _, spots = QD.db.DB.BestSpot(q, QD.Who(), DistPct, done)
+	for _, s in ipairs(spots) do
+		out[#out + 1] = { mapID = s.map, x = s.x / 100, y = s.y / 100, npc = s.name, lo = s.lo, hi = s.hi,
+			fit = s.fit, elite = s.elite, spotKind = s.kind, size = s.size }
 	end
 	return out
 end
 
-local function Nearest(list)
-	local best, bestD
-	for _, t in ipairs(list) do
-		local d = ns.Map.FromPlayer(t.mapID, t.x, t.y)
-		if d and (not bestD or d < bestD) then best, bestD = t, d end
-	end
-	return best or list[1]
+-- "Fleshripper, level 13-14 (your level)" for the arrow note and chat line
+local FIT_WORDS = { gray = "no XP", easy = "easy", even = "your level", hard = "tough", deadly = "too high for you" }
+function L.SpotText(t)
+	if not (t and t.npc) then return nil end
+	local lv = t.lo and (t.hi and t.hi ~= t.lo and ("level %d-%d"):format(t.lo, t.hi) or ("level %d"):format(t.lo))
+	local words = {}
+	if lv then words[#words + 1] = lv end
+	if t.elite then words[#words + 1] = "elite" end
+	if t.fit and FIT_WORDS[t.fit] then words[#words + 1] = FIT_WORDS[t.fit] end
+	return #words > 0 and ("%s, %s"):format(t.npc, table.concat(words, ", ")) or t.npc
 end
 
 function L.NearestForQuest(id)
 	if Ours() then
 		local spots = L.ObjectiveSpots(id)
-		if #spots > 0 then return Nearest(spots) end
+		if #spots > 0 then return spots[1] end
 		return L.FinisherForQuest(id) -- "talk to" / delivery quests: the destination is the objective
 	end
 	return ns.Questie and ns.Questie.NearestForQuest(id)

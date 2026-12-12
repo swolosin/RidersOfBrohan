@@ -13,3 +13,4 @@ Because parts come from GPL-3.0 data, these generated files are shared under GPL
 the attributions above. Personal project; not affiliated with Blizzard or any of the sources.
 
 - Profession recipes and recipe-item sources: EverlookDB bulk downloads (everlookdb.com/downloads/spells.json, items.json), same sources and licences as above.
+- Mob levels and elite/boss ranks (`NPCLevels.lua`): **QuestieDB** WoW Forever data (https://github.com/Questie/QuestieDB, `data/Forever/foreverNpcDB.lua`), GPL-3.0, imported by `tools/import_npc_levels.py`. Its levels come from Classic Era data; where Forever retuned a mob, the in-game level wins (see docs/QA/IN_GAME_TEST_PLAN.md, "Mob levels").

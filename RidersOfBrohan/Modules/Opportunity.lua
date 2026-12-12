@@ -15,13 +15,25 @@ O.ROUTE = 400                 -- yards from a remaining plan stop that still cou
 O.HANDIN, O.WORK, O.STAY = 60, 150, 250 -- detour distances: hand in, start an objective, stay on it
 
 -- Pure judgement (tested) -----------------------------------------------------------------
--- q = quest record; ctx = { level, xpMax, turninNear (bool), dropChance (avg 0-1 or nil) }
--- returns verdict ("do" / "skip"), reason, effort (rough number of kills/loots; 99 = never)
+-- q = quest record; ctx = { level, xpMax, turninNear (bool), dropChance (avg 0-1 or nil),
+--   kind (DB.QuestKind: "dungeon"/"group"/"kill"/...), completionist (bool), minPct }
+-- returns verdict, reason, effort (rough number of kills/loots; 99 = not solo now). Verdicts:
+--   "do"    worth doing now
+--   "skip"  not worth the time (gray, or too little XP for the work)
+--   "later" too high for now: the reason says the level to come back at
+--   "group" a dungeon quest or one that goes through elites: do it with a group
+-- Only "do" is ever routed to; the others are explained, never silently dropped.
+O.LATER, O.GRAY = 4, 6 -- levels above you that are "later"; levels below you that are gray
 function O.Judge(q, ctx)
 	local level, xp = ctx.level or 1, q.xp or 0
-	if q.im then return "skip", "it's a dungeon quest - only worth it with a group going there", 99 end
-	if q.l and q.l - level >= 4 then return "skip", ("it's level %d - too dangerous for now, come back later"):format(q.l), 99 end
-	if q.l and level - q.l >= 6 then return "skip", "it's far below your level - almost no XP", 99 end
+	if q.im or ctx.kind == "dungeon" then return "group", "it's a dungeon quest - take it when you run the dungeon with a group", 99 end
+	if q.l and q.l - level >= O.LATER then
+		return "later", ("it's level %d - come back at level %d"):format(q.l, q.l - 2), 99
+	end
+	if ctx.kind == "group" and not (q.l and level - q.l >= 3) then
+		return "group", "it goes through elite mobs - bring a group, or come back a few levels higher", 99
+	end
+	if q.l and level - q.l >= O.GRAY then return "skip", "it's far below your level - almost no XP", 99 end
 	local effort = 0
 	for _, k in ipairs(q.k or {}) do effort = effort + (k[2] or 1) end
 	for _, it in ipairs(q.it or {}) do effort = effort + (it[2] or 1) / math.max(ctx.dropChance or 0.5, 0.15) end
@@ -29,6 +41,11 @@ function O.Judge(q, ctx)
 	local minPct = ctx.minPct or 4
 	local xpText = xp > 0 and ("%d XP, %.0f%% of a level"):format(xp, pct) or "no XP listed"
 	if effort == 0 and pct > 0 then return "do", xpText .. " for just talking to someone - easy win", effort end
+	-- Completionist (default): a quest at your level that starts and ends where you are is part of
+	-- clearing the zone, and Forever zones are tuned to be done nearly whole.
+	if ctx.completionist and ctx.turninNear and q.l and math.abs(q.l - level) <= 2 and effort <= 40 then
+		return "do", xpText .. " - part of finishing this area", effort
+	end
 	if not ctx.turninNear and pct < minPct * 2 then
 		return "skip", xpText .. ", but the turn-in is far off your route", effort
 	end
@@ -91,7 +108,10 @@ function O.Context(q, turninNear)
 		local d = ns.Map.FromPlayer(q.el[1], q.el[2] / 100, q.el[3] / 100)
 		turninNear = d ~= nil and d < 900
 	end
-	return { level = UnitLevel("player"), xpMax = UnitXPMax("player"), turninNear = turninNear, dropChance = AvgDrop(q), minPct = ns.Focus.MinXpPct() }
+	local DB = ns.QuestData.db and ns.QuestData.db.DB
+	return { level = UnitLevel("player"), xpMax = UnitXPMax("player"), turninNear = turninNear, dropChance = AvgDrop(q),
+		minPct = ns.Focus.MinXpPct(), kind = DB and DB.QuestKind and DB.QuestKind(q) or nil,
+		completionist = ns.db.completionist ~= false }
 end
 
 -- Good, on-route quests from givers around you that the plan doesn't have: list of { id, q }

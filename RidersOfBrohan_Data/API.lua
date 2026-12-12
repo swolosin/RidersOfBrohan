@@ -142,3 +142,270 @@ function DB.RecipeSource(rec)
 	if rec.src and rec.src:find("trainer") then return "trainer" end
 	return rec.src or "unknown"
 end
+
+---------------------------------------------------------------------------------------------------
+-- Routing: where a quest is best done for THIS character (level-aware camps, elites, quest kinds,
+-- shared areas and follow-ups). Pure functions on the baked tables, so the arrow (Lua) and the AI
+-- (mcp/wowguide_mcp/db.py, same file) always agree. Coordinates are map percent (0-100).
+---------------------------------------------------------------------------------------------------
+
+-- Mob level range and rank: lo, hi, rank (1 elite, 2 rare elite, 3 boss, 4 rare). nil when unknown.
+function DB.MobLevel(npcId)
+	local l = ns.npcLevels and ns.npcLevels[npcId]
+	if l then return l[1], l[2], l[3] or 0 end
+end
+
+function DB.IsElite(npcId)
+	local _, _, rank = DB.MobLevel(npcId)
+	return rank == 1 or rank == 2 or rank == 3
+end
+
+-- Highest mob level that gives no XP (Classic formula; Forever keeps the Classic XP curve).
+function DB.GrayLevel(level)
+	if level <= 5 then return 0 end
+	if level <= 39 then return level - math.floor(level / 10) - 5 end
+	return level - math.floor(level / 5) - 1
+end
+
+-- How mobs of lo..hi play for a player of `level`, and a cost factor for routing (1 = ideal):
+-- "gray" (no XP, fine for loot), "easy", "even", "hard" (+2/+3), "deadly" (+4 or more), "unknown".
+DB.FIT_COST = { gray = 1.2, easy = 1.0, even = 1.0, hard = 2.0, deadly = 8.0, unknown = 1.4 }
+function DB.LevelFit(lo, hi, level)
+	if not lo or not level then return "unknown", DB.FIT_COST.unknown end
+	local top = hi or lo
+	local fit
+	if top <= DB.GrayLevel(level) then fit = "gray"
+	elseif top - level <= -3 then fit = "easy"
+	elseif top - level <= 1 then fit = "even"
+	elseif top - level <= 3 then fit = "hard"
+	else fit = "deadly" end
+	return fit, DB.FIT_COST[fit]
+end
+
+-- Cluster points { {map,x,y}, ... } (same map, within CAMP_R map percent), biggest first:
+-- { { map, x, y, n }, ... }, at most MAX_CAMPS.
+DB.CAMP_R, DB.MAX_CAMPS = 5, 5
+function DB.Cluster(pts)
+	local out, used = {}, {}
+	local r2 = DB.CAMP_R * DB.CAMP_R
+	local function near(o, p) return o[1] == p[1] and (o[2] - p[2]) ^ 2 + (o[3] - p[3]) ^ 2 <= r2 end
+	while #out < DB.MAX_CAMPS do
+		local best, bestN
+		for i, p in ipairs(pts) do
+			if not used[i] then
+				local cnt = 0
+				for j, o in ipairs(pts) do if not used[j] and near(o, p) then cnt = cnt + 1 end end
+				if not bestN or cnt > bestN then best, bestN = i, cnt end
+			end
+		end
+		if not best then break end
+		local p, sx, sy, cnt = pts[best], 0, 0, 0
+		for j, o in ipairs(pts) do
+			if not used[j] and near(o, p) then
+				used[j] = true
+				sx, sy, cnt = sx + o[2], sy + o[3], cnt + 1
+			end
+		end
+		out[#out + 1] = { p[1], math.floor(sx / cnt * 10 + 0.5) / 10, math.floor(sy / cnt * 10 + 0.5) / 10, cnt }
+	end
+	return out
+end
+
+-- Mob camps: a mob with spawns in three places has three camps to choose from.
+local campCache = {}
+function DB.Camps(npcId)
+	if not campCache[npcId] then
+		local n = ns.npcs and ns.npcs[npcId]
+		campCache[npcId] = n and DB.Cluster(n.sp or (n.c and { n.c }) or {}) or {}
+	end
+	return campCache[npcId]
+end
+
+-- Every place that can progress quest q, judged for who.level.
+-- done(name) (optional) -> true when the objective naming that mob/item is already finished.
+-- Each spot: { map, x, y, kind = "kill"|"drop"|"object", npc, name, lo, hi, rank, fit, chance, size, cost }
+-- cost is a multiplier (1 = ideal): level fit x elite x 1/sqrt(drop chance) x small-camp penalty.
+DB.MIN_DROP = 0.04
+function DB.ObjectiveSpots(q, who, done)
+	local out = {}
+	if not q then return out end
+	local level = who and who.level
+	local function add(npcId, kind, chance)
+		local n = ns.npcs and ns.npcs[npcId]
+		if not n then return end
+		local lo, hi, rank = DB.MobLevel(npcId)
+		local fit, cost = DB.LevelFit(lo, hi, level)
+		local elite = rank == 1 or rank == 2 or rank == 3
+		if elite then cost = cost * 4 end
+		cost = cost / math.sqrt(math.max(chance or 1, 0.05))
+		for _, c in ipairs(DB.Camps(npcId)) do
+			local small = c[4] < 3 and 1.3 or 1
+			out[#out + 1] = { map = c[1], x = c[2], y = c[3], kind = kind, npc = npcId, name = n.n, lo = lo, hi = hi,
+				rank = rank, elite = elite or nil, fit = fit, chance = chance, size = c[4], cost = cost * small }
+		end
+	end
+	for _, k in ipairs(q.k or {}) do
+		local n = ns.npcs and ns.npcs[k[1]]
+		if not (done and n and done(n.n)) then add(k[1], "kill", 1) end
+	end
+	for _, it in ipairs(q.it or {}) do
+		local item = ns.items and ns.items[it[1]]
+		if item and not (done and done(item.n)) then
+			for _, d in ipairs(item.d or {}) do
+				if (d[2] or 1) >= DB.MIN_DROP then add(d[1], "drop", d[2] or 1) end
+			end
+			if item.o then
+				local pts = {}
+				for i, o in ipairs(item.o) do pts[i] = { o.m, o.x, o.y } end
+				for _, c in ipairs(DB.Cluster(pts)) do
+					out[#out + 1] = { map = c[1], x = c[2], y = c[3], kind = "object", name = item.n, fit = "even",
+						size = c[4], cost = c[4] < 2 and 1.2 or 1 }
+				end
+			end
+		end
+	end
+	return out
+end
+
+-- The best spot to work on q: lowest (distance + ROUTE_BASE) x cost. dist(map, x, y) -> yards or nil
+-- (nil = unknown / other continent). Without dist, the cheapest spot in the quest's own zones wins.
+-- Returns best, alternatives (sorted). A "deadly" spot only wins when nothing else exists.
+DB.ROUTE_BASE, DB.FAR = 250, 6000
+function DB.BestSpot(q, who, dist, done)
+	local spots = DB.ObjectiveSpots(q, who, done)
+	if #spots == 0 then return nil, spots end
+	local home = {}
+	for _, c in ipairs({ q.sl, q.el }) do if c then home[c[1]] = true end end
+	for _, s in ipairs(spots) do
+		local d = dist and dist(s.map, s.x, s.y)
+		if not d then d = home[s.map] and 1500 or DB.FAR end
+		s.dist = d
+		s.score = (d + DB.ROUTE_BASE) * s.cost
+	end
+	table.sort(spots, function(a, b)
+		if a.score ~= b.score then return a.score < b.score end
+		return (a.size or 0) > (b.size or 0)
+	end)
+	return spots[1], spots
+end
+
+-- What kind of quest this is, for the guide and the AI:
+--   "dungeon"  objectives inside an instance (needs a group going there)
+--   "group"    every way to finish it goes through elites (a group, or come back 3+ levels later)
+--   "kill" / "collect" / "delivery" (take something to someone else) / "talk" (back to the giver)
+function DB.QuestKind(q)
+	if not q then return nil end
+	if q.im then return "dungeon" end
+	local needsElite = false
+	for _, k in ipairs(q.k or {}) do
+		if DB.IsElite(k[1]) then needsElite = true end
+	end
+	for _, it in ipairs(q.it or {}) do
+		local item = ns.items and ns.items[it[1]]
+		if item and item.d and #item.d > 0 and not item.o then
+			local allElite = true
+			for _, d in ipairs(item.d) do
+				if (d[2] or 1) >= DB.MIN_DROP and not DB.IsElite(d[1]) then allElite = false end
+			end
+			if allElite then needsElite = true end
+		end
+	end
+	if needsElite then return "group" end
+	if q.k then return "kill" end
+	if q.it then return "collect" end
+	if q.e and q.s and q.e ~= q.s then return "delivery" end
+	return "talk"
+end
+
+-- Where the work of a quest happens for `who`: its best objective spot, or the turn-in when the
+-- quest has nothing to kill or collect. { map, x, y } or nil.
+function DB.Area(q, who, dist)
+	local best = DB.BestSpot(q, who, dist)
+	if best then return { map = best.map, x = best.x, y = best.y } end
+	if q and q.el then return { map = q.el[1], x = q.el[2], y = q.el[3] } end
+end
+
+DB.AREA_R = 8 -- map percent: two objectives this close are "one stop"
+function DB.SameArea(a, b, r)
+	r = r or DB.AREA_R
+	return a ~= nil and b ~= nil and a.map == b.map and (a.x - b.x) ^ 2 + (a.y - b.y) ^ 2 <= r * r
+end
+
+-- Can quest q be worked on at `area` ({ map, x, y } map percent) by who? True when any of its
+-- objective spots that isn't deadly for who's level is there (or, with nothing to kill or collect,
+-- its turn-in is). Use it to ask "while I'm out there, could I do this one too?".
+function DB.WorkableAt(q, who, area, r)
+	if not (q and area) then return false end
+	if not q.k and not q.it then
+		return q.el ~= nil and DB.SameArea({ map = q.el[1], x = q.el[2], y = q.el[3] }, area, r)
+	end
+	for _, s in ipairs(DB.ObjectiveSpots(q, who)) do
+		if s.fit ~= "deadly" and DB.SameArea(s, area, r) then return true end
+	end
+	return false
+end
+
+-- Follow-ups of quest qid (its chain's next parts this character can take) whose work is in the
+-- same place as qid's. The guide warns: "the next part brings you back here".
+function DB.ReturnsHere(qid, who)
+	local q = DB.Quest(qid)
+	local out = {}
+	if not (q and q.nx) then return out end
+	local here = DB.Area(q, who)
+	for _, nid in ipairs(q.nx) do
+		local f = DB.Quest(nid)
+		if f and DB.Eligible(f, who) and (f.k or f.it) and DB.WorkableAt(f, who, here) then out[#out + 1] = nid end
+	end
+	return out
+end
+
+-- Group quest ids by where their work is: { { area = {map,x,y}, ids = {...} }, ... }, biggest first.
+-- Use it to batch: pick up every quest of a group before heading out.
+function DB.GroupByArea(ids, who)
+	local groups = {}
+	for _, id in ipairs(ids) do
+		local q = DB.Quest(id)
+		local a = q and DB.Area(q, who)
+		if a then
+			local home
+			for _, g in ipairs(groups) do if DB.SameArea(g.area, a) then home = g break end end
+			if home then home.ids[#home.ids + 1] = id else groups[#groups + 1] = { area = a, ids = { id } } end
+		end
+	end
+	table.sort(groups, function(a, b)
+		if #a.ids ~= #b.ids then return #a.ids > #b.ids end
+		return a.ids[1] < b.ids[1]
+	end)
+	return groups
+end
+
+-- Which zones have the most good questing for `who` right now (completionist view: zones are best
+-- done nearly whole). Counts quests a solo player can do at level-1..level+2 by giver zone.
+-- { { map, name, quests, xp, group, dungeon, low, high }, ... } best first.
+function DB.ZoneOverview(who, completed, inLog)
+	local ids = DB.Available(who, completed or {}, inLog, { above = 2 })
+	local by = {}
+	local level = who.level or 1
+	for _, id in ipairs(ids) do
+		local q = ns.quests[id]
+		local map = q.sl and q.sl[1]
+		if map then
+			local z = by[map]
+			if not z then
+				z = { map = map, name = ns.zones and ns.zones[map], quests = 0, xp = 0, group = 0, dungeon = 0, low = 99, high = 0 }
+				by[map] = z
+			end
+			local kind = DB.QuestKind(q)
+			if kind == "dungeon" then z.dungeon = z.dungeon + 1
+			elseif kind == "group" then z.group = z.group + 1
+			elseif not q.l or q.l >= DB.GrayLevel(level) then
+				z.quests, z.xp = z.quests + 1, z.xp + (q.xp or 0)
+				if q.l then z.low, z.high = math.min(z.low, q.l), math.max(z.high, q.l) end
+			end
+		end
+	end
+	local out = {}
+	for _, z in pairs(by) do if z.quests >= 3 then out[#out + 1] = z end end -- one stray quest is no reason to go
+	table.sort(out, function(a, b) if a.xp ~= b.xp then return a.xp > b.xp end return a.map < b.map end)
+	return out
+end
