@@ -21,7 +21,7 @@ local function NodeKey(mapID, n) return mapID .. ":" .. math.floor(n.x * 1000) .
 -- Recording --------------------------------------------------------------------------
 ns:On("UNIT_SPELLCAST_SENT", function(_, unit, targetName, castGUID, spellID)
 	if unit ~= "player" then return end
-	local kind = ns.GatherSpell[SpellName(spellID) or ""]
+	local kind = ns.GatherSpellID[spellID] or ns.GatherKind(spellID, SpellName(spellID))
 	if not kind or not targetName or targetName == "" then return end
 	local mapID, x, y = ns.Map.PlayerPos()
 	if not x then return end

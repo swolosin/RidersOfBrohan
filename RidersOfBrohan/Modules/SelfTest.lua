@@ -84,7 +84,20 @@ function T.Run()
 	try("gathering spell names", function()
 		local name = C_Spell.GetSpellName
 		local h, m = name(2366), name(2575)
-		return ns.GatherSpell[h or ""] == "herb" and ns.GatherSpell[m or ""] == "mine", ("2366=%s 2575=%s"):format(tostring(h), tostring(m))
+		return h ~= nil and m ~= nil, ("2366=%s 2575=%s (matched by ID; names are only a fallback)"):format(tostring(h), tostring(m))
+	end)
+	-- which gathering spell IDs this character knows (UNCONFIRMED: Forever's IDs, Data/Gathering.lua)
+	try("gathering spells known", function()
+		local known, ids = {}, {}
+		for id in pairs(ns.GatherSpellID) do ids[#ids + 1] = id end
+		table.sort(ids)
+		for _, id in ipairs(ids) do
+			if C_SpellBook.IsSpellKnown(id) then known[#known + 1] = ("%d %s (%s)"):format(id, ns.GatherSpellID[id], tostring(C_Spell.GetSpellName(id))) end
+		end
+		local p = ns.State.Professions()
+		local expect = p.Herbalism or p.Mining
+		return #known > 0 or not expect, #known > 0 and table.concat(known, ", ")
+			or (expect and "you have a gathering profession but none of its spell IDs is known: the IDs differ on Forever" or "no gathering profession")
 	end)
 	-- leveling coach data and Forever's camping (added 2026-12-12; see docs/QA/IN_GAME_TEST_PLAN.md)
 	try("mob levels data", function()

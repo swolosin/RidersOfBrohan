@@ -234,6 +234,17 @@ def main():
         WOW.time = WOW.time + 700
     """)
     check("node recorded", lua.eval("#RidersOfBrohanDB.nodes.herb[1436]") == 1)
+    check("gather spell by ID on any client language", ns.GatherKind(2575, "Bergbau") == "mine" and ns.GatherKind(11993, None) == "herb"
+          and ns.GatherKind(99999, "Mining") == "mine" and ns.GatherKind(99999, "Bergbau") is None)
+    lua.execute("""
+        WOW.spells = { [2368] = 'Kräutersammeln' }
+        WOW.px, WOW.py = 0.70, 0.70
+        RidersOfBrohan:Fire('UNIT_SPELLCAST_SENT', 'player', 'Wilddornrose', 'guid2', 2368)
+        RidersOfBrohan:Fire('UNIT_SPELLCAST_SUCCEEDED', 'player', 'guid2', 2368)
+        WOW.px, WOW.py = 0.50, 0.50
+    """)
+    check("node recorded from a German herb cast (by spell ID)", lua.eval("#RidersOfBrohanDB.nodes.herb[1436]") == 2)
+    lua.execute("table.remove(RidersOfBrohanDB.nodes.herb[1436], 2)")
     ns.Guide.Recompute(ns.Guide)
     check("leads to recorded node", ns.Guide.current.title.startswith("Briarthorn"), ns.Guide.current.title)
 
@@ -905,6 +916,7 @@ def main():
     results, passed, failed = ns.SelfTest.Run()
     names = {r.name: r for r in results.values()}
     check("selftest ran", passed > 5 and "zone names" in names and ns.char.selftest.results is not None, f"{passed}/{failed}")
+    check("selftest lists known gathering spell IDs", "gathering spells known" in names, list(names)[:5])
     check("selftest no internal errors", not any((r.detail or "").startswith("ERROR") for r in names.values()),
           [ (n, r.detail) for n, r in names.items() if (r.detail or "").startswith("ERROR")])
 
