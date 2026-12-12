@@ -92,6 +92,7 @@ tools/              install.py (any OS installer + --ai/--connect), update_forev
                     import_questie_objects (tools/data/item_objects.json: object names, loot chests),
                     import_questie_drops, import_questie_quests, coverage_report (docs/QA/data-coverage.md),
                     spot_check (our data vs docs/QA/spot-check-reference.txt),
+                    integrity (data sweep; the DB tests fail on new findings),
                     route_sim (docs/QA/route-simulation.md: 1-60 for 8 race/class starts), package, read_state,
                     wrong_spots_report (player /rob wrong reports -> a data-fix checklist)
 Install.* / Start Companion.* / *.sh   launchers: .cmd Windows, .command macOS, .sh Linux

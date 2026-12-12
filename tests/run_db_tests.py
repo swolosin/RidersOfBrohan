@@ -191,6 +191,17 @@ check("all-of prerequisites still all-of (Melding of Influences)", DB.PrereqsDon
 c101 = ns.quests[96658]
 check("Camping 101 takes any Great Outdoors", c101.pre is None and len(list(c101.preAny.values())) == 7
       and DB.PrereqsDone(c101, lua.eval("{ [96604] = true }")) is True)
+# integrity sweep (tools/integrity.py): every check finds nothing, or only what KNOWN lists with a reason
+import integrity  # noqa: E402
+
+sweep = integrity.sweep(ns)
+new = integrity.unexpected(sweep)
+for name in ("coord_out_of_range", "map_unknown", "duplicate_id", "prereq_cycle", "prereq_unknown"):
+    check(f"integrity: {name} finds nothing", not sweep[name], sweep[name][:5])
+for name, known in integrity.KNOWN.items():
+    check(f"integrity: {name} only the {len(known)} known", name not in new, new.get(name, [])[:8])
+check("integrity: quest giver from QuestieDB (Stone Watcher of Norgannon)", DB.NPC(7918) is not None and DB.NPC(7918).n == "Stone Watcher of Norgannon")
+check("integrity: quest item names from QuestieDB (Fine Thread)", DB.Item(2321) is not None and DB.Item(2321).n == "Fine Thread")
 # quest chains for the narrator and quest_story (DB.Chain)
 c = DB.Chain(57, human_priest, None)
 check("chain: Night Watch part 2 of 3", c.pos == 2 and c.total == 3 and list(c.before.values()) == [56] and list(c.after.values()) == [58])

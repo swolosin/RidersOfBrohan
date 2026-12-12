@@ -83,6 +83,15 @@ Forever may have retuned some. Target each mob and compare its level with the ad
 | D3 | Alliance in Swamp of Sorrows: finish Draenethyst Crystals (1389). | Only after that, the guide offers The Visiting Mage (93464). If the game offers it earlier, report it. |
 | D4 | Finish The Great Outdoors in one starting area, then visit another starting area's camping trainer. | That area's Camping 101 quests are offered too (the game says "finish one of"). |
 
+## 3c. Data integrity (sweep and chest-spot repair, 2026-12-12)
+
+| Id | Do | Expect |
+|---|---|---|
+| D-INT-1 | Horde shaman 40+, at Pyrewood or wherever "With Wind Beneath Your Wings" (79365) starts. | Our data says required level 100, so the guide never offers it (UNCONFIRMED). Write down the level the game asks for: it goes into Fixes.lua. |
+| D-INT-2 | With Herbalism, Dun Morogh, Coldridge Valley: show gathering spots on the map (`/rob map herbs on`). Then any starting zone. | No Silverleaf or Earthroot pin by the campfire chest at 26,51 (those spots were chest spawns). The pins left sit on herbs; write down any that never have one. |
+| D-INT-3 | Horde, Mulgore: Gathering Leather (768) in the log. | The arrow sends you to mobs that drop Light Leather, never to a chest. Same for a cloth donation quest (A Donation of Wool, 7791/7792/7802). |
+| D-INT-4 | Dwarf shaman level 4: Call of Earth (94375). | The giver arrow points in Dun Morogh (our spot). Write down the giver's name: our data names the Durotar NPC (5891), which Forever may have copied for dwarves (UNCONFIRMED). |
+
 ## 4. Fewer trips to town (batching and follow-ups)
 
 | Id | Do | Expect |

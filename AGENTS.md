@@ -37,7 +37,8 @@ exact command to run themselves.
   `bake_db.py --repair <foreverItemDB.lua> <foreverObjectDB.lua>` re-applies the object rules to the baked files.
 - Data reports: after a data re-bake run `tools/import_questie_drops.py`, `tools/import_questie_quests.py`,
   `tools/coverage_report.py`, `tools/spot_check.py` and `tools/route_sim.py` (about 2 minutes), and commit
-  what they write. `tools/retrieval_audit.py` counts the MCP calls 25 player questions need (after changing
+  what they write. `tools/integrity.py` sweeps the baked data (missing NPCs/items, inverted levels, prereq
+  cycles, bad coordinates); `tests/run_db_tests.py` fails on any finding outside its KNOWN list. `tools/retrieval_audit.py` counts the MCP calls 25 player questions need (after changing
   lookup tools, update `docs/research/2026-12-12_mcp_retrieval_audit.md`). `RidersOfBrohan_Data/Fixes.lua` is hand-made: add a line only with a source and a date,
   mark it UNCONFIRMED, and add an in-game test for it.
 
