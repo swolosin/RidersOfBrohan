@@ -68,6 +68,14 @@ import bake_db  # noqa: E402
 check("bake: Forever elite becomes rank 1", bake_db.level_of({"game_client": {"level": 30, "maxlevel": 31, "classification": "elite"}}) == (30, 31, 1))
 check("bake: classic-db levels when the client has none", bake_db.level_of({"classic_db": {"lvl": [5, 6], "rank": 0}}) == (5, 6, 0))
 check("bake: no level, no row", bake_db.level_of({"name": "x"}) is None)
+import coverage_report  # noqa: E402
+rows, cls, unplaced = coverage_report.collect()
+for f in ("A", "H"):
+    tot = {k: sum(r[k] for r in rows[f]) for k in rows[f][0]}
+    check(f"coverage {f}: 80%+ of placeable objectives have a place", tot["placed"] >= 0.8 * tot["obj"], tot)
+    check(f"coverage {f}: mob levels for half or more of placed quests", tot["leveled"] >= 0.5 * tot["placed"], tot)
+    check(f"coverage {f}: every level band 1-55 has 50+ solo quests", all(r["quests"] >= 50 for r in rows[f][:11]), [r["quests"] for r in rows[f]])
+check("coverage: class quests counted per class (Paladin is Alliance only)", "PALADIN" not in cls["H"] and sum(cls["A"]["PALADIN"]) > 0)
 lv = bake_db.read_levels(bake_db.ROOT / "RidersOfBrohan_Data" / "NPCLevels.lua")
 check("bake: reads back the shipped NPCLevels.lua", len(lv) > 3000 and all(lo <= hi for lo, hi, _ in lv.values()), len(lv))
 # every quest at a plan's stops must be decided: done by the plan or skipped
