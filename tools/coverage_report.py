@@ -48,7 +48,7 @@ def pct(a: int, b: int) -> str:
 def collect():
     lua, ns = db._ns()
     DB = ns.DB
-    rows = {f: [dict(quests=0, giver=0, obj=0, placed=0, leveled=0, nosource=0, group=0, dungeon=0) for _ in BANDS] for f in NAMES}
+    rows = {f: [{"quests": 0, "giver": 0, "obj": 0, "placed": 0, "leveled": 0, "nosource": 0, "group": 0, "dungeon": 0} for _ in BANDS] for f in NAMES}
     items = ns["items"]
 
     def sourced(q) -> bool:
@@ -61,7 +61,7 @@ def collect():
         return False
     cls = {f: {c: [0] * len(BANDS) for c in CLASSES[f]} for f in NAMES}
     unplaced = {f: [] for f in NAMES}
-    for qid in ns.quests.keys():
+    for qid in ns.quests:
         q = ns.quests[qid]
         if q.ev or not q.l:
             continue
@@ -97,7 +97,7 @@ def collect():
                 n = len(list(spots.keys())) if spots else 0
                 if n:
                     r["placed"] += 1
-                    if all(spots[i].lo and not spots[i].est for i in spots.keys() if spots[i].kind != "object"):
+                    if all(spots[i].lo and not spots[i].est for i in spots if spots[i].kind != "object"):
                         r["leveled"] += 1
                 else:
                     unplaced[f].append((int(q.l), int(qid), q.n))
@@ -117,7 +117,7 @@ def render(rows, cls, unplaced) -> str:
     for f, name in NAMES.items():
         out += [f"## {name}", "", "| Levels | Solo quests | Giver | Objective placed | Mob levels | Item, no source | Group | Dungeon |",
                 "|---|---:|---:|---:|---:|---:|---:|---:|"]
-        for (lo, hi), r in zip(BANDS, rows[f]):
+        for (lo, hi), r in zip(BANDS, rows[f], strict=False):
             out.append(f"| {lo}-{hi} | {r['quests']} | {pct(r['giver'], r['quests'])} | {pct(r['placed'], r['obj'])} "
                        f"| {pct(r['leveled'], r['placed'])} | {r['nosource']} | {r['group']} | {r['dungeon']} |")
         out += ["", "Class quests by level band:", "", "| Class | " + " | ".join(f"{lo}-{hi}" for lo, hi in BANDS) + " |",

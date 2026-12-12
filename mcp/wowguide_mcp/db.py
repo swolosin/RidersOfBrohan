@@ -109,7 +109,7 @@ def find_service(query: str, faction: str, zone: str | None = None, x: float | N
 
 def leveling_recipes(profession: str, skill: int, limit: int = 8) -> list[dict]:
     lua, ns = _ns()
-    prof = next((p for p in (ns.recipes or {}).keys() if str(p).lower().startswith(profession.lower())), None)
+    prof = next((p for p in (ns.recipes or {}) if str(p).lower().startswith(profession.lower())), None)
     if not prof:
         return []
     res = ns.DB.LevelingRecipes(prof, skill, None, limit)

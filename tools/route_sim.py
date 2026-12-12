@@ -184,7 +184,7 @@ def walk(race: str, faction: str, cls: str, start: int, lua, ns, log: bool = Fal
             pass
     path[-1][2] = level
     # left behind: quests in zones we visited that a character at that zone's exit level could still do
-    for z, lin, lout, n in path:
+    for z, _lin, lout, _n in path:
         w = lua.table_from({"faction": faction, "race": race, "class": cls, "level": lout})
         cnt = 0
         for i in DB.Available(w, done_t, None, lua.table_from({"above": 0})).values():
@@ -195,8 +195,8 @@ def walk(race: str, faction: str, cls: str, start: int, lua, ns, log: bool = Fal
             left.append((ns.zones[z] if ns.zones else z, lout, cnt))
     if log:
         print(race, faction, cls, [(ns.zones[p[0]] if ns.zones else p[0], p[1], p[2], p[3]) for p in path])
-    return dict(race=race, faction=faction, cls=cls, path=path, gaps=gaps, hard=hard, loops=loops, left=left,
-                level=level, quests=quests_done, xp_q=xp_q, xp_k=xp_k, steps=steps, crossings=crossings)
+    return {"race": race, "faction": faction, "cls": cls, "path": path, "gaps": gaps, "hard": hard, "loops": loops, "left": left,
+                "level": level, "quests": quests_done, "xp_q": xp_q, "xp_k": xp_k, "steps": steps, "crossings": crossings}
 
 
 def class_quests(lua, ns) -> dict:
@@ -209,7 +209,7 @@ def class_quests(lua, ns) -> dict:
             bands = [0] * 6
             placed = 0
             names = []
-            for i in ns.quests.keys():
+            for i in ns.quests:
                 q = ns.quests[i]
                 if not q.c or not q.l:
                     continue
@@ -257,7 +257,7 @@ def render(runs: list[dict], cq: dict) -> str:
     o += ["", "## Class quests", "",
           "Class quests each class can take, by quest level band, and how many have a giver on the map.", "",
           "| Class | 1-9 | 10-19 | 20-29 | 30-39 | 40-49 | 50-60 | Giver placed |", "|---|---|---|---|---|---|---|---|"]
-    for (f, c), (bands, placed, names) in cq.items():
+    for (f, c), (bands, placed, _names) in cq.items():
         tot = sum(bands)
         o.append(f"| {c.title()} ({f}) | " + " | ".join(str(b) for b in bands) + f" | {placed}/{tot} |")
     return "\n".join(o) + "\n"

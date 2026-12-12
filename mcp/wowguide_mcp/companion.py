@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import contextlib
 import json
 import os
 import shutil
@@ -86,11 +87,9 @@ def notify(title: str, text: str) -> None:
         "$n.BalloonTipTitle = $env:CG_TITLE; $n.BalloonTipText = $env:CG_TEXT; $n.Visible = $true;"
         "[System.Media.SystemSounds]::Asterisk.Play(); $n.ShowBalloonTip(8000); Start-Sleep 9; $n.Dispose()"
     )
-    try:
+    with contextlib.suppress(OSError):
         subprocess.Popen(["powershell", "-NoProfile", "-WindowStyle", "Hidden", "-Command", ps], env=env,
                          creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
-    except OSError:
-        pass
 
 
 # ---------------------------------------------------------------- deciding
@@ -193,7 +192,7 @@ def ask_now(backend: str, question: str, char: dict) -> None:
         status(state="ready", kind="answer", message=answer[:500], request=request)
         log("Answer: " + answer[:300])
         notify("Your AI answered - /reload", answer[:200])
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 - any failure becomes a status line the player sees in game
         msg = str(e).strip().splitlines()[-1][:220] if str(e).strip() else type(e).__name__
         status(state="error", kind="answer", message=msg, request=request)
         log("Answer failed: " + msg)
@@ -209,15 +208,14 @@ def run_claude(prompt: str, instructions: str) -> str:
     work.mkdir(exist_ok=True)
     cfg = work / "mcp.json"
     cfg.write_text(json.dumps({"mcpServers": {"wow-forever-guide": {
-        "command": sys.executable, "args": ["-m", "wowguide_mcp.server"], "env": dict(
-            {k: os.environ[k] for k in ("WOW_FOREVER_DIR", "CG_PLAN_FILE") if os.environ.get(k)})}}}), encoding="utf-8")
+        "command": sys.executable, "args": ["-m", "wowguide_mcp.server"], "env": {k: os.environ[k] for k in ("WOW_FOREVER_DIR", "CG_PLAN_FILE") if os.environ.get(k)}}}}), encoding="utf-8")
     allowed = [f"mcp__wow-forever-guide__{t}" for t in PLAN_TOOLS] + ["WebSearch", "WebFetch"]
     cmd = [exe, "-p", prompt, "--mcp-config", str(cfg), "--strict-mcp-config",
            "--allowedTools", *allowed, "--disallowedTools", "Bash", "Edit", "Write", "NotebookEdit",
            "--permission-mode", "dontAsk", "--no-session-persistence", "--output-format", "text",
            "--append-system-prompt", instructions]
     r = subprocess.run(cmd, cwd=work, capture_output=True, text=True, encoding="utf-8", errors="replace",
-                       timeout=20 * 60, stdin=subprocess.DEVNULL)
+                       timeout=20 * 60, stdin=subprocess.DEVNULL, check=False)
     if r.returncode != 0:
         raise RuntimeError((r.stderr or r.stdout or f"claude exited {r.returncode}").strip()[-400:])
     return r.stdout.strip()
@@ -258,7 +256,7 @@ def run_openai(prompt: str, instructions: str) -> str:
                     raise ValueError(f"unknown tool {c['name']}")
                 result = fn(**json.loads(c.get("arguments") or "{}"))
                 out = json.dumps(result, default=str)[:60000]
-            except Exception as e:  # report tool errors back to the model
+            except Exception as e:  # noqa: BLE001 - report tool errors back to the model
                 out = json.dumps({"error": str(e)})
             outputs.append({"type": "function_call_output", "call_id": c["call_id"], "output": out})
         body = {"model": model, "instructions": instructions, "previous_response_id": data["id"],
@@ -310,7 +308,7 @@ def plan_now(backend: str, reason: str, char: dict) -> None:
         status(state="ready", message=line, plan=after.get("updated"), request=request)
         log("Plan ready: " + line)
         notify("New WoW plan ready - /reload", line)
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 - any failure becomes a status line the player sees in game
         msg = str(e).strip().splitlines()[-1][:220] if str(e).strip() else type(e).__name__
         status(state="error", message=msg, request=request)
         log("Planning failed: " + msg)
@@ -319,10 +317,8 @@ def plan_now(backend: str, reason: str, char: dict) -> None:
 
 def main() -> None:
     for stream in (sys.stdout, sys.stderr):  # Windows consoles default to cp1252; AI text has arrows etc.
-        try:
+        with contextlib.suppress(AttributeError, ValueError):
             stream.reconfigure(encoding="utf-8", errors="replace")
-        except (AttributeError, ValueError):
-            pass
     ap = argparse.ArgumentParser(description="RidersOfBrohan companion - AI planner next to the game")
     ap.add_argument("--backend", choices=BACKENDS)
     ap.add_argument("--model", help="local AI: model name (default: the first one your server has)")
@@ -346,7 +342,7 @@ def main() -> None:
             start = time.time()
             log(f"{local_ai.NAMES[backend]} works at {m.url} with {local_ai.test(m)} ({time.time() - start:.0f}s).")
         except local_ai.LocalAIError as e:
-            raise SystemExit(str(e))
+            raise SystemExit(str(e)) from None
         return
     if a.save and not (a.once or a.force):
         return
@@ -380,7 +376,7 @@ def main() -> None:
                 last_beat = time.time()
         except KeyboardInterrupt:
             break
-        except Exception:
+        except Exception:  # noqa: BLE001 - the watcher keeps running through one bad request
             log("Error: " + traceback.format_exc().strip().splitlines()[-1])
         if a.once or a.dry_run:
             break

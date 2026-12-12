@@ -6,6 +6,7 @@ import math
 import os
 import re
 import sys
+from pathlib import Path
 
 from lupa import lua51
 
@@ -194,7 +195,7 @@ def main():
     lua.execute("SlashCmdList.RIDERSOFBROHAN('cleanup')")
     check("cleanup preview abandons nothing", lua.eval("#WOW.quests") == 3)
     lua.execute("SlashCmdList.RIDERSOFBROHAN('cleanup yes') WOW.RunTimers() WOW.RunTimers() WOW.RunTimers()")
-    left = sorted(lua.eval("WOW.quests[%d].questID" % i) for i in range(1, lua.eval("#WOW.quests") + 1))
+    left = sorted(lua.eval(f"WOW.quests[{i}].questID") for i in range(1, lua.eval("#WOW.quests") + 1))
     check("cleanup drops only off-plan unfinished quest", left == [124, 2923], left)
     lua.execute("WOW.quests = {}")
     ns.Guide.Recompute(ns.Guide)
@@ -320,16 +321,15 @@ def main():
     dbdir = os.path.join(ROOT, "RidersOfBrohan_Data")
     if os.path.exists(os.path.join(dbdir, "Quests.lua")):
         dbns = lua.table()
-        for line in open(os.path.join(dbdir, "RidersOfBrohan_Data.toc"), encoding="utf-8"):
+        for line in Path(os.path.join(dbdir, "RidersOfBrohan_Data.toc")).read_text(encoding="utf-8").splitlines():
             line = line.strip()
             if line and not line.startswith("#"):
-                lua.execute("return function(...) " + open(os.path.join(dbdir, line), encoding="utf-8").read() + "\nend")("RidersOfBrohan_Data", dbns)
+                lua.execute("return function(...) " + Path(os.path.join(dbdir, line)).read_text(encoding="utf-8") + "\nend")("RidersOfBrohan_Data", dbns)
         lua.execute("C_QuestLog.GetAllCompletedQuestIDs = function() return {} end WOW.level = 24 WOW.quests = {}")
         ns.QuestData.Load()
         ns.QuestData.Invalidate()
         check("quest data ready", ns.QuestData.Ready() is True)
         pins = list(ns.Pins.Collect(1431).values())
-        kinds = {p.kind for p in pins}
         check("duskwood shows available quests", any(p.questID == 56 and p.kind == "available" for p in pins), len(pins))
         check("pins are 0-1 coords", all(0 <= p.x <= 1 and 0 <= p.y <= 1 for p in pins))
         lua.execute("WOW.quests = { { title = 'The Night Watch', questID = 56, level = 24, isHeader = false } }")
@@ -386,13 +386,15 @@ def main():
             who = ns.QuestData.Who()
             ids = [i for i in ns.QuestData.Available().values() if ns.QuestData.Quest(i).sl and ns.QuestData.Quest(i).sl[1] == zm and (ns.QuestData.Quest(i).k or ns.QuestData.Quest(i).it)]
             for g in DB.GroupByArea(lua.table_from(ids), who).values():
-                if len(g.ids) < 2: continue
+                if len(g.ids) < 2:
+                    continue
                 a, b = g.ids[1], g.ids[2]
                 qa, qb = ns.QuestData.Quest(a), ns.QuestData.Quest(b)
                 if qa.sl[1] == qb.sl[1] and (qa.sl[2] - qb.sl[2]) ** 2 + (qa.sl[3] - qb.sl[3]) ** 2 < 49 and (qa.sl[2] - g.area.x) ** 2 + (qa.sl[3] - g.area.y) ** 2 > 400:
                     found = (lvl, zm, a, b, g.area)
                     break
-            if found: break
+            if found:
+                break
         check("found two quests from one town done at one camp", found is not None)
         if found:
             lvl, zm, a, b, area = found
@@ -612,7 +614,7 @@ def main():
         for cls, miles in ns.ClassMilestones.items():
             for m in miles.values():
                 found = False
-                for qid in ns.QuestData.db.quests.keys():
+                for qid in ns.QuestData.db.quests:
                     qq = ns.QuestData.db.quests[qid]
                     if qq.c and cls in list(qq.c.values()) and qq.n in list(m.quests.values()):
                         found = True
@@ -840,7 +842,7 @@ def main():
         RidersOfBrohan:Fire('MERCHANT_SHOW')
         for _ = 1, 5 do WOW.RunTimers() end
     """)
-    sold = sorted(lua.eval("WOW.sold[%d]" % i) for i in range(1, lua.eval("#WOW.sold") + 1))
+    sold = sorted(lua.eval(f"WOW.sold[{i}]") for i in range(1, lua.eval("#WOW.sold") + 1))
     check("auto-sell greys + plan vendor items only", sold == ["0:1", "1:4"], sold)
 
     # turn-ins: only quests in your log; a repeatable hand-in (not in the log) is left to you

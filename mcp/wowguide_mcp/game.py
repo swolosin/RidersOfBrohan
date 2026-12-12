@@ -300,7 +300,7 @@ def tsm_prices() -> tuple[dict, dict]:
             if len(parts) != len(fields):
                 continue
             rec = items.setdefault(parts[0].strip('"'), {})
-            for name, val in zip(fields[1:], parts[1:]):
+            for name, val in zip(fields[1:], parts[1:], strict=False):
                 rec[name] = int(val, 32) if val not in ("", None) else None
     return items, meta
 

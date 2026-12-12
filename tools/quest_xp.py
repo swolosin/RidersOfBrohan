@@ -6,13 +6,15 @@
 Source: _forever_/Interface/AddOns/QuestieDB/support/Forever/QuestXP/xpDB-traces.lua
 (classic-derived fallback: xpDB-classic.lua). Values are the full XP (player at or under quest level).
 """
-import argparse, re, sys
-from pathlib import Path
-
+import argparse
+import re
+import sys
 import sys as _sys
 from pathlib import Path as _P
+
 _sys.path.insert(0, str(_P(__file__).resolve().parents[1] / "mcp"))
-from wowguide_mcp import wowpaths  # noqa: E402
+from wowguide_mcp import wowpaths
+
 ADDONS = wowpaths.wow_dir() / "Interface" / "AddOns"
 XP_DIR = ADDONS / "QuestieDB/support/Forever/QuestXP"
 

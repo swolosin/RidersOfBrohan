@@ -9,7 +9,7 @@ import sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "mcp"))
 os.environ.setdefault("CG_DB_DIR", os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "RidersOfBrohan_Data"))
 
-from wowguide_mcp import db, game, server  # noqa: E402
+from wowguide_mcp import db, game, server
 
 failed = 0
 
@@ -26,6 +26,7 @@ for t in ("available_quests", "quest_details", "quest_spots", "recommend_zones",
           "get_character", "set_plan", "quest_story", "quest_history"):
     check(f"tool {t} registered", t in tools)
 from wowguide_mcp import companion  # noqa: E402
+
 check("every companion tool exists on the server",
       all(t in tools for t in companion.PLAN_TOOLS), [t for t in companion.PLAN_TOOLS if t not in tools])
 
@@ -71,15 +72,18 @@ check("AI: follow-up returns to the same camp", 21 in db.returns_here(15, dict(w
 groups = db.same_area_groups([q["id"] for q in db.available_quests(w13, "Westfall", 2, 200)], w13)
 check("AI: Westfall quests grouped by place", any(len(g) > 1 for g in groups), groups[:3])
 from wowguide_mcp import everlook  # noqa: E402
+
 check("everlook level: Forever client numbers first", everlook.npc_level({"game_client": {"level": 12, "maxlevel": 13, "classification": 1}, "classic_db": {"lvl": [10, 11]}}) == {"level": [12, 13], "rank": "elite", "level_source": "game_client"})
 check("everlook level: classic-db lvl as fallback", everlook.npc_level({"classic_db": {"lvl": [10, 11], "rank": 0}})["level"] == [10, 11])
 check("everlook level: nothing known", everlook.npc_level({})["level"] is None)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tools"))
 import bake_db  # noqa: E402
+
 check("bake: Forever elite becomes rank 1", bake_db.level_of({"game_client": {"level": 30, "maxlevel": 31, "classification": "elite"}}) == (30, 31, 1))
 check("bake: classic-db levels when the client has none", bake_db.level_of({"classic_db": {"lvl": [5, 6], "rank": 0}}) == (5, 6, 0))
 check("bake: no level, no row", bake_db.level_of({"name": "x"}) is None)
 import coverage_report  # noqa: E402
+
 rows, cls, unplaced = coverage_report.collect()
 for f in ("A", "H"):
     tot = {k: sum(r[k] for r in rows[f]) for k in rows[f][0]}
@@ -88,6 +92,7 @@ for f in ("A", "H"):
     check(f"coverage {f}: every level band 1-55 has 50+ solo quests", all(r["quests"] >= 50 for r in rows[f][:11]), [r["quests"] for r in rows[f]])
 check("coverage: class quests counted per class (Paladin is Alliance only)", "PALADIN" not in cls["H"] and sum(cls["A"]["PALADIN"]) > 0)
 import import_questie_drops as iqd  # noqa: E402
+
 check("questie import: splits a row with strings and nested tables", iqd.fields("'A, b',{1,2},nil,{[3]={{1.0,2.0}}}") == ["'A, b'", "{1,2}", "nil", "{[3]={{1.0,2.0}}}"])
 rows = iqd.parse_items("[730] = {'Murloc Eye',{46,126},nil,nil,nil,nil,nil,nil,11,0,0,7,0},\n[2589] = {'Linen Cloth',{" + ",".join(str(i) for i in range(200)) + "},nil,nil,nil,nil,nil,nil,5,0,0,7,0},\n[765] = {'Silverleaf',{1,2},{1617},nil,nil,nil,nil,nil,5,0,0,7,0},\n")
 check("questie import: mob drops kept, world drops and herbs left out", rows == {730: [46, 126]}, rows)
@@ -168,17 +173,18 @@ with tempfile.TemporaryDirectory() as tmp:
     (wow / "WTF" / "Account" / "ACC" / "SavedVariables").mkdir(parents=True)
     (wow / "WTF" / "Account" / "ACC" / "SavedVariables" / "ClaudeGuide.lua").write_text("ClaudeGuideDB = {\n}\n", encoding="utf-8")
     env = dict(clean_env, LOCALAPPDATA=str(home / "appdata"), XDG_DATA_HOME=str(home / "appdata"), HOME=str(home))
-    run = lambda *a: subprocess.run([sys.executable, str(REPO / "tools" / "install.py"), "--wow", str(wow.parent), "--no-ai-help", *a],
-                                    capture_output=True, text=True, env=env, timeout=120)
+    def run(*a):
+        return subprocess.run([sys.executable, str(REPO / "tools" / "install.py"), "--wow", str(wow.parent), "--no-ai-help", *a],
+                              capture_output=True, text=True, encoding="utf-8", errors="replace", env=env, timeout=120, check=False)
     r = run()
     addons = wow / "Interface" / "AddOns"
     check("installer: exit 0", r.returncode == 0, (r.stdout + r.stderr)[-300:])
     check("installer: both addons copied", all((addons / n / f"{n}.toc").exists() for n in wowpaths.OUR_ADDONS))
     check("installer: never touches other addons", (addons / "SomeoneElses").is_dir())
-    check("installer: old settings carried over", "RidersOfBrohanDB" in (wow / "WTF" / "Account" / "ACC" / "SavedVariables" / "RidersOfBrohan.lua").read_text())
+    check("installer: old settings carried over", "RidersOfBrohanDB" in (wow / "WTF" / "Account" / "ACC" / "SavedVariables" / "RidersOfBrohan.lua").read_text(encoding="utf-8"))
     (addons / "RidersOfBrohan" / "Data" / "Plan.lua").write_text("-- my plan\n", encoding="utf-8")
     r = run()
-    check("installer: update keeps the player's plan", (addons / "RidersOfBrohan" / "Data" / "Plan.lua").read_text() == "-- my plan\n", r.stdout[-200:])
+    check("installer: update keeps the player's plan", (addons / "RidersOfBrohan" / "Data" / "Plan.lua").read_text(encoding="utf-8") == "-- my plan\n", r.stdout[-200:])
     shutil.rmtree(addons / "RidersOfBrohan_Data")
     (addons / "RidersOfBrohan_Data").mkdir()
     (addons / "RidersOfBrohan_Data" / "x.lua").write_text("", encoding="utf-8")

@@ -14,14 +14,14 @@ dynamic-forever-<region>, profile-forever-<region>.
 """
 from __future__ import annotations
 
+import base64
 import ctypes
 import ctypes.wintypes as wt
+import json
 import os
 import re
 import subprocess
 import sys
-import base64
-import json
 import time
 import urllib.error
 import urllib.parse
@@ -62,7 +62,7 @@ def _cred_from_windows() -> tuple[str, str] | None:
 def _run_quiet(cmd: list[str]) -> str | None:
     """Output of a password-store command, or None. Output is never logged or echoed."""
     try:
-        r = subprocess.run(cmd, capture_output=True, text=True, timeout=15)
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=15, check=False)
     except (OSError, subprocess.SubprocessError):
         return None
     return r.stdout if r.returncode == 0 else None

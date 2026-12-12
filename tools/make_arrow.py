@@ -19,9 +19,7 @@ def inside_arrow(x, y):
         if abs(x - 0.5) <= half:
             return True
     # notch-free shaft
-    if 0.50 <= y <= 0.94 and abs(x - 0.5) <= 0.13:
-        return True
-    return False
+    return bool(0.5 <= y <= 0.94 and abs(x - 0.5) <= 0.13)
 
 
 def coverage(px, py, shrink):

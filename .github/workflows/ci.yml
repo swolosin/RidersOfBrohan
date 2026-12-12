@@ -1,6 +1,6 @@
 # Every push and pull request: the full check (tests/run_all.py) on each OS Blizzard ships WoW for
 # (Windows, macOS) plus Linux, where players run the Windows client through Wine. Linux also runs
-# luacheck. Nothing here needs the game, a WoW account or network access beyond installing tools.
+# luacheck and ruff. Nothing here needs the game, a WoW account or network access beyond installing tools.
 name: CI
 
 on:
@@ -26,6 +26,9 @@ jobs:
       - name: luacheck (Linux)
         if: runner.os == 'Linux'
         run: sudo apt-get update -q && sudo apt-get install -y -q lua-check
+      - name: ruff (Linux)
+        if: runner.os == 'Linux'
+        run: uvx ruff@0.16 check .
       - name: All checks
         run: uv run --directory mcp python ../tests/run_all.py
         env:

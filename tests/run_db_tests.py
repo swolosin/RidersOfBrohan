@@ -1,19 +1,24 @@
 """Load the baked RidersOfBrohan_Data in plain Lua and check the lookup API on real data."""
-import os, sys
+import os
+import sys
+from pathlib import Path
+
 from lupa import lua51
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DBDIR = os.path.join(ROOT, "RidersOfBrohan_Data")
 fails = []
 def check(name, cond, detail=""):
     print(("ok   " if cond else "FAIL ") + name + ("" if cond or detail == "" else f"  -> {detail}"))
-    if not cond: fails.append(name)
+    if not cond:
+        fails.append(name)
 
 lua = lua51.LuaRuntime(unpack_returned_tuples=True)
 ns = lua.table()
-for line in open(os.path.join(DBDIR, "RidersOfBrohan_Data.toc"), encoding="utf-8"):
+for line in Path(os.path.join(DBDIR, "RidersOfBrohan_Data.toc")).read_text(encoding="utf-8").splitlines():
     line = line.strip()
     if line and not line.startswith("#"):
-        fn = lua.execute("return function(...) " + open(os.path.join(DBDIR, line), encoding="utf-8").read() + "\nend")
+        fn = lua.execute("return function(...) " + Path(os.path.join(DBDIR, line)).read_text(encoding="utf-8") + "\nend")
         fn("RidersOfBrohan_Data", ns)
 DB = ns.DB
 q56 = DB.Quest(56)
@@ -150,7 +155,7 @@ lk = DB.LockedOut(ns.quests[235], lua.eval("{ [742] = true }"), none)
 check("pick-one breadcrumbs: taking 742 locks 235", (lk[0] if isinstance(lk, tuple) else lk) is True)
 check("pick-one: locked quest isn't offered", 235 not in list(DB.Available(lua.eval('{ class = "WARRIOR", race = "Tauren", faction = "H", level = 20 }'), none, lua.eval("{ [742] = true }")).values()))
 check("hand fix: The Visiting Mage waits for Draenethyst Crystals", list(ns.quests[93464].pre.values()) == [1389] and 93464 in list(ns.quests[1389].nx.values()))
-check("all-of prerequisites still all-of (Melding of Influences)", not (DB.PrereqsDone(ns.quests[4642], lua.eval("{ [4293] = true }")) is True))
+check("all-of prerequisites still all-of (Melding of Influences)", DB.PrereqsDone(ns.quests[4642], lua.eval("{ [4293] = true }")) is not True)
 c101 = ns.quests[96658]
 check("Camping 101 takes any Great Outdoors", c101.pre is None and len(list(c101.preAny.values())) == 7
       and DB.PrereqsDone(c101, lua.eval("{ [96604] = true }")) is True)
@@ -169,7 +174,7 @@ check("chain: a lone quest is 1 of 1", DB.Chain(9, human_priest, None).total == 
 core = lua51.LuaRuntime(unpack_returned_tuples=True)
 core.execute("ROB_CORE = {}")
 core.eval("function(src) return assert(loadstring(src)) end")(
-    open(os.path.join(ROOT, "RidersOfBrohan", "Data", "ZoneIDs.lua"), encoding="utf-8").read())("RidersOfBrohan", core.eval("ROB_CORE"))
+    Path(os.path.join(ROOT, "RidersOfBrohan", "Data", "ZoneIDs.lua")).read_text(encoding="utf-8"))("RidersOfBrohan", core.eval("ROB_CORE"))
 core_zones = dict(core.eval("ROB_CORE.ZoneIDs").items())
 check("core ZoneIDs.lua matches the data addon's zone table", core_zones == dict(ns.zones.items()), len(core_zones))
 print(f"meta: {dict(ns.meta)}")

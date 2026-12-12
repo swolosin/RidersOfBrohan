@@ -78,7 +78,7 @@ def main():
         for t in ("install.py", "migrate_names.py", "screenshot.ps1"):
             z.write(ROOT / "tools" / t, f"{TOP}/tools/{t}")
         tracked = set(subprocess.run(["git", "ls-files", "docs/research"], cwd=ROOT, capture_output=True,
-                                     text=True).stdout.split())  # never ship local-only notes
+                                     text=True, check=True).stdout.split())  # never ship local-only notes
         add_tree(z, ROOT / "docs" / "research", "docs/research", skip=lambda r: f"docs/research/{r.as_posix()}" not in tracked)
         z.write(ROOT / "SETUP.md", f"{TOP}/SETUP.md")
         z.writestr(f"{TOP}/README.txt", "Open SETUP.md for install steps.\n")

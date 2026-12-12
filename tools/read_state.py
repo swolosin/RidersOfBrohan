@@ -14,11 +14,12 @@ import glob
 import json
 import os
 import sys
-
 import sys as _sys
 from pathlib import Path as _P
+
 _sys.path.insert(0, str(_P(__file__).resolve().parents[1] / "mcp"))
-from wowguide_mcp import wowpaths  # noqa: E402
+from wowguide_mcp import wowpaths
+
 DEFAULT_WOW = str(wowpaths.wow_dir())
 
 
@@ -37,7 +38,7 @@ def load_sv(path):
     """Execute a SavedVariables file in an empty sandboxed Lua and return its globals."""
     from lupa import lua51
     rt = lua51.LuaRuntime(unpack_returned_tuples=True, register_eval=False)
-    with open(path, "r", encoding="utf-8", errors="replace") as f:
+    with open(path, encoding="utf-8", errors="replace") as f:
         src = f.read()
     env = rt.eval("{}")
     loader = rt.eval("function(src, env) local fn = assert(loadstring(src)); setfenv(fn, env); fn(); return env end")

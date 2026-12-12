@@ -11,7 +11,6 @@ EG Link output (CC BY 4.0); classic-db (CMaNGOS, GPL-3.0); AllTheThings (MIT).
 from __future__ import annotations
 
 import json
-import os
 import re
 import sys
 import time
@@ -43,7 +42,7 @@ def lval(v) -> str:
     if isinstance(v, int):
         return str(v)
     if isinstance(v, float):
-        return ("%.1f" % v).rstrip("0").rstrip(".") if abs(v) >= 1 else ("%.4f" % v).rstrip("0").rstrip(".")
+        return f"{v:.1f}".rstrip("0").rstrip(".") if abs(v) >= 1 else f"{v:.4f}".rstrip("0").rstrip(".")
     if isinstance(v, str):
         return lstr(v)
     if isinstance(v, (list, tuple)):
@@ -147,7 +146,8 @@ def read_levels(path: Path) -> dict[int, tuple[int, int, int]]:
 
 def write_npc_levels(npcs: dict, raw_npcs: dict, stats) -> None:
     sys.path.insert(0, str(ROOT / "tools"))
-    from import_npc_levels import OUT as LV, render
+    from import_npc_levels import OUT as LV
+    from import_npc_levels import render
     old = read_levels(LV)
     out = {}
     for nid in npcs:
@@ -163,8 +163,8 @@ def write_npc_levels(npcs: dict, raw_npcs: dict, stats) -> None:
 
 
 def main() -> int:
-    cache = json.load(open(CACHE / "everlook_cache.json", encoding="utf-8"))
-    bulk = json.load(open(CACHE / "quests_bulk.json", encoding="utf-8"))["data"]
+    cache = json.loads(Path(CACHE / "everlook_cache.json").read_text(encoding="utf-8"))
+    bulk = json.loads(Path(CACHE / "quests_bulk.json").read_text(encoding="utf-8"))["data"]
     details = cache.get("quest", {})
     raw_npcs = cache.get("npc", {})
     raw_items = cache.get("item", {})
@@ -267,7 +267,7 @@ def main() -> int:
                if isinstance(p, list) and len(p) == 3 and isinstance(p[1], (int, float))]
         c = camp(pts)
         npcs[nid] = {"n": raw.get("name") or cdb.get("name"), "c": list(c) if c else None,
-                     "sp": [p for p in pts[:MAX_SPAWNS]] or None}
+                     "sp": list(pts[:MAX_SPAWNS]) or None}
         stats["npc"] += 1
     # items: who drops them (for collect objectives)
     items = {}
@@ -310,7 +310,7 @@ def main() -> int:
     services = {}
     bulk_npcs_path = CACHE / "npcs_bulk.json"
     if bulk_npcs_path.exists():
-        for r in json.load(open(bulk_npcs_path, encoding="utf-8"))["data"]:
+        for r in json.loads(Path(bulk_npcs_path).read_text(encoding="utf-8"))["data"]:
             sv = [x.strip() for x in str(r.get("services") or "").split(",") if x.strip() and x.strip() != "quests"]
             if r.get("internal") or not sv:
                 continue
@@ -322,7 +322,7 @@ def main() -> int:
                 stats["service_no_location"] += 1
                 continue
             react = cdb.get("react") or []
-            friendly = [f for f, rr in zip(("A", "H"), react) if rr == "friendly"]
+            friendly = [f for f, rr in zip(("A", "H"), react, strict=False) if rr == "friendly"]
             services[r["id"]] = {"n": r["name"], "t": r.get("title") or None, "sv": sv, "tr": r.get("trains") or None,
                                  "se": r.get("sells") or None, "f": friendly or None, "c": pts[0]}
             stats["service"] += 1
@@ -349,10 +349,10 @@ def main() -> int:
     recipes: dict = {}
     sp_path, it_path = CACHE / "spells_bulk.json", CACHE / "items_bulk.json"
     if sp_path.exists() and it_path.exists():
-        bulk_items = {r["id"]: r for r in json.load(open(it_path, encoding="utf-8"))["data"]}
+        bulk_items = {r["id"]: r for r in json.loads(Path(it_path).read_text(encoding="utf-8"))["data"]}
         profs = {"Alchemy", "Blacksmithing", "Cooking", "Enchanting", "Engineering", "Leatherworking", "Tailoring",
                  "First Aid", "Mining", "Poisons"}
-        for r in json.load(open(sp_path, encoding="utf-8"))["data"]:
+        for r in json.loads(Path(sp_path).read_text(encoding="utf-8"))["data"]:
             if r.get("internal") or r.get("skill") not in profs or not (r.get("creates") or r.get("reagent_ids")):
                 continue
             reag = []

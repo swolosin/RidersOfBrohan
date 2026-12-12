@@ -240,7 +240,7 @@ def quest(qid: int, with_spawns: bool = True) -> dict | None:
         get.append(e)
     names: dict = {}
     # player-recorded objectives ('item|10|Ghoul Fang') give the names, in the order of p['needs']
-    for (iid, _cnt), o in zip(p.get("needs") or [], [x for x in (p.get("objectives") or []) if x.startswith("item|")]):
+    for (iid, _cnt), o in zip(p.get("needs") or [], [x for x in (p.get("objectives") or []) if x.startswith("item|")], strict=False):
         names[iid] = o.split("|", 2)[2]
     for e in get:
         e["name"] = names.get(e["item"])

@@ -10,6 +10,7 @@ Run:  uv run --directory <this folder> wow-forever-guide-mcp          (stdio)
 from __future__ import annotations
 
 import argparse
+import contextlib
 import subprocess
 import sys
 import tempfile
@@ -174,18 +175,12 @@ def set_plan(message: str, waypoints: list[dict], tips: list[str] | None = None,
         if errs and not allow_unverified_quests:
             raise ValueError("Plan refused - fix these quest IDs (use blizzard_zone_quests / blizzard_quests):\n" + "\n".join(errs))
         warns = errs + warns
-    try:
+    with contextlib.suppress(Exception):  # location check is best effort
         warns += everlook.check_waypoints(waypoints)
-    except Exception:  # noqa: BLE001 - location check is best effort
-        pass
-    try:
+    with contextlib.suppress(Exception):  # no baked data: nothing to check
         warns += db.item_start_pickups(waypoints)
-    except Exception:  # noqa: BLE001 - no baked data: nothing to check
-        pass
-    try:
+    with contextlib.suppress(Exception):  # no character synced yet
         warns += db.sell_plan_conflicts(sell_plan or {}, db.who())
-    except Exception:  # noqa: BLE001 - no character synced yet
-        pass
     cur = game.read_plan()
     skip = dict(cur["skip_quests"]) if keep_existing_lists else {}
     sell = dict(cur["sell_plan"]) if keep_existing_lists else {}
@@ -216,7 +211,7 @@ def _undecided(waypoints: list[dict], skip: dict) -> list[str]:
     """Quests this character can pick up at the plan's stops that the plan neither does nor skips."""
     try:
         rows = db.undecided_at_stops(db.who(None), waypoints, skip)
-    except Exception:  # noqa: BLE001 - no synced character / no data: nothing to check
+    except Exception:  # noqa: BLE001 - location check is best effort
         return []
     return [f"- {q['id']} {q['name']!r} (level {q['level']}, {q['xp']} XP) from {q['giver']} at "
             f"{q['start']['zone']} ({q['start']['x']}, {q['start']['y']}): {q['goal'] or 'talk to ' + str(q['turn_in_to'])}"
@@ -517,7 +512,7 @@ def screenshot_game() -> Image:
     script = ROOT / "tools" / "screenshot.ps1"
     out = Path(tempfile.gettempdir()) / "wow_forever_guide_shot.png"
     r = subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(script), "-Out", str(out)],
-                       capture_output=True, text=True, timeout=30)
+                       capture_output=True, text=True, timeout=30, check=False)
     if r.returncode != 0 or not out.exists():
         raise RuntimeError((r.stderr or r.stdout or "screenshot failed").strip().splitlines()[0])
     data = out.read_bytes()

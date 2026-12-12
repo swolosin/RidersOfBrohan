@@ -31,9 +31,7 @@ CODE_DIRS = [ROOT / "RidersOfBrohan"]
 CODE_FILES = [ROOT / "RidersOfBrohan_Data" / "API.lua", ROOT / "RidersOfBrohan_Data" / "Fixes.lua"]
 
 # Lua 5.1 plus the string/table helpers WoW adds (present on every WoW client).
-LUA = set("""assert collectgarbage error getmetatable ipairs next pairs pcall print rawequal rawget rawset select
-setmetatable tonumber tostring type unpack xpcall string table math os coroutine _G loadstring setfenv
-strtrim tinsert tremove wipe strsplit strjoin strmatch strfind format date time debugstack""".split())
+LUA = {"assert", "collectgarbage", "error", "getmetatable", "ipairs", "next", "pairs", "pcall", "print", "rawequal", "rawget", "rawset", "select", "setmetatable", "tonumber", "tostring", "type", "unpack", "xpcall", "string", "table", "math", "os", "coroutine", "_G", "loadstring", "setfenv", "strtrim", "tinsert", "tremove", "wipe", "strsplit", "strjoin", "strmatch", "strfind", "format", "date", "time", "debugstack"}
 
 # Blizzard FrameXML globals (Lua, not C), each with the file under Interface/AddOns that defines it
 # on the forever branch of github.com/Gethe/wow-ui-source (checked 2026-12-12).
@@ -89,7 +87,7 @@ def strip_comments(src: str) -> str:
 
 def code_text() -> str:
     files = [f for d in CODE_DIRS for f in sorted(d.rglob("*.lua")) if "Data" not in f.relative_to(d).parts[:1]]
-    files += [f for f in sorted((ROOT / "RidersOfBrohan" / "Data").glob("*.lua"))]
+    files += sorted((ROOT / "RidersOfBrohan" / "Data").glob("*.lua"))
     files += CODE_FILES
     return "\n".join(strip_comments(f.read_text(encoding="utf-8", errors="replace")) for f in files if f.exists())
 

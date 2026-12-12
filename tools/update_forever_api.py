@@ -90,7 +90,7 @@ def main() -> int:
     for p in DEPRECATED:
         try:
             src = fetch(UISRC + p)
-        except Exception as e:  # a file Blizzard dropped is fine; the rest still count
+        except Exception as e:  # noqa: BLE001 - a file Blizzard dropped is fine; the rest still count
             print(f"skip {p}: {e}")
             continue
         for m in re.finditer(r"^(?:function\s+([A-Za-z_][A-Za-z0-9_.]*)|([A-Za-z_][A-Za-z0-9_]*)\s*=)", src, re.M):

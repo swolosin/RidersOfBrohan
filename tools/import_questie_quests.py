@@ -36,7 +36,7 @@ from collections import Counter
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from import_questie_drops import LINE, fields, unquote  # noqa: E402
+from import_questie_drops import LINE, fields, unquote
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "RidersOfBrohan_Data"
@@ -63,7 +63,8 @@ def parse_questie(text: str) -> dict[int, dict]:
         f = fields(m.group(2))
         if len(f) < 13:
             continue
-        g = lambda i: f[i] if len(f) > i else "nil"  # noqa: E731
+        def g(i, f=f):
+            return f[i] if len(f) > i else "nil"
         out[int(m.group(1))] = {"n": unquote(f[0]) if f[0] != "nil" else None, "s": creatures(g(1)),
                                 "group": ids(g(11)), "single": ids(g(12)), "ex": ids(g(15))}
     return out
