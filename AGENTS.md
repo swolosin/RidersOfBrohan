@@ -107,7 +107,8 @@ uv run --directory "<repo>/mcp" wow-forever-guide-companion --dry-run
 
 ### 5. First run (tell the user)
 1. Start the companion launcher for their system and leave it open (macOS: right-click → Open the
-   first time, because macOS blocks downloaded scripts).
+   first time, because macOS blocks downloaded scripts; on Sequoia and later System Settings > Privacy &
+   Security > Open Anyway, or `bash "Start Companion.command"` in Terminal).
 2. Start WoW, tick the Riders of Brohan addons, type `/rob` to check, then `/rob plan`.
 3. After the notification (1-3 minutes), `/reload`. Follow the arrow.
 

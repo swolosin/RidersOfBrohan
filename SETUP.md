@@ -15,7 +15,7 @@ offers to connect the AI apps it finds on this computer (section 2).
 | System | Do this |
 |---|---|
 | **Windows** | Double-click **`Install.cmd`** |
-| **macOS** | Right-click **`Install.command`** → **Open** → **Open** (macOS blocks downloaded scripts on a plain double-click the first time) |
+| **macOS** | Right-click **`Install.command`** → **Open** → **Open** (macOS blocks downloaded scripts on a plain double-click the first time). On macOS Sequoia (15) and later, where right-click → Open no longer offers that: double-click it once, then **System Settings > Privacy & Security > Open Anyway**; or run `bash Install.command` in Terminal from this folder |
 | **Linux** (WoW in Lutris, Steam/Proton, Bottles or Wine) | In a terminal: `./install.sh` |
 
 If it can't find WoW it asks for the folder. You can also pass it: `--wow "<your World of Warcraft folder>"`.
@@ -118,7 +118,8 @@ you `/reload`.
    - **OpenAI API key** (last resort): billed per use by OpenAI, separate from a ChatGPT plan. Set
      `OPENAI_API_KEY` in your environment and use `--backend openai --save`.
 2. Before you play, start **`Start Companion.cmd`** (Windows), **`Start Companion.command`** (macOS, right-click → Open the
-   first time) or **`./start-companion.sh`** (Linux), and leave its window open.
+   first time; on Sequoia and later System Settings > Privacy & Security > Open Anyway, or
+   `bash "Start Companion.command"` in Terminal) or **`./start-companion.sh`** (Linux), and leave its window open.
 3. In game: `/rob plan`. About 1-3 minutes later the notification says the plan is ready; then `/reload`.
 
 The companion only reads and writes the addon's files. It never touches the game itself.

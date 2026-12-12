@@ -1,6 +1,8 @@
 #!/bin/bash
 # Riders of Brohan - install / update the addons into WoW Forever (macOS). Close the game first.
 # First time: right-click this file > Open (macOS blocks downloaded scripts on double-click).
+# macOS Sequoia (15) and later: double-click once, then System Settings > Privacy & Security > Open Anyway,
+# or run `bash Install.command` in Terminal from this folder.
 DIR="$(cd "$(dirname "$0")" && pwd)"
 export PATH="$HOME/.local/bin:$HOME/.cargo/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"
 rc=1

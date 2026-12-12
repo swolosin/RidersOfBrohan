@@ -1,5 +1,7 @@
 #!/bin/bash
 # Riders of Brohan - AI companion (macOS). Leave this window open while you play.
+# First time: right-click > Open; on macOS Sequoia (15) and later System Settings > Privacy & Security >
+# Open Anyway, or run `bash "Start Companion.command"` in Terminal from this folder.
 # It uses the AI app you're already signed in to, with your normal subscription (no API key):
 #   Claude Code, Codex (ChatGPT plan), Gemini CLI or Grok Build. Connect them once with
 #   ./Install.command --connect all

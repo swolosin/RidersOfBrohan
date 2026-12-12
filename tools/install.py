@@ -267,6 +267,7 @@ def main() -> int:
     if others:
         say(f"  (also found {', '.join(others)} - this addon is for Forever only)")
     if a.check:
+        say(f"  Data folder (settings, caches, plan backups): {wp.data_dir()}")
         for n in wp.OUR_ADDONS:
             p = addons / n
             say(f"  {n}: {'linked' if is_link(p) else 'installed' if p.exists() else 'missing'}")

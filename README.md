@@ -58,7 +58,8 @@ form; the click is always yours. No botting, ever.
 1. **Download** this repo (green **Code** button → **Download ZIP**, or `git clone`) and unzip it anywhere
    outside the game folder.
 2. **Install.** With WoW closed, run `Install.cmd` on Windows, `Install.command` on macOS (right-click → Open
-   the first time) or `./install.sh` on Linux. It finds WoW, installs the addons and offers to connect
+   the first time; on macOS Sequoia and later: System Settings > Privacy & Security > Open Anyway, or
+   `bash Install.command` in Terminal) or `./install.sh` on Linux. It finds WoW, installs the addons and offers to connect
    the AI apps on your computer (run it again with `--connect all` any time).
 3. **Play.** Start WoW, type `/rob`, then `/rob sync` and ask your AI to *"plan my session"*.
 
