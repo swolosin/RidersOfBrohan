@@ -155,6 +155,82 @@ function DB.MobLevel(npcId)
 	if l then return l[1], l[2], l[3] or 0 end
 end
 
+-- Levels of known mobs around a point, for mobs the data has no level for (mostly Forever's new
+-- zones). Built per map on first use: grid cells of AREA_CELL map percent -> { {lo, hi}, ... }.
+DB.AREA_CELL, DB.AREA_MIN = 6, 3
+local areaGrid = {}
+-- Mobs some quest has you kill or loot: the ones that tell you how hard an area is.
+local combat
+function DB.CombatMobs()
+	if combat then return combat end
+	combat = {}
+	for _, q in pairs(ns.quests or {}) do
+		for _, k in ipairs(q.k or {}) do combat[k[1]] = true end
+		for _, it in ipairs(q.it or {}) do
+			local item = ns.items and ns.items[it[1]]
+			for _, d in ipairs(item and item.d or {}) do combat[d[1]] = true end
+		end
+	end
+	return combat
+end
+local function gridFor(map)
+	local g = areaGrid[map]
+	if g then return g end
+	g = {}
+	areaGrid[map] = g
+	if not (ns.npcs and ns.npcLevels) then return g end
+	DB.CombatMobs()
+	for id, n in pairs(ns.npcs) do
+		local l = ns.npcLevels[id]
+		-- only mobs players fight (critters, guards and vendors would drag the level around), and no
+		-- elites, bosses or rares, which sit apart from the camps around them
+		if l and (l[3] or 0) == 0 and combat[id] then
+			for _, p in ipairs(n.sp or (n.c and { n.c }) or {}) do
+				if p[1] == map then
+					local key = math.floor(p[2] / DB.AREA_CELL) * 100 + math.floor(p[3] / DB.AREA_CELL)
+					local cell = g[key]
+					if not cell then cell = {}; g[key] = cell end
+					cell[#cell + 1] = l
+				end
+			end
+		end
+	end
+	return g
+end
+
+-- Typical mob level near map, x, y: lo, hi (medians of the known mobs in this and the 8 cells around
+-- it), or nil when fewer than AREA_MIN are known there.
+function DB.AreaLevel(map, x, y)
+	if not (map and x and y) then return nil end
+	local g = gridFor(map)
+	local cx, cy = math.floor(x / DB.AREA_CELL), math.floor(y / DB.AREA_CELL)
+	local los, his = {}, {}
+	for dx = -1, 1 do
+		for dy = -1, 1 do
+			for _, l in ipairs(g[(cx + dx) * 100 + (cy + dy)] or {}) do
+				los[#los + 1] = l[1]; his[#his + 1] = l[2] or l[1]
+			end
+		end
+	end
+	if #los < DB.AREA_MIN then return nil end
+	table.sort(los); table.sort(his)
+	return los[math.floor((#los + 1) / 2)], his[math.floor((#his + 1) / 2)]
+end
+
+-- Level for routing at one camp: lo, hi, rank, est. est is nil when the data knows the level,
+-- "area" when it comes from the mobs around the camp, "quest" when it comes from the quest level
+-- (questLevel-1 .. questLevel+1), and nil levels when there is nothing at all.
+-- Forever added new quests to old zones (a level 29 quest in Mulgore, with new mobs made for it), so
+-- when the area and the quest disagree by more than AREA_TRUST levels, the quest level wins.
+DB.AREA_TRUST = 4
+function DB.SpotLevel(npcId, map, x, y, questLevel)
+	local lo, hi, rank = DB.MobLevel(npcId)
+	if lo then return lo, hi, rank end
+	lo, hi = DB.AreaLevel(map, x, y)
+	if lo and (not questLevel or math.abs(lo - questLevel) <= DB.AREA_TRUST) then return lo, hi, 0, "area" end
+	if questLevel then return math.max(1, questLevel - 1), questLevel + 1, 0, "quest" end
+end
+
 function DB.IsElite(npcId)
 	local _, _, rank = DB.MobLevel(npcId)
 	return rank == 1 or rank == 2 or rank == 3
@@ -223,7 +299,8 @@ end
 
 -- Every place that can progress quest q, judged for who.level.
 -- done(name) (optional) -> true when the objective naming that mob/item is already finished.
--- Each spot: { map, x, y, kind = "kill"|"drop"|"object", npc, name, lo, hi, rank, fit, chance, size, cost }
+-- Each spot: { map, x, y, kind = "kill"|"drop"|"object", npc, name, lo, hi, rank, fit, est, chance, size, cost }
+-- (est = "area" or "quest" when the mob's level is an estimate; see DB.SpotLevel).
 -- cost is a multiplier (1 = ideal): level fit x elite x 1/sqrt(drop chance) x small-camp penalty.
 DB.MIN_DROP = 0.04
 function DB.ObjectiveSpots(q, who, done)
@@ -233,15 +310,17 @@ function DB.ObjectiveSpots(q, who, done)
 	local function add(npcId, kind, chance)
 		local n = ns.npcs and ns.npcs[npcId]
 		if not n then return end
-		local lo, hi, rank = DB.MobLevel(npcId)
-		local fit, cost = DB.LevelFit(lo, hi, level)
-		local elite = rank == 1 or rank == 2 or rank == 3
-		if elite then cost = cost * 4 end
-		cost = cost / math.sqrt(math.max(chance or 1, 0.05))
 		for _, c in ipairs(DB.Camps(npcId)) do
+			-- unknown mob levels are estimated per camp, so two camps of the same mob can still differ
+			local lo, hi, rank, est = DB.SpotLevel(npcId, c[1], c[2], c[3], q.l)
+			local fit, cost = DB.LevelFit(lo, hi, level)
+			local elite = rank == 1 or rank == 2 or rank == 3
+			if elite then cost = cost * 4 end
+			if est then cost = cost * 1.1 end
+			cost = cost / math.sqrt(math.max(chance or 1, 0.05))
 			local small = c[4] < 3 and 1.3 or 1
 			out[#out + 1] = { map = c[1], x = c[2], y = c[3], kind = kind, npc = npcId, name = n.n, lo = lo, hi = hi,
-				rank = rank, elite = elite or nil, fit = fit, chance = chance, size = c[4], cost = cost * small }
+				rank = rank, elite = elite or nil, fit = fit, est = est, chance = chance, size = c[4], cost = cost * small }
 		end
 	end
 	for _, k in ipairs(q.k or {}) do

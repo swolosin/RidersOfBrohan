@@ -55,6 +55,10 @@ docs/QA/            QA_PLAN.md (the cycle), IN_GAME_TEST_PLAN.md, results/, data
    mob that counts (kill targets, any mob with a 4%+ drop chance, objects), each scored by distance
    x cost, where cost comes from `DB.LevelFit` (gray / easy / even / hard / deadly against your level),
    elites (x4), drop chance and camp size. The best spot wins; the note says the mob and its level.
+   A mob with no level in the data (mostly Forever-only mobs) gets an estimate per camp,
+   `DB.SpotLevel`: the median of the known mobs around that camp (`DB.AreaLevel`), unless that is
+   more than 4 levels from the quest's level (Forever put new, higher quests in old zones), then the
+   quest level. Estimated spots cost a little more and the note says "about level N".
 3. `Opportunity.Judge` says whether a quest is worth doing now: `do`, `skip`, `later` (4+ levels
    above you) or `group` (dungeon, or elites below your level + 3). Completionist mode keeps short
    at-level quests in your area.

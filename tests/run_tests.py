@@ -324,6 +324,8 @@ def main():
         near = L.NearestForQuest(38)
         check("level 13 sent to an at-level stew mob, not the 30+ one", near is not None and near.hi is not None and near.hi <= 15 and near.fit in ("even", "easy"), near and (near.npc, near.lo, near.hi))
         check("spot text names the mob level", "level" in (L.SpotText(near) or "") and "your level" in L.SpotText(near), L.SpotText(near))
+        est = lua.eval("{ npc = 'Ridge Stalker', lo = 21, hi = 22, fit = 'even', est = 'quest' }")
+        check("an estimated level says 'about'", "about level 21-22" in L.SpotText(est), L.SpotText(est))
         spots = list(L.ObjectiveSpots(38).values())
         check("the high camp is still listed, just last", any((s.lo or 0) >= 28 for s in spots) and spots[0].hi < 28)
         # town batching: standing at a giver, about to walk out - pick up the quest done at the same place first

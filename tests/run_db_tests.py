@@ -106,6 +106,26 @@ for race, fac, m, x, y, want in (("Human", "A", 1429, 48, 42, 95998), ("Orc", "H
     check(f"camping unlock quest for a new {race}", cq.unlocked is False and cq.outdoors == want, cq.outdoors)
 cq = DB.CampingQuests(lua.eval('{ class = "WARRIOR", race = "Human", faction = "A", level = 8 }'), lua.eval("{ [95998] = true }"))
 check("Camping 101 per profession after the unlock", cq.unlocked is True and cq.course["Leatherworking"] and cq.course["Cooking"] == 96626, dict(cq.course))
+# unknown mob levels: estimated per camp from the mobs around it, or from the quest level
+al = DB.AreaLevel(1436, 50, 50)  # middle of Westfall
+check("area level in mid-Westfall is Westfall's", al and 10 <= al[0] <= 20, al)
+check("no area level without known mobs", DB.AreaLevel(999999, 50, 50) is None)
+sl = DB.SpotLevel(-1, 1436, 50, 50, 15)
+check("unknown mob near Westfall camps: area estimate", sl[3] == "area" and 10 <= sl[0] <= 20, sl)
+sl = DB.SpotLevel(-1, 1436, 50, 50, 40)
+check("area far from the quest level: the quest level wins (Forever's new quests in old zones)", sl[3] == "quest" and sl[0] == 39 and sl[1] == 41, sl)
+sl = DB.SpotLevel(4154, 1, 1, 1, 5)
+check("known levels are never replaced by an estimate", len(sl) == 3 or sl[3] is None, sl)
+mob_spots = est = 0
+for q in list(ns.quests.values())[:3000]:
+    if q.ev or not q.l or not (q.k or q.it):
+        continue
+    for s in DB.ObjectiveSpots(q, lua.table_from({"level": int(q.l)})).values():
+        if s.kind != "object":
+            mob_spots += 1
+            if not s.lo:
+                est += 1
+check("every mob spot has a level (known or estimated)", mob_spots > 1000 and est == 0, (mob_spots, est))
 print(f"meta: {dict(ns.meta)}")
 print("All DB tests passed." if not fails else f"{len(fails)} failed")
 sys.exit(1 if fails else 0)

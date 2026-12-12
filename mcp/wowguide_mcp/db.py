@@ -215,7 +215,7 @@ def _spot(s) -> dict:
     if s.lo:
         lv = f"{int(s.lo)}-{int(s.hi)}" if s.hi and s.hi != s.lo else str(int(s.lo))
     return {"zone": zone_name(s.map), "mapID": s.map, "x": s.x, "y": s.y, "what": s.name, "how": s.kind,
-            "mob_level": lv, "fit": s.fit, "elite": bool(s.elite), "camp_size": s.size}
+            "mob_level": lv, "level_estimated": s.est or None, "fit": s.fit, "elite": bool(s.elite), "camp_size": s.size}
 
 
 def objective_spots(qid: int, w: dict | None = None, limit: int = 4) -> list[dict]:

@@ -33,7 +33,7 @@ function L.ObjectiveSpots(id)
 	local _, spots = QD.db.DB.BestSpot(q, QD.Who(), DistPct, done)
 	for _, s in ipairs(spots) do
 		out[#out + 1] = { mapID = s.map, x = s.x / 100, y = s.y / 100, npc = s.name, lo = s.lo, hi = s.hi,
-			fit = s.fit, elite = s.elite, spotKind = s.kind, size = s.size }
+			fit = s.fit, est = s.est, elite = s.elite, spotKind = s.kind, size = s.size }
 	end
 	return out
 end
@@ -43,6 +43,7 @@ local FIT_WORDS = { gray = "no XP", easy = "easy", even = "your level", hard = "
 function L.SpotText(t)
 	if not (t and t.npc) then return nil end
 	local lv = t.lo and (t.hi and t.hi ~= t.lo and ("level %d-%d"):format(t.lo, t.hi) or ("level %d"):format(t.lo))
+	if lv and t.est then lv = "about " .. lv end
 	local words = {}
 	if lv then words[#words + 1] = lv end
 	if t.elite then words[#words + 1] = "elite" end

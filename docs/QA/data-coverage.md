@@ -5,7 +5,8 @@ of that faction can take, by quest level (seasonal and event quests left out).
 
 Columns: **giver** = quest giver has a map location; **objective placed** = of the quests with
 kill or collect objectives, how many have somewhere for the arrow to go; **mob levels** = of
-those, how many have a level for every mob (needed to send you to the camp that fits your level);
+those, how many have a known level for every mob (objects need none). For the rest the arrow
+estimates per camp from the known mobs around it, or from the quest level, and says "about level";
 **item, no source** = quests whose items have no drop or pickup data (mostly letters an NPC hands
 you; a few are data gaps).
 
@@ -13,18 +14,18 @@ you; a few are data gaps).
 
 | Levels | Solo quests | Giver | Objective placed | Mob levels | Item, no source | Group | Dungeon |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| 1-5 | 87 | 93% | 96% | 66% | 34 | 0 | 1 |
-| 6-10 | 228 | 98% | 97% | 60% | 60 | 1 | 0 |
-| 11-15 | 171 | 92% | 86% | 58% | 57 | 4 | 3 |
-| 16-20 | 136 | 94% | 96% | 64% | 49 | 5 | 9 |
-| 21-25 | 124 | 93% | 97% | 83% | 46 | 8 | 14 |
+| 1-5 | 87 | 93% | 96% | 70% | 34 | 0 | 1 |
+| 6-10 | 228 | 98% | 97% | 61% | 60 | 1 | 0 |
+| 11-15 | 171 | 92% | 86% | 60% | 57 | 4 | 3 |
+| 16-20 | 136 | 94% | 96% | 92% | 49 | 5 | 9 |
+| 21-25 | 124 | 93% | 97% | 88% | 46 | 8 | 14 |
 | 26-30 | 144 | 86% | 77% | 88% | 55 | 4 | 31 |
-| 31-35 | 153 | 93% | 92% | 74% | 45 | 6 | 18 |
-| 36-40 | 275 | 95% | 89% | 53% | 82 | 17 | 12 |
-| 41-45 | 239 | 86% | 81% | 44% | 65 | 12 | 19 |
-| 46-50 | 155 | 96% | 96% | 85% | 57 | 14 | 17 |
-| 51-55 | 317 | 83% | 71% | 73% | 123 | 21 | 23 |
-| 56-60 | 894 | 71% | 79% | 41% | 430 | 85 | 162 |
+| 31-35 | 153 | 93% | 92% | 94% | 45 | 6 | 18 |
+| 36-40 | 275 | 95% | 89% | 59% | 82 | 17 | 12 |
+| 41-45 | 239 | 86% | 81% | 65% | 65 | 12 | 19 |
+| 46-50 | 155 | 96% | 96% | 91% | 57 | 14 | 17 |
+| 51-55 | 317 | 83% | 71% | 89% | 123 | 21 | 23 |
+| 56-60 | 894 | 71% | 79% | 73% | 430 | 85 | 162 |
 
 Class quests by level band:
 
@@ -71,18 +72,18 @@ Quests with objectives but nowhere to send you: 158. The first 25 by level:
 
 | Levels | Solo quests | Giver | Objective placed | Mob levels | Item, no source | Group | Dungeon |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| 1-5 | 67 | 89% | 96% | 64% | 19 | 0 | 1 |
-| 6-10 | 201 | 97% | 95% | 57% | 47 | 1 | 0 |
-| 11-15 | 150 | 91% | 95% | 55% | 43 | 3 | 3 |
-| 16-20 | 111 | 98% | 100% | 61% | 26 | 2 | 11 |
-| 21-25 | 73 | 82% | 94% | 88% | 22 | 3 | 18 |
+| 1-5 | 67 | 89% | 96% | 67% | 19 | 0 | 1 |
+| 6-10 | 201 | 97% | 95% | 60% | 47 | 1 | 0 |
+| 11-15 | 150 | 91% | 95% | 56% | 43 | 3 | 3 |
+| 16-20 | 111 | 98% | 100% | 92% | 26 | 2 | 11 |
+| 21-25 | 73 | 82% | 94% | 91% | 22 | 3 | 18 |
 | 26-30 | 91 | 75% | 77% | 87% | 33 | 10 | 18 |
-| 31-35 | 116 | 89% | 92% | 81% | 40 | 1 | 19 |
-| 36-40 | 225 | 95% | 88% | 53% | 64 | 14 | 9 |
-| 41-45 | 265 | 86% | 84% | 52% | 71 | 17 | 20 |
-| 46-50 | 155 | 96% | 96% | 86% | 53 | 15 | 16 |
-| 51-55 | 317 | 83% | 67% | 76% | 128 | 22 | 29 |
-| 56-60 | 889 | 71% | 81% | 42% | 429 | 91 | 157 |
+| 31-35 | 116 | 89% | 92% | 97% | 40 | 1 | 19 |
+| 36-40 | 225 | 95% | 88% | 55% | 64 | 14 | 9 |
+| 41-45 | 265 | 86% | 84% | 71% | 71 | 17 | 20 |
+| 46-50 | 155 | 96% | 96% | 93% | 53 | 15 | 16 |
+| 51-55 | 317 | 83% | 67% | 95% | 128 | 22 | 29 |
+| 56-60 | 889 | 71% | 81% | 73% | 429 | 91 | 157 |
 
 Class quests by level band:
 

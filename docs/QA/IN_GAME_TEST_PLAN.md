@@ -42,6 +42,7 @@ Forever may have retuned some. Target each mob and compare its level with the ad
 | L1 release | Alliance, Westfall: target a Fleshripper, a Young Goretusk and a Defias Pillager. Hover the arrow's note or run `/rob next` while on Westfall Stew (38). | The level the note gives ("Fleshripper, level 13-14") matches the target frame. Write down any that differ, with the mob name and its real level. |
 | L2 release | Horde, The Barrens: target a Zhevra Runner, Zhevra Charger and Zhevra Courser. | Same comparison. The data says 13-14, 17-18 and 20-21. |
 | L3 | Any zone: target 5 more mobs that quests send you to, including one elite (gold dragon on the portrait). | Levels match; the elite is called a group quest by the guide (R4). |
+| L4 | A Forever-only zone or quest (Zephras Isle, Riverglades, Shen'dralas, Mount Hyjal, or a new quest in an old zone): follow the arrow to a quest mob whose note says "about level N". | The real level is within about 3 of N. Write down the mob, its real level and the N the note gave: these feed the next data fix. |
 
 ## 3. Routing (what Steve asked for: the camp that fits your level, not the one 5 levels higher)
 

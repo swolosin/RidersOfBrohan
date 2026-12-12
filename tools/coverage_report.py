@@ -9,7 +9,8 @@ What it counts, for every quest a character of that faction can take (events lef
   objective   ... of those with kill objectives or items that drop or are picked up, how many have a
               place to go (items with no source at all are counted apart: mostly letters an NPC
               hands you, sometimes a data gap such as an object we have no spawns for)
-  mob levels  ... of those, how many have a level for every mob we'd send you to
+  mob levels  ... of those, how many have a known level for every mob we'd send you to (the rest
+              get an estimate from the area or the quest level; see DB.SpotLevel)
   group/dgn   group (elite) and dungeon quests, which the guide leaves for later or a group
 Class quests are counted per class. A band with few solo quests or many unplaced objectives is
 where in-game testing (docs/QA/IN_GAME_TEST_PLAN.md) and data fixes should start.
@@ -96,7 +97,7 @@ def collect():
                 n = len(list(spots.keys())) if spots else 0
                 if n:
                     r["placed"] += 1
-                    if all(spots[i].lo for i in spots.keys()):
+                    if all(spots[i].lo and not spots[i].est for i in spots.keys() if spots[i].kind != "object"):
                         r["leveled"] += 1
                 else:
                     unplaced[f].append((int(q.l), int(qid), q.n))
@@ -109,7 +110,8 @@ def render(rows, cls, unplaced) -> str:
            "of that faction can take, by quest level (seasonal and event quests left out).", "",
            "Columns: **giver** = quest giver has a map location; **objective placed** = of the quests with",
            "kill or collect objectives, how many have somewhere for the arrow to go; **mob levels** = of",
-           "those, how many have a level for every mob (needed to send you to the camp that fits your level);",
+           "those, how many have a known level for every mob (objects need none). For the rest the arrow",
+           "estimates per camp from the known mobs around it, or from the quest level, and says \"about level\";",
            "**item, no source** = quests whose items have no drop or pickup data (mostly letters an NPC hands",
            "you; a few are data gaps).", ""]
     for f, name in NAMES.items():
