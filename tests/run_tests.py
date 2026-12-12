@@ -984,6 +984,41 @@ def main():
         ns.db.voice.volume = 80
         check("speaks with the Forever signature (voice, text, rate, volume, overlap)",
               N.SpeakNow("hi") is True and N.api == "plain" and lua.eval("C_VoiceChat.last.volume") == 80, N.apiError)
+        # a stopped line's PLAYBACK_FINISHED must not skip the line that replaced it
+        lua.execute("""local N = RidersOfBrohan.Narrator
+            N.Stop() C_VoiceChat.said = {} WOW.time = WOW.time + 10
+            N.Say({ 'old one', 'old two' })
+            RidersOfBrohan:Fire('VOICE_CHAT_TTS_PLAYBACK_STARTED', 1, 11)
+            WOW.time = WOW.time + 1
+            N.Say({ 'new one', 'new two' }, true)
+            WOW.time = WOW.time + 1
+            RidersOfBrohan:Fire('VOICE_CHAT_TTS_PLAYBACK_FINISHED', 1, 11)""")
+        said = list(lua.eval("C_VoiceChat.said").values())
+        check("tts: the interrupted line's FINISHED doesn't skip the new line", said[-1] == "new one", said)
+        lua.execute("""RidersOfBrohan:Fire('VOICE_CHAT_TTS_PLAYBACK_STARTED', 1, 12)
+            RidersOfBrohan:Fire('VOICE_CHAT_TTS_PLAYBACK_FINISHED', 1, 11)""")
+        check("tts: a FINISHED for another utterance is ignored", list(lua.eval("C_VoiceChat.said").values())[-1] == "new one")
+        lua.execute("RidersOfBrohan:Fire('VOICE_CHAT_TTS_PLAYBACK_FINISHED', 1, 12)")
+        check("tts: our line's FINISHED starts the next", list(lua.eval("C_VoiceChat.said").values())[-1] == "new two")
+        lua.execute("""local N = RidersOfBrohan.Narrator
+            N.Stop() N.sawStarted = nil C_VoiceChat.said = {} WOW.time = WOW.time + 10
+            N.Say({ 'a', 'b' }) WOW.time = WOW.time + 1
+            N.Say({ 'c', 'd' }, true)
+            RidersOfBrohan:Fire('VOICE_CHAT_TTS_PLAYBACK_FINISHED')""")
+        check("tts without STARTED events: a FINISHED right after a stop is the old line's", list(lua.eval("C_VoiceChat.said").values())[-1] == "c")
+        lua.execute("RidersOfBrohan:Fire('VOICE_CHAT_TTS_PLAYBACK_FINISHED')")
+        check("tts without STARTED events: the next FINISHED moves on", list(lua.eval("C_VoiceChat.said").values())[-1] == "d")
+        lua.execute("RidersOfBrohan.Narrator.Stop() WOW.time = WOW.time + 10")
+        # closing the quest window: accepted (already in the log) keeps reading; declined stops it
+        lua.execute("""WOW.questDialog = { id = 57, title = 'The Night Watch', text = 'Darkshire is under siege.' }
+            RidersOfBrohan:Fire('QUEST_DETAIL') C_VoiceChat.stopped = nil
+            WOW.quests = { { title = 'The Night Watch', questID = 57, level = 24, isHeader = false } }
+            RidersOfBrohan:Fire('QUEST_FINISHED') WOW.RunTimers()""")
+        check("closing an accepted quest doesn't cut the reading (slow QUEST_ACCEPTED)", lua.eval("C_VoiceChat.stopped") is None)
+        lua.execute("""WOW.quests = {} RidersOfBrohan:Fire('QUEST_DETAIL') C_VoiceChat.stopped = nil
+            RidersOfBrohan:Fire('QUEST_FINISHED') WOW.RunTimers()""")
+        check("declining a quest stops the reading", lua.eval("C_VoiceChat.stopped") is True)
+        lua.execute("RidersOfBrohan.Narrator.Stop() WOW.questDialog = {}")
         lua.execute("WOW.realIsLoaded = C_AddOns.IsAddOnLoaded C_AddOns.IsAddOnLoaded = function(n) return n == 'VoiceOver' end C_VoiceChat.said = {}")
         N.Stop()
         lua.execute("RidersOfBrohan:Fire('QUEST_DETAIL')")

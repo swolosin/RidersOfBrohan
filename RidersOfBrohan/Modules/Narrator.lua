@@ -302,11 +302,35 @@ function N.SpeakNow(text, sex)
 	if not (C_VoiceChat and C_VoiceChat.SpeakText) then N.apiError = "C_VoiceChat.SpeakText missing" return false end
 	local c = Cfg()
 	local ok, err = pcall(C_VoiceChat.SpeakText, VoiceID(sex), text, c.rate or 0, c.volume or 100, false)
-	if ok then N.api, N.apiError = "plain", nil else N.apiError = tostring(err) end
+	if ok then
+		N.api, N.apiError = "plain", nil
+		N.awaitStart, N.utterance = true, nil -- our line's STARTED names its utterance
+	else N.apiError = tostring(err) end
 	return ok
 end
 
+-- Which PLAYBACK_FINISHED is ours. After a Stop, the interrupted line's FINISHED can arrive after the
+-- next line started and would skip it. VOICE_CHAT_TTS_PLAYBACK_STARTED / _FINISHED carry
+-- (numConsumers, utteranceID, ...) on retail (UNCONFIRMED on Forever): a FINISHED that comes before our
+-- line's STARTED, or names another utterance, isn't ours. Clients that never send STARTED: the first
+-- FINISHED within N.STOP_GRACE seconds of stopping a line that was playing is ignored instead.
+N.STOP_GRACE = 0.3
+function N.FinishedIsOurs(utteranceID, now)
+	local stale = N.staleAt
+	if stale then
+		N.staleAt = nil
+		if now and now - stale < N.STOP_GRACE then return false end
+	end
+	if N.sawStarted then
+		if N.awaitStart then return false end
+		if utteranceID ~= nil and N.utterance ~= nil and utteranceID ~= N.utterance then return false end
+	end
+	return true
+end
+
 function N.Stop()
+	-- a line was playing: its FINISHED may still come (see N.FinishedIsOurs)
+	N.staleAt = N.speaking and GetTime and GetTime() or nil
 	N.queue, N.seq, N.speaking = {}, (N.seq or 0) + 1, false
 	if C_VoiceChat and C_VoiceChat.StopSpeakingText then pcall(C_VoiceChat.StopSpeakingText) end
 end
@@ -342,8 +366,14 @@ function N.Say(lines, replace, sex)
 	if idle then N.speaking = true Next() end
 end
 
-ns:On("VOICE_CHAT_TTS_PLAYBACK_FINISHED", function()
+ns:On("VOICE_CHAT_TTS_PLAYBACK_STARTED", function(_, _, utteranceID)
+	N.sawStarted = true
+	if N.awaitStart then N.awaitStart, N.utterance = false, utteranceID end
+end)
+
+ns:On("VOICE_CHAT_TTS_PLAYBACK_FINISHED", function(_, _, utteranceID)
 	N.sawFinished = true
+	if not N.FinishedIsOurs(utteranceID, GetTime and GetTime()) then return end
 	if #N.queue > 0 then Next() else N.speaking = false end
 end)
 
@@ -394,13 +424,18 @@ ns:On("QUEST_ACCEPTED", function(_, a, b)
 	if wasOpen and C_Timer then C_Timer.After(1.5, ns.Guard("narrator", speak)) else speak() end
 end)
 
--- Closed the quest window without accepting: stop reading it.
+-- Closed the quest window without accepting: stop reading it. QUEST_ACCEPTED can come well after the
+-- window closes on a slow connection, so wait a little and check the log too before cutting the reading.
+N.CLOSE_WAIT = 1.5
 ns:On("QUEST_FINISHED", function()
 	local open = detail
 	if not open or not C_Timer then return end
-	C_Timer.After(0.5, function()
-		if detail == open then detail = nil if Cfg().on then N.Stop() end end
-	end)
+	C_Timer.After(N.CLOSE_WAIT, ns.Guard("narrator", function()
+		if detail ~= open then return end
+		detail = nil
+		local inLog = C_QuestLog and C_QuestLog.GetLogIndexForQuestID and C_QuestLog.GetLogIndexForQuestID(open.id)
+		if not inLog and Cfg().on then N.Stop() end
+	end))
 end)
 
 ns:On("QUEST_PROGRESS", function()
