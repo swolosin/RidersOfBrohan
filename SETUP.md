@@ -1,4 +1,4 @@
-# Riders of Brohan: setup (Windows, macOS, Linux; works with Claude, OpenAI, Codex, Cursor, Ollama, llama.cpp and other AI apps)
+# Riders of Brohan: setup (Windows, macOS, Linux; works with Claude, ChatGPT / Codex, Gemini, Grok, Copilot, Cursor, LM Studio, Ollama and other AI apps)
 
 You get these pieces:
 - **RidersOfBrohan**: an addon. It shows an arrow above your character, step-by-step chat guidance and quest XP. It also handles chores: quest accept/turn-in, selling junk, swapping in new spell ranks.
@@ -9,8 +9,8 @@ It never presses keys, moves you, targets, casts, or posts auctions.
 
 ## 1. Install (Windows, macOS, or Linux)
 Close WoW first. Unzip this package anywhere you like (not inside the game folder), then run the installer for your system.
-It finds WoW Forever, copies the addons into `Interface/AddOns`, keeps your current plan when you update, and
-prints the exact settings to connect your AI app on this computer.
+It finds WoW Forever, copies the addons into `Interface/AddOns`, keeps your current plan when you update, then
+offers to connect the AI apps it finds on this computer (section 2).
 
 | System | Do this |
 |---|---|
@@ -31,20 +31,65 @@ Questie is no longer needed (RidersOfBrohan_Data has the quest data). If you kee
 
 To update later: unzip the new version and run the installer again.
 
-## 2. Start the companion (the automatic way)
+## 2. Connect your AI app (one time)
+Use the AI app you already pay for and are signed in to. No API key needed. The installer finds these and
+asks before it changes anything; you can also run it yourself any time from this folder:
+
+```
+python tools/install.py --ai              # which AI apps are here and whether they're connected
+python tools/install.py --connect all     # connect every one it found (or name them, see the id column)
+python tools/install.py --disconnect all  # take it out again
+```
+(On Windows use `py -3` instead of `python`; on macOS/Linux `python3`.) Restart the app afterwards.
+
+| App | id | Sign in with | Notes |
+|---|---|---|---|
+| Claude Desktop | `claude-desktop` | your Claude account | Windows, macOS, Linux |
+| Claude Code (terminal, VS Code, JetBrains) | `claude-code` | Claude Pro / Max / Team | connected for all your projects |
+| ChatGPT desktop app, Codex CLI, Codex in VS Code | `codex` | Sign in with ChatGPT (your ChatGPT plan) | one shared settings file for all three |
+| Gemini CLI | `gemini` | Sign in with Google (free tier, Google AI Pro / Ultra) | |
+| Grok Build | `grok` | your Grok subscription | |
+| Cursor / Grok Build agents window | `cursor` | your Cursor or Grok plan | |
+| GitHub Copilot (VS Code, Copilot CLI) | `copilot` | your Copilot plan | |
+| LM Studio | `lmstudio` | nothing, models run on your computer | pick a model that supports tools |
+
+**ChatGPT in a web browser** can't reach programs on your computer, only servers on the internet. Use the
+ChatGPT desktop app or Codex instead. (Known OpenAI bug in late 2026: the ChatGPT desktop app may list the
+tools but not use them in Chat; Codex works.)
+
+**By hand**, if you'd rather: every app runs the same command, `uv run --quiet --directory <this folder>/mcp
+wow-forever-guide-mcp`. `python tools/install.py --ai` shows where each app keeps its settings. Example for
+Claude Desktop on macOS (Settings, Developer, Edit Config):
+```json
+{ "mcpServers": { "wow-forever-guide": { "command": "/Users/you/.local/bin/uv",
+  "args": ["run", "--quiet", "--directory", "/Users/you/Downloads/RidersOfBrohan/mcp", "wow-forever-guide-mcp"] } } }
+```
+Use the full path to `uv` (`which uv` on macOS/Linux, `where uv` on Windows): desktop apps don't see your
+terminal's PATH. Codex and Grok use TOML instead:
+```toml
+[mcp_servers.wow-forever-guide]
+command = "/Users/you/.local/bin/uv"
+args = ["run", "--quiet", "--directory", "/Users/you/Downloads/RidersOfBrohan/mcp", "wow-forever-guide-mcp"]
+```
+If WoW is somewhere unusual and the AI can't find your character, run the installer once with `--wow`
+(it remembers), or set `WOW_FOREVER_DIR` to the game's `_forever_` folder.
+
+Then in your AI app say **"plan my session"** (section 5). If something doesn't work, ask it to
+"check my Riders of Brohan setup": it calls `system_info`, which shows your system, the WoW folder, the
+addons and which AI apps are connected.
+
+## 3. Start the companion (plans without you asking)
 The companion is a small program that runs next to the game, like the TSM or Raider.IO desktop apps.
 Whenever you sync, it checks your plan. If the plan is finished, outleveled or missing, or you typed
 `/rob plan`, it has an AI research and write the next plan. Then it shows a desktop notification, and
 you `/reload`.
 
-1. Pick the AI that does the planning:
-   - **Claude Code** installed and signed in: nothing to set. It's used automatically and runs on your Claude plan.
-   - **OpenAI**: create an API key at platform.openai.com. It's billed per use, a few cents per plan,
-     and is separate from a ChatGPT subscription. Set it once:
-     - Windows: `setx OPENAI_API_KEY sk-...`
-     - macOS: add `export OPENAI_API_KEY=sk-...` to `~/.zshrc`
-     - Linux: add `export OPENAI_API_KEY=sk-...` to `~/.bashrc`
-   - **A model on your own computer** (free, private). Run one of these once from this folder; `--save` remembers it:
+1. It uses the first of these it finds, signed in with your subscription: **Claude Code**, **Codex**
+   (ChatGPT plan), **Gemini CLI**, **Grok Build** (the last three once connected in section 2). To pick
+   one, run once from this folder (`--save` remembers it):
+   `uv run --directory mcp wow-forever-guide-companion --backend codex --save`
+   (`claude`, `codex`, `gemini` or `grok`). Codex, Gemini and Grok are new here: tell us if one misbehaves.
+   - **A model on your own computer** (free, private):
      - Ollama: `ollama pull qwen3:8b`, then
        `uv run --directory mcp wow-forever-guide-companion --backend ollama --model qwen3:8b --save`
      - llama.cpp: start `llama-server -m your-model.gguf -c 8192 --jinja`, then
@@ -53,31 +98,13 @@ you `/reload`.
 
      Add `--test-ai` instead of `--save` to check the connection. Keep the model's program running while you play.
      It shares your graphics card with the game: try about 8B for 12 GB, 4B for 8 GB.
-     To go back: `--backend claude --save` (or `openai`).
+   - **OpenAI API key** (last resort): billed per use by OpenAI, separate from a ChatGPT plan. Set
+     `OPENAI_API_KEY` in your environment and use `--backend openai --save`.
 2. Before you play, start **`Start Companion.cmd`** (Windows), **`Start Companion.command`** (macOS, right-click → Open the
    first time) or **`./start-companion.sh`** (Linux), and leave its window open.
 3. In game: `/rob plan`. About 1-3 minutes later the notification says the plan is ready; then `/reload`.
 
 The companion only reads and writes the addon's files. It never touches the game itself.
-
-## 3. Or connect your AI app (talk to it yourself)
-The installer printed the exact lines for your computer. They all run the same command: **`uv`** with arguments
-**`run --directory <this folder>/mcp wow-forever-guide-mcp`**. Run `Install` again any time to see them.
-
-- **Claude Desktop** (Windows, macOS): Settings → Developer → Edit Config, paste the `mcpServers` line.
-- **Claude Code**: paste the `claude mcp add ...` line.
-- **Codex CLI**: paste the `[mcp_servers.wow-forever-guide]` block into `~/.codex/config.toml`.
-- **Cursor and other MCP apps**: add a stdio server with the same command and arguments.
-- **ChatGPT**: it can only connect to servers on the internet, not programs on your computer.
-  Use the companion with an OpenAI key instead (section 2).
-
-Example (macOS, package unzipped in Downloads):
-```json
-{ "mcpServers": { "wow-forever-guide": { "command": "uv",
-  "args": ["run", "--directory", "/Users/you/Downloads/RidersOfBrohan/mcp", "wow-forever-guide-mcp"] } } }
-```
-If WoW is somewhere unusual and the AI can't find your character, set `WOW_FOREVER_DIR` to the game's `_forever_`
-folder, or just run the installer once with `--wow` (it remembers).
 
 ## 4. Screenshots
 On Windows the AI can grab a picture of the WoW window itself. On macOS and Linux, press the game's
@@ -111,5 +138,5 @@ screenshot key (Print Screen) and the AI reads the newest picture from the game'
 | `get_quest_xp`, `best_xp_quests` | real Forever quest XP, traced from millions of player sessions |
 | `get_prices` | auction prices (needs TradeSkillMaster and its desktop app) |
 | `screenshot_game` | a picture of the WoW window only (Windows); on macOS/Linux the newest in-game screenshot |
-| `system_info` | which system this is, where WoW is, whether the addons are installed |
+| `system_info` | which system this is, where WoW is, whether the addons are installed, which AI apps are connected |
 | `list_research`, `read_research` | saved Forever leveling routes, quest walkthroughs, class notes |

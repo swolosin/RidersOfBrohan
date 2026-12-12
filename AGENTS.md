@@ -15,12 +15,14 @@ exact command to run themselves.
 - `mcp/`: a Python package with two programs:
   - `wow-forever-guide-mcp`: an MCP server. It lets an AI app read the character (after `/rob sync`)
     and write the plan file the in-game arrow follows. Tool `system_info` reports the OS, the WoW
-    folder and which addons are installed.
+    folder, which addons are installed and which AI apps are installed and connected.
   - `wow-forever-guide-companion`: a background app. When the player types `/rob plan` or finishes a
-    plan, it runs an AI (Claude Code, the OpenAI API, or a local model through Ollama, llama.cpp or any
-    OpenAI-style server) to write the next plan.
+    plan, it runs an AI to write the next plan: Claude Code, Codex (ChatGPT plan), Gemini CLI or Grok
+    Build with the user's own sign-in, a local model (Ollama, llama.cpp, LM Studio), or the OpenAI API.
 - `tools/install.py`: finds WoW on any OS and installs/updates the addons. Safe to re-run; keeps the
-  player's plan. Launchers: `Install.cmd` (Windows), `Install.command` (macOS), `install.sh` (Linux).
+  player's plan. Also connects AI apps (`--ai`, `--connect`, `--disconnect`; the table of apps and
+  their settings files per OS is `mcp/wowguide_mcp/clients.py`). Launchers: `Install.cmd` (Windows),
+  `Install.command` (macOS), `install.sh` (Linux).
 - `Start Companion.cmd` / `Start Companion.command` / `start-companion.sh`: launch the companion.
 - `docs/`: ARCHITECTURE.md (how the pieces fit), `docs/QA/` (the QA cycle, the in-game test plan,
   test results, the data coverage report and the 1-60 route simulation) and `docs/research/`, notes the AI can read with
@@ -49,43 +51,53 @@ It detects the game (Windows registry and drives, `/Applications` on macOS, Wine
 If it says WoW wasn't found, **ASK** where WoW is installed and re-run with `--wow "<folder>"`.
 It remembers the folder for the MCP server and companion. `--check` reports without changing anything.
 
-### 3. Choose the companion's AI
+### 3. Connect the user's AI apps to the MCP server
+Subscription sign-in first: the user's own Claude, ChatGPT, Google, Grok or Copilot account. Don't
+send them to buy an API key when they already have one of these apps.
+```
+uv run --directory "<repo>/mcp" python "<repo>/tools/install.py" --ai
+```
+lists the supported apps on this computer and whether each is connected. **ASK** which ones to
+connect (or "all"), then:
+```
+uv run --directory "<repo>/mcp" python "<repo>/tools/install.py" --connect <ids or all>
+```
+It edits only our `wow-forever-guide` entry in each app's settings (keeps a `.bak`, never overwrites a
+file it can't parse) and uses `claude mcp add --scope user` for Claude Code. The user restarts the app.
+- Ids: `claude-desktop`, `claude-code`, `codex` (ChatGPT desktop app, Codex CLI and IDE extension
+  share it), `gemini`, `grok`, `cursor` (also the Grok Build agents window), `copilot`, `lmstudio`.
+- **ChatGPT in a browser** only takes internet-hosted servers; use the ChatGPT desktop app or Codex.
+- If an app isn't in the list, add a stdio MCP server with the command `--ai` / SETUP.md section 2
+  shows (full path to `uv`, args `run --quiet --directory <repo>/mcp wow-forever-guide-mcp`).
+- Research and sources per vendor and OS: `docs/research/2026-12-12_ai_connections.md`.
+
+### 4. Choose the companion's AI (background planning)
 **ASK:** "Which AI should write your plans in the background?"
-- **Claude Code**, if they have a Claude subscription. Check with `claude --version`; if it's missing,
-  they can install it from https://claude.com/claude-code and sign in by running `claude` once.
-  Nothing else to configure; the companion detects it.
-- **OpenAI API**, if they use ChatGPT. A ChatGPT subscription does NOT include API access. They create
-  a key at https://platform.openai.com/api-keys (pay per use, a few cents per plan) and set it
-  themselves: Windows `setx OPENAI_API_KEY "sk-..."`; macOS add `export OPENAI_API_KEY=sk-...` to
-  `~/.zshrc`; Linux add it to `~/.bashrc`.
+- **An app they're signed in to:** `claude` (Claude Code; check `claude --version`), `codex`
+  (`codex --version`, signed in with ChatGPT), `gemini`, `grok`. The last three need step 3 done for
+  them. The companion picks the first one it finds; to choose:
+  `uv run --directory "<repo>/mcp" wow-forever-guide-companion --backend <name> --save`.
+  codex, gemini and grok are UNCONFIRMED until a real plan has run: if one fails, show the user the
+  error from the companion window and fall back to another.
 - **A model on their own computer** (free, private, no account). **ASK** which program they use, or suggest
   Ollama. Let them install it and download a model themselves, or get their OK first: models are several GB.
   - Ollama: `ollama pull qwen3:8b`, then `... wow-forever-guide-companion --backend ollama --model qwen3:8b --save`
   - llama.cpp: `llama-server -m <model.gguf> -c 8192 --jinja`, then `--backend llamacpp --save`
   - LM Studio / other OpenAI-style server: `--backend local --url http://localhost:1234 --save`
 
-  `--save` remembers the choice for the Start Companion launcher. Check it with `--test-ai`. The game uses
-  the same graphics card: about 8B parameters for 12 GB, 4B for 8 GB. If it's slow, use a smaller model.
-  Environment variables that do the same: `ROB_AI`, `ROB_LLM_URL`, `ROB_LLM_MODEL`, `ROB_LLM_CONTEXT` (Ollama,
-  default 8192), and `ROB_LLM_KEY` for a server that wants a key (the user sets it, never saved by us).
-- **None of these**: skip the companion. They can still plan by chatting with their AI app (step 4).
+  Check it with `--test-ai`. The game uses the same graphics card: about 8B parameters for 12 GB, 4B for
+  8 GB. Environment variables that do the same: `ROB_AI`, `ROB_LLM_URL`, `ROB_LLM_MODEL`,
+  `ROB_LLM_CONTEXT` (Ollama, default 8192), and `ROB_LLM_KEY` for a server that wants a key (the user
+  sets it, never saved by us).
+- **OpenAI API key** only if they want it: billed per use, separate from ChatGPT plans. They set
+  `OPENAI_API_KEY` themselves; then `--backend openai --save`.
+- **None of these**: skip the companion. They can still plan by chatting with their AI app (step 3).
 
-Order it uses: `--backend` > `ROB_AI` > saved choice > Claude Code > OpenAI key > a local server that's running.
-Test the companion without changing anything:
+Order it uses: `--backend` > `ROB_AI` > saved choice > Claude Code > Codex > Gemini > Grok (connected
+ones) > a local server that's running > OpenAI key. Test without changing anything:
 ```
 uv run --directory "<repo>/mcp" wow-forever-guide-companion --dry-run
 ```
-
-### 4. Connect the user's AI app to the MCP server (optional, for chatting about their character)
-The installer printed the exact settings for this machine. All use command `uv` with args
-`run --directory <repo>/mcp wow-forever-guide-mcp` (stdio).
-- **Claude Code:** `claude mcp add wow-forever-guide -- uv run --directory "<repo>/mcp" wow-forever-guide-mcp`
-- **Codex CLI:** add `[mcp_servers.wow-forever-guide]` with `command = "uv"` and that `args` list to
-  `~/.codex/config.toml`.
-- **Claude Desktop:** add it under `mcpServers` (Settings → Developer → Edit Config).
-- **Cursor and other apps:** add a stdio MCP server with the same command.
-- **ChatGPT** only connects to internet-hosted servers, not local programs: use the companion with an
-  OpenAI key instead.
 
 ### 5. First run (tell the user)
 1. Start the companion launcher for their system and leave it open (macOS: right-click → Open the
@@ -111,8 +123,18 @@ the spirit and the short ground rules.
 - Per-player files are never committed: `RidersOfBrohan/Data/Plan.lua`, `Data/Companion.lua`
   (empty values live in `Data/Defaults.lua`; the installer creates
   blank files). Never put a player's names, account or personal notes in the repo.
-- Every platform: OS paths only through `mcp/wowguide_mcp/wowpaths.py`; file names must match case
-  exactly. `docs/ARCHITECTURE.md` explains the layout.
+- Every platform: OS paths only through `mcp/wowguide_mcp/wowpaths.py` (game and data folders) and
+  `mcp/wowguide_mcp/clients.py` (AI apps' settings files); file names must match case exactly.
+  `docs/ARCHITECTURE.md` explains the layout.
+- Addon Lua: only names that exist on the Forever client and aren't `Blizzard_Deprecated*` shims
+  (`tests/check_api.py`; refresh the list with `tools/update_forever_api.py`). Never match English
+  game text: key data by ids (zone ids via `Map.Key` / `Map.CurrentZone`, race tokens, profession
+  skillIDs) and build chat patterns from GlobalStrings. Why: `docs/research/2026-12-12_code_review_and_addon_survey.md`.
+- Python: `ruff check .` must pass (`ruff.toml`); open files with `encoding="utf-8"` and pass `check=`
+  to `subprocess.run`. The installer uses the standard library only.
+- AI connections: subscription sign-in first; an API key only where the vendor offers nothing else, and
+  say so. New app: add it to `clients.CLIENTS` with its settings path per OS from the vendor's docs, a
+  test in `run_mcp_tests.py`, and a row in SETUP.md and the research note.
 - Before committing: `uv run --directory mcp python ../tests/run_all.py` must say "All checks passed."
   CI runs the same file on Windows, macOS and Linux. Text files are LF (`.gitattributes`); the lint
   rejects CRLF, a byte-order mark, or TOCs with different Interface numbers.

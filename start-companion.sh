@@ -4,7 +4,7 @@
 #   Claude Code, Codex (ChatGPT plan), Gemini CLI or Grok Build. Connect them once with
 #   python3 tools/install.py --connect all
 # To pick one:  ./start-companion.sh --backend codex --save     (claude | codex | gemini | grok | ollama | llamacpp | local)
-# A model on your own computer (Ollama, llama.cpp, LM Studio): see section 2 of SETUP.md.
+# A model on your own computer (Ollama, llama.cpp, LM Studio): see section 3 of SETUP.md.
 DIR="$(cd "$(dirname "$0")" && pwd)"
 # Where uv and the AI apps' installers usually put their programs, in case this window didn't get them.
 export PATH="$HOME/.local/bin:$HOME/.cargo/bin:$HOME/.npm-global/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"

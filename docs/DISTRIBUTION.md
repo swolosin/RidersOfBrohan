@@ -14,7 +14,7 @@
   1. **OpenAI-compatible chat + tools**: OpenAI, OpenRouter (any model, one key), Gemini (OpenAI endpoint),
      Groq, local Ollama / LM Studio. Same request format, different base URL.
   2. **Anthropic API** (native SDK).
-  3. Subscription CLIs: `claude -p` (exists), `codex exec`.
+  3. Subscription CLIs: `claude -p`, `codex exec`, `gemini -p`, `grok -p` (all wired up; the last three UNCONFIRMED).
 - Write our own small tool loop over the MCP tools (we already own both ends). **No LiteLLM**: its PyPI
   package was compromised twice in 2026 (March 1.82.7/1.82.8, October 1.107.0) with credential stealers,
   and this app holds users' API keys. Pin and hash every dependency.
@@ -23,11 +23,14 @@
   the context size. Small models are weak at multi-step planning, so they only pick and order quests.
 
 ## Plugging into AI apps the user already has
-- **Claude Desktop**: ship a `.mcpb` bundle (double-click install). Directory no longer takes MCPB, so
-  distribute it from GitHub Releases.
-- **Claude Code / Codex CLI / Cursor / Gemini CLI**: local stdio MCP; README gives the one-line config each.
-- **ChatGPT**: custom connectors are remote (HTTPS) only and plan-gated; local stdio servers don't load.
-  Not worth a tunnel. Point ChatGPT users at the companion with an OpenAI key instead.
+Done (2026-12-12): `tools/install.py --connect` writes our entry into each app's own settings, signed in
+with the user's subscription. Table, sources and decisions: `docs/research/2026-12-12_ai_connections.md`.
+- **Claude Desktop, ChatGPT desktop / Codex, Gemini CLI, Grok Build, Cursor, Copilot, LM Studio**: local
+  stdio MCP via `clients.py`; **Claude Code** via `claude mcp add --scope user`.
+- **Claude Desktop** could also get a `.mcpb` bundle (double-click install, `manifest_version` 0.4 for a
+  `uv` server). Not built yet; the directory no longer takes MCPB, so it would ship from GitHub Releases.
+- **ChatGPT web**: developer-mode connectors are remote (HTTPS) only and plan-gated; local servers don't
+  load. Not worth a tunnel. Point ChatGPT users at the ChatGPT desktop app / Codex, which share one config.
 - **AGENTS.md** at repo root (Codex, Cursor, Copilot, Jules, Aider, Windsurf, Zed read it; Claude Code
   behind a flag, so keep CLAUDE.md pointing at it). Tells any coding agent how to install, connect and
   run the /rob sync loop.

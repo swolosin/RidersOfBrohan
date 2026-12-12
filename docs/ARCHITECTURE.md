@@ -50,15 +50,20 @@ mcp/wowguide_mcp/   MCP server + companion app
   everlook.py/bnet.py online sources; companion.py background AI (auto-plan, /rob ask)
   local_ai.py         Ollama / llama.cpp / OpenAI-style servers: facts in, quest order out, our coordinates;
   web.py              the one HTTP helper for AI backends (standard library)
-  wowpaths.py         the ONLY place that knows OS locations: Windows / macOS / Linux (Wine)
+  wowpaths.py         the ONLY place that knows game/data locations: Windows / macOS / Linux (Wine)
                       game folder detection, our data folder, remembered choice
+  clients.py          the AI apps we connect to (Claude Desktop/Code, ChatGPT desktop/Codex, Gemini CLI,
+                      Grok Build, Cursor, Copilot, LM Studio): sign-in, settings file per OS, connect,
+                      disconnect, status (used by install.py --connect, system_info, the companion)
 ai/                 playbooks the AI reads (served as playbook_*.md by list_research)
-tools/              install.py (any OS installer), migrate_names, crawlers, bake_db, import_npc_levels,
+tools/              install.py (any OS installer + --ai/--connect), update_forever_api (client name list),
+                    migrate_names, crawlers, bake_db, import_npc_levels,
                     import_questie_drops, import_questie_quests, coverage_report (docs/QA/data-coverage.md),
                     spot_check (our data vs docs/QA/spot-check-reference.txt),
                     route_sim (docs/QA/route-simulation.md: 1-60 for 8 race/class starts), package, read_state
 Install.* / Start Companion.* / *.sh   launchers: .cmd Windows, .command macOS, .sh Linux
-tests/              run_all.py runs everything: luacheck, lint, guide/DB/MCP suites
+tests/              run_all.py runs everything: luacheck, ruff, check_api (every name exists on Forever),
+                    lint, guide/DB/MCP suites, spot check
 .github/workflows/  ci.yml: run_all.py on Windows, macOS and Linux for every push and PR
 docs/QA/            QA_PLAN.md (the cycle), IN_GAME_TEST_PLAN.md, results/, data-coverage.md, route-simulation.md
 ```
@@ -113,8 +118,17 @@ reports has its output under `docs/QA/`.
   instead of re-implementing it. Data comes from bake_db.py, never hand-written coordinates.
 * **New guide feature** = a module in `RidersOfBrohan/Modules`, TOC line, `/rob` command in Commands.lua,
   events via `ns.Log` (so the AI sees them), a pure function for the logic + a test in run_tests.py.
-* **New AI ability** = an MCP tool in server.py (+ PLAN_TOOLS in companion.py if the background AI
-  may use it) + a line in INSTRUCTIONS + the playbook that says when to use it + run_mcp_tests.py.
+* **New AI ability** = an MCP tool in server.py with `annotations=READ / READ_WEB / WRITES` (+ PLAN_TOOLS
+  in companion.py if the background AI may use it) + a line in INSTRUCTIONS + the playbook that says
+  when to use it + run_mcp_tests.py.
+* **New AI app** = an entry in `clients.CLIENTS` (settings path per OS from the vendor's docs, entry
+  shape), a test in run_mcp_tests.py, a row in SETUP.md section 2 and
+  `docs/research/2026-12-12_ai_connections.md`. A companion backend for it goes in `companion.RUNNERS`
+  and runs the app's own CLI with its own sign-in.
+* **Locale-proof Lua.** The client can be any language: zone data is keyed through `ns.ZoneIDs` /
+  `Map.Key` / `Map.CurrentZone`, race by token, professions by skillID, chat patterns from
+  GlobalStrings. Only client names in `tests/data/forever_api.txt` that aren't deprecated shims
+  (`tests/check_api.py`).
 * **Every platform Blizzard ships on.** WoW Forever runs on Windows and macOS (Linux via Wine). Paths come
   from `wowpaths` only (lint rejects drive letters); file names in TOCs/Lua must match case exactly
   (lint checks); OS-specific behaviour (notifications, password store, screenshots) branches on

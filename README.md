@@ -3,8 +3,9 @@
 **An AI leveling coach for World of Warcraft: Forever.** An arrow over your head, a plan written for
 your character, and an AI that studies how you play and works out the fastest way to 60.
 
-Plug in any AI you like: Claude, OpenAI, Codex, Cursor, or a **free model running on your own PC** with
-Ollama, llama.cpp or LM Studio.
+Plug in the AI you already pay for, signed in with your normal subscription (no API keys): Claude
+(Desktop or Code), ChatGPT desktop / Codex, Gemini CLI, Grok Build, GitHub Copilot, Cursor, or a
+**free model running on your own PC** with LM Studio, Ollama or llama.cpp.
 Works on **Windows, macOS and Linux**.
 
 > ### The deal
@@ -25,7 +26,7 @@ Works on **Windows, macOS and Linux**.
 | **Arrow + plan** | An arrow above your character walks you through your plan step by step: pick up, kill, loot, hand in, travel. Steps finish themselves when the quest says so. |
 | **Your AI writes the plan** | Type `/rob sync`. Your AI reads your level, quests, bags, talents and zone, checks real Forever quest data, and writes the fastest next steps. `/reload` and go. |
 | **Hands-off companion** | Optional app that runs next to the game. Finish a plan and a fresh one shows up a minute later. |
-| **Any brain** | Claude Code, an OpenAI key, or a local model. Local models only choose and order quests; every coordinate comes from our quest data, so a small model can't send you into a lake. |
+| **Any brain** | Claude, ChatGPT / Codex, Gemini, Grok, Copilot, Cursor or a local model, each with its own sign-in. The installer connects the ones it finds. Local models only choose and order quests; every coordinate comes from our quest data, so a small model can't send you into a lake. |
 | **The camp at your level** | Many quests' mobs live in several camps on the same map at different levels. The arrow picks the one that fits you (a level 13 on Westfall Stew gets the boars and vultures at its level, not the level 30 mobs that drop the same meat) and says the mob's level. |
 | **Fewer trips to town** | Before you walk out, it reminds you to pick up the other quests done at the same camp. At a turn-in, it tells you when the next part sends you straight back. |
 | **Knows a group quest when it sees one** | Elite and dungeon quests are called what they are and left for later ("come back at level 18") instead of getting you killed. |
@@ -51,12 +52,12 @@ form; the click is always yours. No botting, ever.
 1. **Download** this repo (green **Code** button → **Download ZIP**, or `git clone`) and unzip it anywhere
    outside the game folder.
 2. **Install.** With WoW closed, run `Install.cmd` on Windows, `Install.command` on macOS (right-click → Open
-   the first time) or `./install.sh` on Linux. It finds WoW, installs the addons and shows how to
-   connect your AI.
+   the first time) or `./install.sh` on Linux. It finds WoW, installs the addons and offers to connect
+   the AI apps on your computer (`python tools/install.py --connect all` does it any time).
 3. **Play.** Start WoW, type `/rob`, then `/rob sync` and ask your AI to *"plan my session"*.
 
 Full steps for every system and AI app: **[SETUP.md](SETUP.md)**.
-Want an AI to do the setup for you? Point Codex, Cursor, Claude Code or similar at this repo and say
+Want an AI to do the setup for you? Point Claude Code, Codex, Gemini CLI, Grok Build, Cursor or similar at this repo and say
 *"set this up for me"*. **[AGENTS.md](AGENTS.md)** tells it how.
 
 ## Use a model on your own PC
@@ -87,8 +88,9 @@ Local support is new and bigger AIs still write smarter routes, so tell us which
   interface you like: ElvUI, Blizzard's, anything.
 - **MCP server** (`mcp/`): the bridge any MCP-capable AI uses to read your character and write your plan:
   quest data, XP, NPC services, profession plans, gathering spots, map focus.
-- **Companion** (`Start Companion`): runs the AI in the background: Claude Code, an OpenAI key, Ollama,
-  llama.cpp, or any OpenAI-style server.
+- **Companion** (`Start Companion`): runs the AI in the background with whichever app you're signed in
+  to: Claude Code, Codex (ChatGPT plan), Gemini CLI, Grok Build, a local model (Ollama, llama.cpp,
+  LM Studio), or an OpenAI API key as a last resort.
 
 WoW addons can't touch the internet, so the game and the AI only talk through saved files. That's
 Blizzard's design, and it keeps your account safe.
