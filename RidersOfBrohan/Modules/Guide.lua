@@ -37,7 +37,7 @@ local function FirstObjective(q)
 	end
 end
 
--- Claude Code waypoints -----------------------------------------------------------
+-- AI plan waypoints --------------------------------------------------------------
 -- Step conditions (all optional):
 --   done = questID  -> step finished when that quest is complete or gone from the log
 --   turnin = questID -> step finished when that quest is gone from the log (turned in)

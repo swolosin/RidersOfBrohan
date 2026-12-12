@@ -8,13 +8,18 @@ Then it has an AI research and write the plan (Data/Plan.lua), pops a Windows
 notification, and you /reload in game. Same idea as the TSM / Raider.IO / WeakAuras desktop apps:
 addons can't reach the internet, so a desktop app writes files the addon reads.
 
-Backends:
-  claude  - Claude Code (`claude -p`, uses your Claude subscription). Default if installed.
-  openai  - OpenAI API (needs OPENAI_API_KEY; billed per use; OPENAI_MODEL to pick the model).
+Backends (the first four use the app's own sign-in, so your normal subscription; no API key):
+  claude  - Claude Code (`claude -p`, Claude Pro / Max / Team). Default if installed.
+  codex   - OpenAI Codex CLI (`codex exec`, "Sign in with ChatGPT": your ChatGPT plan). Shares its
+            settings with the ChatGPT desktop app. Needs the guide connected: install.py --connect codex.
+  gemini  - Google Gemini CLI (`gemini -p`, Sign in with Google). Needs install.py --connect gemini.
+  grok    - xAI Grok Build (`grok -p`, your Grok subscription). Needs install.py --connect grok.
   ollama, llamacpp, local - a model on your own computer (local_ai.py). Free, private, works offline.
             "local" = LM Studio or any other server with an OpenAI-style API.
+  openai  - OpenAI API with OPENAI_API_KEY (billed per use, separate from ChatGPT plans; OPENAI_MODEL).
+codex, gemini and grok are UNCONFIRMED until someone runs a real plan with each (flags from their docs).
 
-Run:  wow-forever-guide-companion [--backend claude|openai|ollama|llamacpp|local] [--model NAME] [--url URL]
+Run:  wow-forever-guide-companion [--backend claude|codex|gemini|grok|ollama|llamacpp|local|openai] [--model NAME] [--url URL]
                                   [--save] [--test-ai] [--once] [--force]
 --save remembers the choice, so the Start Companion launcher uses it from then on.
 It never touches the game: no input, no memory reading - it only reads/writes addon files.
@@ -34,11 +39,12 @@ import time
 import traceback
 from pathlib import Path
 
-from . import game, local_ai, wowpaths
+from . import clients, game, local_ai, wowpaths
 
 POLL = 3            # seconds between save-file checks
 HEARTBEAT = 60      # seconds between "companion is alive" writes
-BACKENDS = ["claude", "openai", *local_ai.URLS]
+CLI_BACKENDS = ["claude", "codex", "gemini", "grok"]     # subscription apps, in auto-pick order
+BACKENDS = [*CLI_BACKENDS, *local_ai.URLS, "openai"]
 STATE_FILE = wowpaths.data_dir() / "companion_state.json"
 # Planning tools only: no screenshots in the background (the player didn't ask for one).
 PLAN_TOOLS = ["get_character", "get_plan", "set_plan", "get_quest_xp", "best_xp_quests",
@@ -184,7 +190,7 @@ def ask_now(backend: str, question: str, char: dict) -> None:
         if backend in local_ai.URLS:
             answer = local_ai.ask(local_model(backend), question, char)
         else:
-            fn = run_claude if backend == "claude" else run_openai
+            fn = RUNNERS[backend]
             answer = fn(ask_prompt(question, char["character"]), INSTRUCTIONS)
         answer = " ".join((answer or "").split())
         if not answer:
@@ -219,6 +225,52 @@ def run_claude(prompt: str, instructions: str) -> str:
     if r.returncode != 0:
         raise RuntimeError((r.stderr or r.stdout or f"claude exited {r.returncode}").strip()[-400:])
     return r.stdout.strip()
+
+
+def _need(exe_name: str, app: str) -> str:
+    exe = shutil.which(exe_name)
+    if not exe:
+        raise RuntimeError(f"{app} ('{exe_name}') isn't installed or not on PATH.")
+    c = clients.BY_ID[exe_name]
+    if clients.status(c) != "connected":
+        raise RuntimeError(f"{app} can't see the guide yet. Run: python tools/install.py --connect {c.id}")
+    return exe
+
+
+def _cli(cmd: list[str], app: str, stdin: str | None = None) -> str:
+    work = Path(tempfile.gettempdir()) / "wow-forever-guide-companion"
+    work.mkdir(exist_ok=True)
+    r = subprocess.run(cmd, cwd=work, input=stdin, capture_output=True, text=True, encoding="utf-8", errors="replace",
+                       timeout=20 * 60, stdin=None if stdin is not None else subprocess.DEVNULL, check=False)
+    if r.returncode != 0:
+        raise RuntimeError((r.stderr or r.stdout or f"{app} exited {r.returncode}").strip()[-400:])
+    return r.stdout.strip()
+
+
+def run_codex(prompt: str, instructions: str) -> str:
+    """OpenAI Codex CLI, signed in with ChatGPT. Read-only sandbox: it can't touch files itself; the plan is
+    written by our MCP server's set_plan. Prompt goes on stdin ("-") so long instructions fit on Windows."""
+    exe = _need("codex", "Codex")
+    out = Path(tempfile.gettempdir()) / "wow-forever-guide-companion" / "codex_answer.txt"
+    out.parent.mkdir(exist_ok=True)
+    out.unlink(missing_ok=True)
+    text = _cli([exe, "exec", "--skip-git-repo-check", "--sandbox", "read-only", "-o", str(out), "-"],
+                "codex", stdin=instructions + "\n\n---\n\n" + prompt)
+    return out.read_text(encoding="utf-8").strip() if out.exists() else text
+
+
+def run_gemini(prompt: str, instructions: str) -> str:
+    """Google Gemini CLI, signed in with Google. Only our MCP server is offered to it; our entry is
+    marked trusted by install.py so a background run may call our tools without a prompt."""
+    exe = _need("gemini", "Gemini CLI")
+    return _cli([exe, "--allowed-mcp-server-names", clients.NAME, "--output-format", "text",
+                 "-p", instructions + "\n\n---\n\n" + prompt], "gemini")
+
+
+def run_grok(prompt: str, instructions: str) -> str:
+    """xAI Grok Build, signed in with a Grok subscription. Headless (-p) run."""
+    exe = _need("grok", "Grok Build")
+    return _cli([exe, "-p", instructions + "\n\n---\n\n" + prompt], "grok")
 
 
 def run_openai(prompt: str, instructions: str) -> str:
@@ -264,6 +316,7 @@ def run_openai(prompt: str, instructions: str) -> str:
     raise RuntimeError("OpenAI run took too many steps.")
 
 
+RUNNERS = {"claude": run_claude, "codex": run_codex, "gemini": run_gemini, "grok": run_grok, "openai": run_openai}
 LOCAL: dict = {}     # --url / --model for this run
 
 
@@ -272,7 +325,8 @@ def local_model(backend: str) -> local_ai.Model:
 
 
 def pick_backend(name: str | None) -> str:
-    """Command line > ROB_AI > saved choice > Claude Code > OpenAI key > a local server that's running."""
+    """Command line > ROB_AI > saved choice > a signed-in AI app (Claude Code, Codex, Gemini, Grok; for the
+    last three only if the guide is connected to them) > a local server that's running > OPENAI_API_KEY."""
     name = name or os.environ.get("ROB_AI") or wowpaths.ai_choice().get("backend")
     if name:
         if name not in BACKENDS:
@@ -280,12 +334,16 @@ def pick_backend(name: str | None) -> str:
         return name
     if shutil.which("claude"):
         return "claude"
-    if os.environ.get("OPENAI_API_KEY"):
-        return "openai"
+    for b in ("codex", "gemini", "grok"):
+        if shutil.which(b) and clients.status(clients.BY_ID[b]) == "connected":
+            return b
     found = local_ai.running()
     if found:
         return found
-    raise SystemExit("No AI found: install Claude Code, set OPENAI_API_KEY, or start Ollama / llama.cpp (see SETUP.md).")
+    if os.environ.get("OPENAI_API_KEY"):
+        return "openai"
+    raise SystemExit("No AI found. Sign in to Claude Code, Codex (ChatGPT), Gemini CLI or Grok Build and run "
+                     "'python tools/install.py --connect all', or start Ollama / LM Studio (see SETUP.md).")
 
 
 # ---------------------------------------------------------------- planning
@@ -299,7 +357,7 @@ def plan_now(backend: str, reason: str, char: dict) -> None:
         if backend in local_ai.URLS:
             summary = local_ai.plan(local_model(backend), char)
         else:
-            fn = run_claude if backend == "claude" else run_openai
+            fn = RUNNERS[backend]
             summary = fn(task_prompt(reason, char["character"]), INSTRUCTIONS)
         after = game.read_plan()
         if after.get("updated") == before:

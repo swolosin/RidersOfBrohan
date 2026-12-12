@@ -196,6 +196,70 @@ with tempfile.TemporaryDirectory() as tmp:
     r = run("--check")
     check("installer --check reports", r.returncode == 0 and "RidersOfBrohan:" in r.stdout, r.stdout[-200:])
 
+# ---------------------------------------------------------------- connecting AI apps (clients.py)
+import json  # noqa: E402
+import tomllib  # noqa: E402
+
+from wowguide_mcp import clients  # noqa: E402
+
+with tempfile.TemporaryDirectory() as tmp:
+    home = pathlib.Path(tmp)
+    env = {"HOME": str(home), "USERPROFILE": str(home), "APPDATA": str(home / "Roaming"), "PATH": os.environ.get("PATH", "")}
+    want = {"mac": home / "Library/Application Support/Claude/claude_desktop_config.json",
+            "linux": home / ".config/Claude/claude_desktop_config.json",
+            "windows": home / "Roaming/Claude/claude_desktop_config.json"}
+    for os_name, path in want.items():
+        with mock.patch.object(wowpaths, "system", return_value=os_name), mock.patch.dict(os.environ, env, clear=True):
+            check(f"clients: Claude Desktop settings on {os_name}", clients.BY_ID["claude-desktop"].path() == path, clients.BY_ID["claude-desktop"].path())
+    with mock.patch.dict(os.environ, dict(env, CODEX_HOME=str(home / "cx")), clear=True):
+        check("clients: Codex honours CODEX_HOME", clients.BY_ID["codex"].path() == home / "cx" / "config.toml")
+    with mock.patch.dict(os.environ, env, clear=True):
+        check("clients: Codex default ~/.codex", clients.BY_ID["codex"].path() == home / ".codex" / "config.toml")
+        cmd, args = clients.server_command()
+        check("clients: server command runs our package", args[-1] == "wow-forever-guide-mcp" and str(clients.MCP_DIR) in args, args)
+
+        # JSON: keep everything that's already there
+        cd = clients.BY_ID["claude-desktop"]
+        cd_path = cd.path()
+        cd_path.parent.mkdir(parents=True)
+        cd_path.write_text(json.dumps({"mcpServers": {"other": {"command": "x"}}, "theme": "dark"}), encoding="utf-8")
+        msg = clients.connect(cd)
+        data = json.loads(cd_path.read_text(encoding="utf-8"))
+        check("clients: JSON connect adds our server", data["mcpServers"]["wow-forever-guide"]["args"] == args, msg)
+        check("clients: JSON connect keeps other servers and settings", data["mcpServers"]["other"] == {"command": "x"} and data["theme"] == "dark")
+        check("clients: backup of the original", json.loads(cd_path.with_name(cd_path.name + ".bak").read_text(encoding="utf-8"))["theme"] == "dark")
+        check("clients: second run changes nothing", "already connected" in clients.connect(cd))
+        check("clients: status says connected", clients.status(cd) == "connected" or not cd.installed())
+        clients.disconnect(cd)
+        data = json.loads(cd_path.read_text(encoding="utf-8"))
+        check("clients: disconnect removes only ours", "wow-forever-guide" not in data["mcpServers"] and "other" in data["mcpServers"])
+        cd_path.write_text("{ not json", encoding="utf-8")
+        check("clients: broken settings file left alone", "left" in clients.connect(cd) and cd_path.read_text(encoding="utf-8") == "{ not json")
+
+        # entry shapes each app asks for
+        check("clients: Copilot entry typed stdio with tools", (lambda e: e["type"] == "stdio" and e["tools"] == ["*"])(clients.entry(clients.BY_ID["copilot"])))
+        check("clients: Cursor entry typed stdio", clients.entry(clients.BY_ID["cursor"])["type"] == "stdio")
+        check("clients: Gemini entry trusted (background runs can call our tools)", clients.entry(clients.BY_ID["gemini"])["trust"] is True)
+        check("clients: Claude Desktop entry plain", "type" not in clients.entry(cd))
+
+        # TOML (Codex / ChatGPT desktop, Grok): replace our table and its sub-tables, keep the rest
+        cx = clients.BY_ID["codex"]
+        cx.path().parent.mkdir(parents=True)
+        cx.path().write_text('model = "gpt-5"\n\n[mcp_servers.wow-forever-guide]\ncommand = "old"\n\n[mcp_servers.wow-forever-guide.env]\nX = "1"\n\n'
+                             '[mcp_servers.other]\ncommand = "o"\n', encoding="utf-8")
+        msg = clients.connect(cx)
+        conf = tomllib.loads(cx.path().read_text(encoding="utf-8"))
+        ours = conf["mcp_servers"]["wow-forever-guide"]
+        check("clients: TOML connect replaces the old entry", ours["args"] == args and "env" not in ours, msg)
+        check("clients: TOML connect keeps other settings", conf["model"] == "gpt-5" and conf["mcp_servers"]["other"]["command"] == "o")
+        check("clients: TOML status connected", clients.status(cx) == "connected" or not cx.installed())
+        clients.disconnect(cx)
+        conf = tomllib.loads(cx.path().read_text(encoding="utf-8"))
+        check("clients: TOML disconnect removes only ours", "wow-forever-guide" not in conf["mcp_servers"] and conf["model"] == "gpt-5")
+        gk = clients.BY_ID["grok"]
+        check("clients: Grok writes a new file", "connected" in clients.connect(gk) and "wow-forever-guide" in tomllib.loads(gk.path().read_text(encoding="utf-8"))["mcp_servers"])
+        check("clients: manual steps for every app", all(clients.manual_steps(c) for c in clients.CLIENTS))
+
 # ---------------------------------------------------------------- local models (Ollama, llama.cpp, OpenAI-style)
 import http.server  # noqa: E402
 import json  # noqa: E402
@@ -317,6 +381,40 @@ with tempfile.TemporaryDirectory() as tmp, mock.patch.object(game, "load_charact
 with mock.patch.dict(os.environ, {"OPENAI_API_KEY": "test"}), mock.patch.object(web, "call", return_value=(200, json.dumps(
         {"id": "r", "output": [{"type": "message", "content": [{"type": "output_text", "text": "done"}]}]}))):
     check("openai backend runs", companion.run_openai("x", "y") == "done")
+
+# subscription AI apps: the companion builds the right command and never needs an API key
+check("every non-local backend has a runner", all(b in companion.RUNNERS for b in companion.BACKENDS if b not in local_ai.URLS))
+seen = []
+
+
+def fake_run(cmd, **kw):
+    seen.append((cmd, kw.get("input")))
+    if "-o" in cmd:
+        pathlib.Path(cmd[cmd.index("-o") + 1]).write_text("codex done", encoding="utf-8")
+    return subprocess.CompletedProcess(cmd, 0, stdout="cli done", stderr="")
+
+
+with mock.patch.object(companion.shutil, "which", side_effect=lambda n: f"/bin/{n}"), \
+     mock.patch.object(companion.clients, "status", return_value="connected"), \
+     mock.patch.object(companion.subprocess, "run", side_effect=fake_run):
+    check("codex: answer read from -o file", companion.run_codex("plan", "rules") == "codex done")
+    cmd, stdin = seen[-1]
+    check("codex: exec, read-only sandbox, prompt on stdin", cmd[1] == "exec" and "read-only" in cmd and cmd[-1] == "-" and "rules" in stdin and "plan" in stdin, cmd)
+    check("gemini: only our MCP server offered", companion.run_gemini("plan", "rules") == "cli done" and clients.NAME in seen[-1][0], seen[-1][0])
+    check("grok: headless -p run", companion.run_grok("plan", "rules") == "cli done" and seen[-1][0][1] == "-p")
+with mock.patch.object(companion.shutil, "which", side_effect=lambda n: f"/bin/{n}"), \
+     mock.patch.object(companion.clients, "status", return_value="not connected"):
+    try:
+        companion.run_codex("plan", "rules")
+        check("codex not connected: says how to connect", False)
+    except RuntimeError as e:
+        check("codex not connected: says how to connect", "--connect codex" in str(e), e)
+with mock.patch.dict(os.environ, {"OPENAI_API_KEY": "k"}), mock.patch.object(wowpaths, "ai_choice", return_value={}), \
+     mock.patch.object(companion.shutil, "which", side_effect=lambda n: "/bin/gemini" if n == "gemini" else None), \
+     mock.patch.object(companion.clients, "status", return_value="connected"), \
+     mock.patch.object(companion.local_ai, "running", return_value=None):
+    os.environ.pop("ROB_AI", None)
+    check("auto-pick prefers a signed-in app over an API key", companion.pick_backend(None) == "gemini")
 
 print()
 print(f"{failed} failed" if failed else "All MCP tests passed.")

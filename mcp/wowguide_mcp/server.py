@@ -18,12 +18,20 @@ import time
 from pathlib import Path
 
 from mcp.server.mcpserver import Image, MCPServer
+from mcp.types import ToolAnnotations
 
-from . import bnet, coach, db, everlook, game, wowpaths
+from . import bnet, clients, coach, db, everlook, game, wowpaths
 
 ROOT = Path(__file__).resolve().parents[2]          # repo / package root (has docs/, tools/)
 RESEARCH = ROOT / "docs" / "research"
 PLAYBOOKS = ROOT / "ai"
+
+# Tool hints for MCP hosts (spec: ToolAnnotations). Hosts such as Codex, Gemini CLI and VS Code use them to
+# decide what needs the player's OK, so reads can run without a prompt in a background companion run.
+READ = ToolAnnotations(readOnlyHint=True, openWorldHint=False)          # local files and baked data only
+READ_WEB = ToolAnnotations(readOnlyHint=True, openWorldHint=True)       # also asks Blizzard's API or EverlookDB
+# The three writers only change the addon's own files (Data/Plan.lua, Data/Companion.lua); the game is never touched.
+WRITES = ToolAnnotations(readOnlyHint=False, destructiveHint=False, idempotentHint=True, openWorldHint=False)
 
 INSTRUCTIONS = """\
 You are coaching a World of Warcraft: Forever player through the RidersOfBrohan addon.
@@ -69,9 +77,19 @@ Quest story: the addon keeps a quest journal (the quest text the player read, gi
   words with the lore.
 Shape the experience: set_focus (map = focus | nearby | all, gathering layer, and the XP
   threshold for quests the addon adds on its own). We don't do interface addons: players keep ElvUI etc.
+How the pieces fit (so you can explain or fix any of them):
+  the addon (RidersOfBrohan, Lua, in WoW's Interface/AddOns) records the character into its
+  SavedVariables file when the player types /rob sync; this MCP server (Python, on the same computer)
+  reads that file (get_character) and writes Data/Plan.lua / Data/Companion.lua inside the addon
+  folder (set_plan, set_bars, set_focus), which the game loads on /reload. RidersOfBrohan_Data holds
+  the baked quest/NPC/item data both sides read. The companion (Start Companion launcher) watches the
+  save file and asks whichever AI app the player is signed in to (Claude Code, Codex / ChatGPT,
+  Gemini CLI, Grok Build, or a local model) to plan when the player types /rob plan.
+  Addons can't reach the internet or other programs; files on disk are the only link.
 Setup / install trouble: call system_info first (Windows / macOS / Linux+Wine, the WoW folder it found,
-  which of our addons are installed). Fix with the installer: `python tools/install.py`
-  (`--wow <folder>` if WoW wasn't found). Give OS-specific steps; never assume Windows.
+  which of our addons are installed, which AI apps are on the computer and connected). Fix with the
+  installer: `python tools/install.py` (`--wow <folder>` if WoW wasn't found), `--ai` lists AI apps,
+  `--connect all` (or an app id) adds this server to them. Give OS-specific steps; never assume Windows.
 Playbooks (how to reason; read the matching one first): list_research shows them as playbook_*.md -
   playbook_leveling.md (how to write a good plan), playbook_events.md (reacting to the event log),
   playbook_camping.md (Forever's camps: unlock, buffs, rested XP), playbook_professions.md (ranks,
@@ -95,7 +113,7 @@ done at the same place, plan for it; dungeon and group (elite) quests only with 
 mcp = MCPServer(name="wow-forever-guide", title="WoW: Forever Guide", instructions=INSTRUCTIONS, version="0.1.0")
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ)
 def list_characters() -> list[dict]:
     """Characters with RidersOfBrohan data on this PC, newest sync first."""
     import time
@@ -103,7 +121,7 @@ def list_characters() -> list[dict]:
              "synced_minutes_ago": round((time.time() - c["mtime"]) / 60, 1)} for c in game.character_files()]
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ)
 def get_character(character: str | None = None, include_bags: bool = False, include_spells: bool = False,
                   include_bars: bool = False, include_profile: bool = False) -> dict:
     """The player's synced state: level/XP/rested, zone and position, quest log (objectives, XP each,
@@ -134,13 +152,13 @@ def get_character(character: str | None = None, include_bags: bool = False, incl
     return c
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ)
 def get_plan() -> dict:
     """The plan currently in the addon (message, waypoints, tips, skip_quests, sell_plan)."""
     return game.read_plan()
 
 
-@mcp.tool()
+@mcp.tool(annotations=WRITES)
 def set_plan(message: str, waypoints: list[dict], tips: list[str] | None = None,
              skip_quests: dict[str, str] | None = None, sell_plan: dict[str, dict] | None = None,
              keep_existing_lists: bool = True, max_level: int | None = None,
@@ -218,7 +236,7 @@ def _undecided(waypoints: list[dict], skip: dict) -> list[str]:
             for q in rows]
 
 
-@mcp.tool()
+@mcp.tool(annotations=WRITES)
 def set_bars(bars: list[dict] | None = None, macros: list[dict] | None = None) -> str:
     """Propose action-bar placements and macros. Nothing changes until the player types /rob bars
     (preview) then /rob bars yes (applies, out of combat). Keeps the questing plan as is.
@@ -239,7 +257,7 @@ def set_bars(bars: list[dict] | None = None, macros: list[dict] | None = None) -
     return f"Bar plan written to {path}. Tell the player: /reload, then /rob bars to preview, /rob bars yes to apply."
 
 
-@mcp.tool()
+@mcp.tool(annotations=WRITES)
 def set_focus(map: str | None = None, gather: bool | None = None, opportunities: bool | None = None,
               min_xp_pct: float | None = None) -> str:
     """How busy the in-game map is and which quests the addon may add. Keeps the current plan (player must /reload).
@@ -274,7 +292,7 @@ def _skill(character, name):
     return (v.get("rank") or 1) if isinstance(v, dict) else 1
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ)
 def available_quests(zone: str | None = None, character: str | None = None, above_level: int = 3) -> list[dict]:
     """Quests the character can pick up right now (their faction, class, race, level, finished
     prerequisites), from the baked Forever data the addon uses. zone = in-game zone name to limit it.
@@ -282,7 +300,7 @@ def available_quests(zone: str | None = None, character: str | None = None, abov
     return db.available_quests(_who(character), zone, above_level)
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ)
 def quest_details(quest_ids: list[int], character: str | None = None) -> dict:
     """Baked quest data (offline, instant): giver/turn-in with map positions, objectives (with mob
     levels), XP, chain, kind (dungeon / group / kill / collect / delivery / talk). For a synced
@@ -295,7 +313,7 @@ def quest_details(quest_ids: list[int], character: str | None = None) -> dict:
     return {str(q): db.quest_summary(int(q), w) for q in quest_ids}
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ)
 def quest_story(quest_id: int | None = None, character: str | None = None) -> dict:
     """Answer "why am I on this quest chain, how did we get here": the quest's chain as this character
     plays it (part N of M, every quest before and after it) with what the player's quest journal kept
@@ -321,7 +339,7 @@ def quest_story(quest_id: int | None = None, character: str | None = None) -> di
     return got
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ)
 def quest_history(limit: int = 25, character: str | None = None, zone: str | None = None) -> list[dict]:
     """The player's quest journal, newest first: every quest they opened, accepted or handed in since
     the journal started (title, zone, level, giver, accepted/handed-in times, whether they read its
@@ -339,7 +357,7 @@ def quest_history(limit: int = 25, character: str | None = None, zone: str | Non
     return rows[:max(1, limit)]
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ)
 def quest_spots(quest_id: int, character: str | None = None, limit: int = 4) -> list[dict]:
     """Every place to work on a quest, best first for the character's level: each mob camp or object
     spot with the mob's level, how it plays for them (fit: gray / easy / even / hard / deadly), elite,
@@ -348,7 +366,7 @@ def quest_spots(quest_id: int, character: str | None = None, limit: int = 4) -> 
     return db.objective_spots(int(quest_id), _who(character), limit)
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ)
 def coach_advice(character: str | None = None) -> dict:
     """What the in-game coaches would tell this character now (`/rob camp`, `/rob prof`, `/rob class`): the
     camping unlock quest and where it is, their campfire and which camp object each profession can
@@ -361,7 +379,7 @@ def coach_advice(character: str | None = None) -> dict:
     return coach.advice(snap, w)
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ)
 def recommend_zones(character: str | None = None, limit: int = 6) -> dict:
     """Where the character should quest now: zones ranked by solo quest XP at their level (gray and
     far-too-high quests left out), with how many quests there need a group or a dungeon. Forever
@@ -377,7 +395,7 @@ def recommend_zones(character: str | None = None, limit: int = 6) -> dict:
     return {"zones": zones, "same_place_groups_in_top_zone": batch}
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ)
 def find_npc_service(query: str, character: str | None = None, zone: str | None = None) -> list[dict]:
     """Nearest NPCs offering a service, friendly to the character's faction: "herbalism trainer",
     "mage trainer", "flight master", "innkeeper", "repair", "banker", "fishing supplies"...
@@ -388,7 +406,7 @@ def find_npc_service(query: str, character: str | None = None, zone: str | None 
     return db.find_service(query, w["faction"], db.zone_name(w["mapID"]), w.get("x"), w.get("y"))
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ)
 def profession_plan(profession: str, skill: int | None = None, character: str | None = None) -> dict:
     """What to craft next to level a profession: orange/yellow recipes at this skill with reagents and
     where to learn each (trainer / recipe + vendor). skill defaults to the character's current skill.
@@ -397,7 +415,7 @@ def profession_plan(profession: str, skill: int | None = None, character: str | 
     return {"profession": profession, "skill": skill, "craft_next": db.leveling_recipes(profession, skill)}
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ)
 def gathering_spots(zone: str, profession: str = "herbalism", skill: int | None = None,
                     character: str | None = None) -> dict:
     """Best herb/ore areas in a zone for a gathering skill (densest nodes that still give skill-ups),
@@ -410,7 +428,7 @@ def gathering_spots(zone: str, profession: str = "herbalism", skill: int | None 
     return {"zone": zone, "skill": skill, "spots": spots, "note": note}
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ_WEB)
 def blizzard_quests(quest_ids: list[int]) -> dict:
     """Blizzard's official WoW Forever data for quest IDs (Battle.net API): title, zone, faction,
     level and prerequisite requirements, XP, money, reputation, reward items, quest text.
@@ -418,14 +436,14 @@ def blizzard_quests(quest_ids: list[int]) -> dict:
     return {str(q): bnet.quest(q) for q in quest_ids}
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ_WEB)
 def blizzard_zone_quests(zone: str) -> list[dict]:
     """Every quest Blizzard lists for a zone in WoW Forever (id + title), e.g. "Duskwood".
     Use it to find the right quest IDs before set_plan."""
     return bnet.zone_quests(zone)
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ_WEB)
 def quest_locations(quest_ids: list[int]) -> dict:
     """WHERE everything for a quest is in WoW Forever (EverlookDB, current build): giver and
     turn-in NPC with map coords (plus where real players recorded them), objective mobs with their
@@ -441,7 +459,7 @@ def quest_locations(quest_ids: list[int]) -> dict:
     return out
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ_WEB)
 def npc_info(npc_ids: list[int]) -> dict:
     """WoW Forever NPC/mob: name, level, every spawn point, densest camp, top item drops."""
     out = {}
@@ -453,13 +471,13 @@ def npc_info(npc_ids: list[int]) -> dict:
     return out
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ_WEB)
 def item_sources(item_ids: list[int]) -> dict:
     """WoW Forever item: which mobs drop it (chance, level, zone), objects/nodes, vendors."""
     return {str(i): everlook.item(i) for i in item_ids[:25]}
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ)
 def get_quest_xp(quest_ids: list[int]) -> dict:
     """Full Forever XP and quest level for quest IDs: our baked Forever data, overridden by QuestieDB's
     traces of real Forever players when Questie is installed. XP is reduced if the player is well
@@ -474,7 +492,7 @@ def _xp_table() -> dict[int, tuple[int, int, str]]:
     return out
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ)
 def best_xp_quests(min_level: int, max_level: int, limit: int = 30) -> list[dict]:
     """Highest-XP quests with quest level in [min_level, max_level], with name, zone, giver and
     whether it's a dungeon quest (use quest_details for coordinates)."""
@@ -489,7 +507,7 @@ def best_xp_quests(min_level: int, max_level: int, limit: int = 30) -> list[dict
     return out
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ)
 def get_prices(item_ids: list[int]) -> dict:
     """Auction prices from the TradeSkillMaster desktop app's realm data (copper). Needs TSM +
     its desktop app; returns {} otherwise."""
@@ -502,7 +520,7 @@ def get_prices(item_ids: list[int]) -> dict:
     return {"prices": out, "data": meta}
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ)
 def screenshot_game() -> Image:
     """Picture of the WoW window only (not the rest of the desktop). Ask the player first -
     anything on top of the game window (chat apps) is captured too. On macOS/Linux this returns the
@@ -532,14 +550,19 @@ def _latest_game_screenshot(max_age_min: int = 15) -> Image:
     return Image(data=p.read_bytes(), format=fmt)
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ)
 def system_info() -> dict:
     """What this computer is (Windows / macOS / Linux+Wine), where WoW Forever is installed, whether
-    our addons are there, and where our data lives. Call this first when helping someone set up."""
-    return wowpaths.describe()
+    our addons are there, where our data lives, and which AI apps are on this computer and whether
+    this server is connected to them. Call this first when helping someone set up."""
+    info = wowpaths.describe()
+    info["repo"] = str(Path(__file__).resolve().parents[2])
+    info["ai_apps"] = clients.overview()
+    info["connect_ai"] = "python tools/install.py --connect all   (or an id from ai_apps; --ai to list)"
+    return info
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ)
 def list_research() -> list[str]:
     """Saved WoW: Forever research notes (routes, quest walkthroughs, class guides, addon API rules)
     and the AI playbooks (playbook_*.md: how to write a plan, how to reason on events)."""
@@ -548,7 +571,7 @@ def list_research() -> list[str]:
     return books + notes
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ)
 def read_research(name: str, max_chars: int = 40000) -> str:
     """Read one research note or playbook from list_research."""
     name = Path(name).name

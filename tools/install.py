@@ -8,6 +8,9 @@ tools, and prints the exact settings to connect an AI app on this machine.
     python tools/install.py --check       only report what it sees, change nothing
     python tools/install.py --wow PATH    use this WoW folder (the root or its _forever_ folder)
     python tools/install.py --link        developer mode: link to this folder instead of copying
+    python tools/install.py --ai          list the AI apps on this computer and whether they're connected
+    python tools/install.py --connect all add the guide to every AI app found (or name them: claude-desktop codex ...)
+    python tools/install.py --disconnect all   take it out again
 
 Standard library only. Close the game first (WoW only reads addons at startup).
 """
@@ -15,7 +18,6 @@ from __future__ import annotations
 
 import argparse
 import importlib.util
-import json
 import os
 import shutil
 import subprocess
@@ -31,11 +33,14 @@ OLD_NAMES = ("ClaudeGuide", "ClaudeGuideDB", "ClaudeGuideUI")
 def _load(name: str, path: Path):
     spec = importlib.util.spec_from_file_location(name, path)
     mod = importlib.util.module_from_spec(spec)
+    sys.modules[name] = mod
     spec.loader.exec_module(mod)
     return mod
 
 
-wp = _load("wowpaths", ROOT / "mcp" / "wowguide_mcp" / "wowpaths.py")
+PKG = ROOT / "mcp" / "wowguide_mcp"
+wp = _load("wowpaths", PKG / "wowpaths.py")
+clients = _load("clients", PKG / "clients.py")
 
 
 def say(msg: str = "") -> None:
@@ -107,24 +112,62 @@ def ask_for_wow() -> Path | None:
     return Path(raw).expanduser() if raw else None
 
 
+def ai_status() -> None:
+    say("\nAI apps on this computer (sign in with your normal subscription; no API key needed):")
+    for row in clients.overview():
+        say(f"  {row['app']:<40} {row['status']:<22} ({row['id']})")
+    say("Connect them all:  python tools/install.py --connect all")
+
+
+def pick(names: list[str]) -> list:
+    if not names or names == ["all"]:
+        return [c for c in clients.CLIENTS if c.installed()]
+    bad = [n for n in names if n not in clients.BY_ID]
+    if bad:
+        raise SystemExit(f"Unknown app(s): {', '.join(bad)}. Choose from: {', '.join(clients.BY_ID)}")
+    return [clients.BY_ID[n] for n in names]
+
+
+def connect(names: list[str], undo: bool = False) -> int:
+    found = pick(names)
+    if not found:
+        say("No supported AI app found. Install one (Claude Desktop, ChatGPT desktop / Codex, Gemini CLI, Grok Build,")
+        say("Cursor, GitHub Copilot or LM Studio) and run this again, or see SETUP.md for the settings to paste.")
+        return 1
+    if not undo and not shutil.which("uv"):
+        say(uv_hint())
+    for c in found:
+        say("  " + (clients.disconnect(c) if undo else clients.connect(c)))
+    if not undo:
+        say("Restart any AI app that was open so it picks up the change.")
+    return 0
+
+
+def uv_hint() -> str:
+    cmd = ('powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"'
+           if wp.system() == "windows" else "curl -LsSf https://astral.sh/uv/install.sh | sh")
+    return f"  uv isn't installed yet (it runs the AI tools). Install it once:\n    {cmd}\n  then run this again."
+
+
 def ai_settings() -> None:
-    mcp_dir = ROOT / "mcp"
-    uv = shutil.which("uv")
-    say("\nConnect an AI (pick the one you use):")
-    if not uv:
-        say("  First install uv (runs the AI tools, one time):")
-        if wp.system() == "windows":
-            say('    powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"')
-        else:
-            say("    curl -LsSf https://astral.sh/uv/install.sh | sh")
-    args = ["run", "--directory", str(mcp_dir), "wow-forever-guide-mcp"]
-    say("  Claude Desktop / Cursor / any MCP app - add to its MCP settings:")
-    say("    " + json.dumps({"mcpServers": {"wow-forever-guide": {"command": "uv", "args": args}}}))
-    say("  Claude Code:  claude mcp add wow-forever-guide -- uv " + " ".join(f'"{a}"' if " " in a else a for a in args))
-    say("  Codex (~/.codex/config.toml):")
-    say('    [mcp_servers.wow-forever-guide]\n    command = "uv"\n    args = ' + json.dumps(args))
+    """After an install: offer to connect the AI apps found; print paste-in settings for the rest."""
+    found = [c for c in clients.CLIENTS if c.installed()]
+    say("\nConnect an AI so it can read your character and write the in-game plan.")
+    if not shutil.which("uv"):
+        say(uv_hint())
+    todo = [c for c in found if clients.status(c) not in ("connected",)]
+    if todo and sys.stdin and sys.stdin.isatty():
+        say("  Found: " + ", ".join(c.name for c in todo))
+        if input("  Add Riders of Brohan to these apps? [Y/n] ").strip().lower() in ("", "y", "yes"):
+            for c in todo:
+                say("  " + clients.connect(c))
+            todo = []
+    for c in todo:
+        say(f"  {c.name}: {clients.manual_steps(c)}")
+    if not found:
+        say("  No AI app found. Settings for each app are in SETUP.md; run 'python tools/install.py --ai' later.")
     launcher = {"windows": "Start Companion.cmd", "mac": "Start Companion.command", "linux": "start-companion.sh"}[wp.system()]
-    say(f"  Or just run '{launcher}' while you play (uses Claude Code or an OpenAI key).")
+    say(f"  Or run '{launcher}' while you play: it uses whichever AI app you're signed in to.")
 
 
 def main() -> int:
@@ -133,7 +176,17 @@ def main() -> int:
     ap.add_argument("--check", action="store_true", help="report only")
     ap.add_argument("--link", action="store_true", help="developer mode: link instead of copy")
     ap.add_argument("--no-ai-help", action="store_true")
+    ap.add_argument("--ai", action="store_true", help="list AI apps and whether the guide is connected")
+    ap.add_argument("--connect", nargs="*", metavar="APP", help="connect the guide to AI apps ('all' or ids)")
+    ap.add_argument("--disconnect", nargs="*", metavar="APP", help="remove the guide from AI apps")
     a = ap.parse_args()
+    if a.ai:
+        ai_status()
+        return 0
+    if a.connect is not None:
+        return connect(a.connect)
+    if a.disconnect is not None:
+        return connect(a.disconnect, undo=True)
 
     info = wp.describe()
     say(f"Riders of Brohan installer - {info['os']} ({info['os_version']}, {info['cpu']})")

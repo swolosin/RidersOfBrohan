@@ -46,10 +46,10 @@ ns.charDefaults = {
 	questing = true,      -- questing mode: arrow + guidance (/rob questing on|off)
 	gather   = "herb",    -- "herb" | "mine"
 	skipped  = {},        -- [key] = time() skipped until
-	snapshot = {},        -- state exported for Claude Code (written on /reload / logout)
-	log      = {},        -- recent notable events for Claude Code
+	snapshot = {},        -- state exported for the AI tools (written on /reload / logout)
+	log      = {},        -- recent notable events for the AI tools
 	seenNotes = nil,      -- Plan.updated value already shown
-	errors   = {},        -- captured addon errors for Claude Code
+	errors   = {},        -- captured addon errors for the AI tools
 	selftest = {},        -- last /rob selftest report
 	journal  = {},        -- [questID] = quests you opened/accepted/handed in, with their text (Narrator.lua)
 }
@@ -90,7 +90,7 @@ function ns:On(event, fn)
 end
 
 -- Error capture: errors are kept (deduplicated) in RidersOfBrohanCharDB.errors so
--- Claude Code can read them after /rob sync. Printed once per session in chat.
+-- the AI tools can read them after /rob sync. Printed once per session in chat.
 local seenErr = {}
 local function Traceback(err)
 	local stack = debugstack and debugstack(2, 6, 0) or ""
@@ -174,7 +174,7 @@ function ns.Banner(msg)
 	end
 end
 
--- Append to the log Claude Code reads between sessions
+-- Append to the log the AI tools read between sessions
 function ns.Log(kind, text)
 	if not ns.char then return end
 	local log = ns.char.log

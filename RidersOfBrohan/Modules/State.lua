@@ -1,5 +1,5 @@
 -- RidersOfBrohan: reads player state (quests, professions, xp, bags) and keeps a
--- snapshot in RidersOfBrohanCharDB.snapshot so Claude Code can read it from
+-- snapshot in RidersOfBrohanCharDB.snapshot so the AI tools can read it from
 -- WTF\...\SavedVariables\RidersOfBrohan.lua after a /reload or logout.
 local _, ns = ...
 
@@ -189,7 +189,7 @@ function State.Bags()
 	return out
 end
 
--- Snapshot for Claude Code ---------------------------------------------------------
+-- Snapshot for the AI tools ------------------------------------------------------
 -- Blizzard's Single-Button Assistant (one-button rotation), if this client has it
 function State.Assisted()
 	local A = C_AssistedCombat
@@ -299,7 +299,7 @@ function State.Snapshot()
 	return s
 end
 
--- Event log Claude Code reads --------------------------------------------------------
+-- Event log the AI tools read ------------------------------------------------------
 ns:On("PLAYER_LEVEL_UP", function(_, level) ns.Log("level", "Reached level " .. tostring(level)) end)
 ns:On("QUEST_ACCEPTED", function(_, a, b)
 	local id = b or a

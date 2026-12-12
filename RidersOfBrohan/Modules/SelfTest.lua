@@ -1,5 +1,5 @@
 -- RidersOfBrohan: /rob selftest - checks every game API the addon depends on, in the
--- live client, and saves the report for Claude Code (read after /rob sync).
+-- live client, and saves the report for the AI tools (read after /rob sync).
 local _, ns = ...
 
 local T = {}

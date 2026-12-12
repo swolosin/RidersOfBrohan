@@ -4,7 +4,7 @@
 -- hubs = main questing town per faction, x/y in map percent.
 --        Hub coordinates are the CLASSIC positions; Forever zones may have been
 --        revised. Coordinates are only a fallback: when Questie is loaded the guide
---        points at real quest givers instead. Report a wrong hub to Claude Code.
+--        points at real quest givers instead. Report a wrong hub to your AI (or open an issue).
 -- Zones new in Forever (Zephras Isle, Riverglades, Shen'dralas, Mount Hyjal) have
 -- no verified hub yet - the guide uses Questie quest givers there.
 local _, ns = ...
