@@ -21,6 +21,7 @@ local function Help()
 		"|cffffff00/rob cleanup|r - list quests not on your plan   |cffffff00/rob cleanup yes|r - abandon them",
 		"|cffffff00/rob route|r - leveling route   |cffffff00/rob dungeons|r - dungeons for your level",
 		"|cffffff00/rob camp|r - what camping can do for you now (campfire, your profession's object, rested XP)",
+		"|cffffff00/rob prof|r - professions: when to train the next rank, skills behind your level, free slots",
 		"|cffffff00/rob completionist on|off|r - take every at-level quest in your area (on) or only the best XP",
 		"|cffffff00/rob ah|r - what's worth selling; at the AH, click an item and the form is filled in",
 		"|cffffff00/rob sync|r - save your state for your AI (reloads UI)   |cffffff00/rob selftest|r - check everything works",
@@ -291,6 +292,7 @@ Handle = function(msg)
 	elseif cmd == "route" then Route()
 	elseif cmd == "dungeons" then Dungeons()
 	elseif cmd == "camp" or cmd == "camping" then ns.Camp.Report()
+	elseif cmd == "prof" or cmd == "profs" or cmd == "professions" then ns.Professions.Report()
 	elseif cmd == "completionist" then Toggle("completionist", "Completionist (do every at-level quest in your area)", rest:lower())
 	elseif cmd == "ah" then ns.Auction.Report()
 	elseif cmd == "selftest" or cmd == "test" then ns.SelfTest.Print()

@@ -508,6 +508,25 @@ def main():
         check("camp: tier 2 blueprint named when close", "Rock Garden" in a.get("up:Mining", "") and "Relic Guardian" in a["up:Mining"], a)
         check("camp: melee told which camps to look for", "Sharpening Wheel" in a["role"])
         check("camp: nothing invents a campfire reputation", not any("reputation" in t.lower() for t in a.values()))
+        # profession coach (pure)
+        Prof = ns.Professions
+        def padv(ctx):
+            return {a.key: a.text for a in Prof.Advice(lua.eval(ctx)).values()}
+        a = padv("{ level = 9, professions = { Herbalism = { rank = 70, max = 75 }, Mining = { rank = 30, max = 75 } } }")
+        check("prof: capped before level 10 -> says when Journeyman opens", "level 10" in a.get("cap:Herbalism", "") and "Journeyman" in a["cap:Herbalism"], a)
+        check("prof: not near the cap -> no rank advice", not any(k.endswith("Mining") for k in a), a)
+        check("prof: First Aid suggested", "firstaid" in a)
+        check("prof: both primary slots used -> no slot advice", "slot" not in a)
+        a = padv("{ level = 22, professions = { Skinning = { rank = 150, max = 150 }, Tailoring = { rank = 60, max = 150 }, ['First Aid'] = { rank = 150, max = 150 } } }")
+        check("prof: capped at 150, level 20+ -> train Expert", "Expert Skinning" in a.get("train:Skinning", "") and "no more skill-ups" in a["train:Skinning"], a)
+        check("prof: First Aid Expert comes from a book, not the trainer", "Under Wraps" in a.get("train:First Aid", ""), a)
+        a = padv("{ level = 24, professions = { Skinning = { rank = 60, max = 75 }, Herbalism = { rank = 50, max = 150 } } }")
+        check("prof: skinning behind level-24 mobs (need 120)", "need 120" in a.get("behind:Skinning", ""), a)
+        check("prof: herbalism far behind -> gather on route", "about 120" in a.get("behind:Herbalism", ""), a)
+        a = padv("{ level = 24, professions = { Herbalism = { rank = 110, max = 150 } } }")
+        check("prof: herbalism close enough -> quiet", "behind:Herbalism" not in a, a)
+        check("prof: one free slot named", "1 free profession slot" in a.get("slot", ""), a)
+        check("prof: skinning formula", [ns.ProfessionRules.SkinSkill(x) for x in (15, 20, 30)] == [50, 100, 150])
         # extra quests: stand on a quest giver in Elwynn; never asks, only adds what's on the way
         lua.execute("WOW.level = 9 WOW.quests = {} WOW.keepNotes = ns_notes")
         keepNotes = ns.Plan
