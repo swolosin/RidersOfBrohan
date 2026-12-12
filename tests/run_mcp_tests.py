@@ -368,6 +368,76 @@ with mock.patch.object(everlook, "fetch", return_value={"columns": ["name"], "ro
 check("everlook query: rows cut with a note", len(r["rows"]) == 10 and "80" in r["cut"] and r["total"] == 80, r.keys())
 with mock.patch.object(everlook, "search", side_effect=OSError("offline")):
     check("everlook tool: network trouble is an answer", "offline" in server.everlook_search("x")["error"])
+with mock.patch.object(everlook, "_cached", return_value={"results": [
+        {"id": 1, "kind": "item", "name": "A", "url": "https://evil.example/x", "page": "//evil.example/y",
+         "links": {"md": "http://everlookdb.com/item/1.md", "ok": "https://everlookdb.com/item/1"}}]}):
+    row = everlook.search("a")[0]
+check("everlook search: links elsewhere dropped, EverlookDB https kept", "url" not in row and row["page"] == "https://everlookdb.com/item/1"
+      and row["links"] == {"ok": "https://everlookdb.com/item/1"}, row)
+with mock.patch.object(everlook, "npc", side_effect=OSError("offline")), mock.patch.object(everlook, "item", side_effect=OSError("offline")):
+    check("npc_info: network trouble is an answer", "offline" in server.npc_info([46])["46"]["error"])
+    check("item_sources: network trouble is an answer", "offline" in server.item_sources([2589])["2589"]["error"])
+
+import json  # noqa: E402
+import threading  # noqa: E402
+
+# disk cache: misses expire, hits stay, two processes don't wipe each other, threads don't collide
+from wowguide_mcp import bnet  # noqa: E402
+from wowguide_mcp.cache import JsonCache  # noqa: E402
+
+with tempfile.TemporaryDirectory() as tmp:
+    f = pathlib.Path(tmp) / "c.json"
+    f.write_text(json.dumps({"quest": {"1": None, "2": {"n": "old"}}}), encoding="utf-8")
+    a, b = JsonCache(f), JsonCache(f)
+    check("cache: an old miss without a stamp is asked again", a.fresh("quest", "1") == (False, None))
+    check("cache: an old hit without a stamp is kept", a.fresh("quest", "2") == (True, {"n": "old"}))
+    a.put("quest", "3", None)
+    check("cache: a new miss is fresh for now", a.fresh("quest", "3") == (True, None))
+    with mock.patch("wowguide_mcp.cache.time.time", return_value=__import__("time").time() + 8 * 86400):
+        check("cache: ... and asked again after a week", a.fresh("quest", "3") == (False, None) and a.fresh("quest", "2")[0])
+    a.save()
+    b.put("npc", "9", {"n": "b"})
+    b.save()
+    merged = json.loads(f.read_text(encoding="utf-8"))
+    check("cache: saves merge with what another process wrote", "3" in merged["quest"] and merged["npc"]["9"] == {"n": "b"}
+          and merged["quest"]["2"] == {"n": "old"}, merged)
+    check("cache: bulk readers still see plain values", merged["quest"]["2"] == {"n": "old"} and "_t" in merged)
+
+    def hammer(n):
+        for i in range(40):
+            a.put("quest", f"{n}-{i}", i)
+            a.save()
+    ts = [threading.Thread(target=hammer, args=(n,)) for n in range(4)]
+    for t in ts:
+        t.start()
+    for t in ts:
+        t.join()
+    final = json.loads(f.read_text(encoding="utf-8"))
+    check("cache: threads saving at once lose nothing", all(f"{n}-{i}" in final["quest"] for n in range(4) for i in range(40))
+          and not list(pathlib.Path(tmp).glob("*.tmp")))
+
+# set_focus is not a new plan (a new `updated` resets the player's place in the waypoints)
+with tempfile.TemporaryDirectory() as tmp, mock.patch.object(game, "NOTES", pathlib.Path(tmp) / "Plan.lua"):
+    game.write_plan({"updated": "plan-1", "waypoints": [{"title": "a", "zone": "Duskwood", "x": 1, "y": 1, "travel": True}]})
+    server.set_focus(map="nearby")
+    p = game.read_plan()
+    check("set_focus keeps the plan's stamp", p["updated"] == "plan-1" and p["focus"] == {"map": "nearby"}, p)
+    with mock.patch.object(server.bnet, "available", return_value=True), \
+         mock.patch.object(server.bnet, "check_waypoints", side_effect=RuntimeError("Blizzard API 401")), \
+         mock.patch.object(server.everlook, "check_waypoints", return_value=[]), mock.patch.object(server, "_undecided", return_value=[]):
+        out = server.set_plan("hi", [{"title": "b", "zone": "Duskwood", "x": 2, "y": 2, "travel": True}])
+    check("set_plan: Battle.net error still writes the plan", "Plan written" in out and "401" in out and game.read_plan()["message"] == "hi", out)
+
+# Battle.net trouble never costs the player their plan
+with mock.patch.object(bnet, "quest", side_effect=OSError("network down")):
+    errs, warns = bnet.check_waypoints([{"title": "x", "zone": "Duskwood", "x": 1, "y": 1, "pickup": 56}])
+check("bnet: offline is a warning, not an error", errs == [] and "not verified" in warns[0], (errs, warns))
+with mock.patch.object(bnet, "credentials", side_effect=RuntimeError("none")) as cred:
+    bnet._available = None
+    bnet.available()
+    bnet.available()
+    check("bnet: credentials looked up once per process", cred.call_count == 1)
+    bnet._available = None
 links = server.source_links("quest", [176])["176"]
 check("links: Wowhead Forever page", links["wowhead"] == "https://www.wowhead.com/forever/quest=176")
 check("links: EverlookDB page and markdown", links["everlookdb"].endswith("/quest/176") and links["everlookdb_markdown"].endswith(".md"))

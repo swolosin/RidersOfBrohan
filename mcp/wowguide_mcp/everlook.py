@@ -6,13 +6,12 @@ and where they stand, objective mobs with every spawn point, items with drop cha
 levels. Data credits (shown by EverlookDB): game client, Blizzard API, EG Link (CC BY 4.0),
 classic-db / CMaNGOS (GPL-3.0; spawns + drop rates are Classic estimates), AllTheThings (MIT).
 
-Everything fetched is cached on disk (wowpaths.data_dir()/everlook_cache.json) and
-requests are throttled below the published limit.
+Everything fetched is cached on disk (wowpaths.data_dir()/everlook_cache.json; misses expire
+after a week, see cache.py) and requests are throttled below the published limit.
 """
 from __future__ import annotations
 
 import json
-import os
 import threading
 import time
 import urllib.error
@@ -20,6 +19,7 @@ import urllib.parse
 import urllib.request
 
 from . import wowpaths
+from .cache import JsonCache
 
 BASE = "https://everlookdb.com"
 UA = "wow-forever-guide/0.1 (personal companion)"
@@ -28,26 +28,12 @@ MIN_GAP = 0.3  # seconds between requests (< 5/s)
 
 _lock = threading.Lock()
 _last = 0.0
-_cache: dict | None = None
+_store = JsonCache(CACHE)
 
 
 def _load() -> dict:
-    global _cache
-    if _cache is None:
-        try:
-            with open(CACHE, encoding="utf-8") as f:
-                _cache = json.load(f)
-        except (OSError, ValueError):
-            _cache = {}
-    return _cache
-
-
-def _save() -> None:
-    os.makedirs(os.path.dirname(CACHE), exist_ok=True)
-    tmp = CACHE + ".tmp"
-    with open(tmp, "w", encoding="utf-8") as f:
-        json.dump(_cache, f)
-    os.replace(tmp, CACHE)
+    """The whole cache (crawl progress counts)."""
+    return _store.data()
 
 
 def fetch(path: str, bad_request_ok: bool = False) -> dict | list | None:
@@ -81,27 +67,22 @@ def fetch(path: str, bad_request_ok: bool = False) -> dict | list | None:
     return None
 
 
-_dirty = 0
 SAVE_EVERY = 1  # bulk crawls raise this; the cache file gets big
 
 
 def _cached(kind: str, key: str, path: str) -> dict | None:
-    global _dirty
-    c = _load().setdefault(kind, {})
-    if key not in c:
-        c[key] = fetch(path)
-        _dirty += 1
-        if _dirty >= SAVE_EVERY:
-            _save()
-            _dirty = 0
-    return c[key]
+    ok, value = _store.fresh(kind, key)
+    if ok:
+        return value
+    value = fetch(path)  # outside any lock: other lookups go on meanwhile
+    _store.put(kind, key, value)
+    if _store.dirty >= SAVE_EVERY:
+        _store.save()
+    return value
 
 
 def flush() -> None:
-    global _dirty
-    if _dirty:
-        _save()
-        _dirty = 0
+    _store.save()
 
 
 def _lst(v, n=None) -> list:
@@ -308,7 +289,14 @@ SEARCH_KINDS = ("item", "spell", "quest", "npc", "enchant")
 
 
 def _abs(url):
-    return BASE + url if isinstance(url, str) and url.startswith("/") else url
+    """Site-relative paths made absolute; absolute links kept only when they point at EverlookDB
+    itself over https, so a search answer can't hand the AI a link to anywhere else."""
+    if not isinstance(url, str):
+        return None
+    if url.startswith("/") and not url.startswith("//"):
+        return BASE + url
+    parts = urllib.parse.urlsplit(url)
+    return url if parts.scheme == "https" and parts.hostname in ("everlookdb.com", "www.everlookdb.com") else None
 
 
 def _matches(j) -> list:
@@ -337,9 +325,11 @@ def search(q: str, kind: str | None = None, limit: int = 20) -> list[dict]:
         for k in ("url", "page", "md", "json"):
             if k in row:
                 row[k] = _abs(row[k])
+                if row[k] is None:
+                    del row[k]
         links = m.get("links") or m.get("urls")
         if isinstance(links, dict):
-            row["links"] = {k: _abs(v) for k, v in links.items() if isinstance(v, str)}
+            row["links"] = {k: u for k, u in ((k, _abs(v)) for k, v in links.items()) if u}
         if row.get("kind") and row.get("id") is not None:
             row.setdefault("page", f"{BASE}/{row['kind']}/{row['id']}")
         out.append(row)

@@ -196,7 +196,10 @@ def set_plan(message: str, waypoints: list[dict], tips: list[str] | None = None,
     warns: list[str] = []
     if bnet.available():
         game.validate_waypoints([dict(w) for w in waypoints])
-        errs, warns = bnet.check_waypoints(waypoints)
+        try:
+            errs, warns = bnet.check_waypoints(waypoints)
+        except Exception as e:  # noqa: BLE001 - Blizzard down / offline: warn, never lose the plan
+            errs, warns = [], [f"Blizzard check skipped ({type(e).__name__}: {str(e)[:120]}); quest IDs not verified"]
         if errs and not allow_unverified_quests:
             raise ValueError("Plan refused - fix these quest IDs (use blizzard_zone_quests / blizzard_quests):\n" + "\n".join(errs))
         warns = errs + warns
@@ -281,7 +284,8 @@ def set_focus(map: str | None = None, gather: bool | None = None, opportunities:
         if v is not None:
             focus[k] = v
     cur["focus"] = game.validate_focus(focus)
-    cur["updated"] = None
+    # keep `updated`: a new stamp tells the addon (and the companion) it's a new plan and resets the
+    # player's progress through the waypoints; a focus change isn't one (same as set_bars)
     game.write_plan(cur)
     return f"Focus set to {cur['focus']}. Tell the player to /reload."
 
@@ -471,7 +475,11 @@ def npc_info(npc_ids: list[int]) -> dict:
     """WoW Forever NPC/mob: name, level, every spawn point, densest camp, top item drops."""
     out = {}
     for n in npc_ids[:25]:
-        v = everlook.npc(n)
+        try:
+            v = everlook.npc(n)
+        except Exception as e:  # noqa: BLE001 - network trouble is an answer, not a crash
+            out[str(n)] = {"error": f"EverlookDB didn't answer: {e}"}
+            continue
         if v:
             v = dict(v, camp=everlook._area(v["spawns"]), spawns=v["spawns"][:40])
         out[str(n)] = v
@@ -481,7 +489,13 @@ def npc_info(npc_ids: list[int]) -> dict:
 @mcp.tool(annotations=READ_WEB)
 def item_sources(item_ids: list[int]) -> dict:
     """WoW Forever item: which mobs drop it (chance, level, zone), objects/nodes, vendors."""
-    return {str(i): everlook.item(i) for i in item_ids[:25]}
+    out = {}
+    for i in item_ids[:25]:
+        try:
+            out[str(i)] = everlook.item(i)
+        except Exception as e:  # noqa: BLE001 - network trouble is an answer, not a crash
+            out[str(i)] = {"error": f"EverlookDB didn't answer: {e}"}
+    return out
 
 
 @mcp.tool(annotations=READ)
