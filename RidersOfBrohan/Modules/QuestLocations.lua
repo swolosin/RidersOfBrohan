@@ -34,7 +34,7 @@ function L.Reported(id, kind, c) return c ~= nil and c[1] ~= nil and Wrong(id, k
 local function DistPct(map, x, y) return ns.Map.FromPlayer(map, x / 100, y / 100) end
 
 -- The spots, and how many were left out because the player marked them wrong (/rob wrong).
-local function Spots(id)
+local function Compute(id)
 	local QD, out, dropped = ns.QuestData, {}, 0
 	local q = QD.Quest(id)
 	if not q then return out, 0 end
@@ -50,7 +50,61 @@ local function Spots(id)
 	end
 	return out, dropped
 end
-function L.ObjectiveSpots(id) return (Spots(id)) end
+
+-- Spot cache: DB.BestSpot rates every camp of every mob that counts, and the guide asks for every
+-- quest in your log on each pick (2026-12-12: 20 quests = 20 BestSpot calls, over 1 MB of garbage per
+-- pick, every few seconds while standing at a camp). An answer is kept per quest until something it
+-- depends on changes: the quest data (CG_QUESTDATA_CHANGED: accept, turn-in, level up), which of its
+-- objectives are done, your level, the /rob wrong list, or you moved CACHE_YARDS from where it was
+-- worked out (camps are ordered by distance). Callers change the spots they get (kind, key, note), so
+-- the cached ones are handed out as copies. (tested)
+L.CACHE_YARDS = 40
+local cache = {}
+L.stats = { hits = 0, misses = 0 }
+function L.ResetCache() cache = {} end
+ns:On("CG_QUESTDATA_CHANGED", L.ResetCache)
+
+-- which objectives are done, as one number (Pins.Progress is read once per frame anyway)
+local function DoneSig(id)
+	local p, sig = ns.Pins.Progress(id), 0
+	for i, v in pairs(p.kills) do if v then sig = sig + 2 ^ i end end
+	for item, v in pairs(p.items) do if v then sig = sig + item * 1024 end end
+	return sig
+end
+
+local function Fresh(e, level, sig, wl)
+	if e.level ~= level or e.sig ~= sig or e.wl ~= wl or e.wn ~= (wl and #wl or 0) or e.wlast ~= (wl and wl[#wl]) then return false end
+	if not e.map then return ns.Map.PlayerPos() == nil end
+	local d = ns.Map.FromPlayer(e.map, e.x, e.y)
+	return d ~= nil and d <= L.CACHE_YARDS
+end
+
+local function Spots(id)
+	local level, sig, wl = UnitLevel("player"), DoneSig(id), ns.db and ns.db.wrongSpots
+	local e = cache[id]
+	if e and Fresh(e, level, sig, wl) then
+		L.stats.hits = L.stats.hits + 1
+		return e.out, e.dropped
+	end
+	L.stats.misses = L.stats.misses + 1
+	local out, dropped = Compute(id)
+	local map, x, y = ns.Map.PlayerPos()
+	cache[id] = { out = out, dropped = dropped, level = level, sig = sig, map = map, x = x, y = y,
+		wl = wl, wn = wl and #wl or 0, wlast = wl and wl[#wl] }
+	return out, dropped
+end
+
+local function Copy(s)
+	local c = {}
+	for k, v in pairs(s) do c[k] = v end
+	return c
+end
+
+function L.ObjectiveSpots(id)
+	local out = {}
+	for i, s in ipairs((Spots(id))) do out[i] = Copy(s) end
+	return out
+end
 function L.DroppedSpots(id) return select(2, Spots(id)) end
 
 -- Where an NPC of quest `id` stands: the data's spot c, or, when the player marked that one wrong,
@@ -87,7 +141,7 @@ end
 function L.NearestForQuest(id)
 	if Ours() then
 		local spots, dropped = Spots(id)
-		if #spots > 0 then return spots[1] end
+		if #spots > 0 then return Copy(spots[1]) end
 		if dropped > 0 then return nil end -- every spot left was marked wrong: no arrow beats a wrong one
 		return L.FinisherForQuest(id) -- "talk to" / delivery quests: the destination is the objective
 	end

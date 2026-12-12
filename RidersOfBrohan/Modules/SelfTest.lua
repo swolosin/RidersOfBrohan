@@ -241,6 +241,8 @@ function T.Run()
 		local c = ns.Guide.current
 		return c ~= nil, c and ("%s: %s"):format(tostring(c.kind), tostring(c.title))
 	end)
+	-- one line from the profiler, only while /rob perf is on (it has nothing to say otherwise)
+	if ns.Perf and ns.Perf.on then check("profiler", true, ns.Perf.Summary()) end
 	local nerr = 0
 	for _ in pairs(ns.char.errors) do nerr = nerr + 1 end
 	check("captured errors", nerr == 0, nerr .. " distinct")

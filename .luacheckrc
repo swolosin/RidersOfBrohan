@@ -26,7 +26,7 @@ globals = {
 
 read_globals = {
 	-- Lua helpers WoW adds to 5.1
-	"strtrim", "strsplit", "date", "time", "debugstack", "issecretvalue",
+	"strtrim", "strsplit", "date", "time", "debugstack", "debugprofilestop", "issecretvalue",
 
 	-- C_ namespaces
 	"C_ActionBar", "C_AddOns", "C_AssistedCombat", "C_AuctionHouse", "C_ClassTalents", "C_Container",

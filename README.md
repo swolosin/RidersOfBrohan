@@ -145,6 +145,7 @@ Blizzard's design, and it keeps your account safe.
 | `/rob voice on\|off\|test\|stop` | read quests aloud (`/rob voice voices`, `narrator <n>`, `male <n>`, `female <n>`, `acted on\|off`, `speed <-10..10>`, `volume <0..100>`, `read accept`) |
 | `/rob story [questID]` | the quest's chain and how you got here, from your quest journal |
 | `/rob selftest` | check everything works |
+| `/rob perf on\|off\|reset` | time the addon's own work (off by default, no cost when off); `/rob perf` shows the busiest modules and handlers |
 
 ## Make it better
 

@@ -109,13 +109,28 @@ local function AvgDrop(q)
 	return n > 0 and total / n or nil
 end
 
+-- DB.BestSpot with no position depends only on the quest and your level, and the guide judges up to
+-- 80 nearby quests per pick: kept per quest until your level or the quest data changes. Read only.
+local spotOf, spotLevel = {}, nil
+ns:On("CG_QUESTDATA_CHANGED", function() spotOf = {} end)
+local function LevelSpot(DB, q)
+	local level = UnitLevel("player")
+	if level ~= spotLevel then spotOf, spotLevel = {}, level end
+	local spot = spotOf[q]
+	if spot == nil then
+		spot = DB.BestSpot(q, ns.QuestData.Who()) or false
+		spotOf[q] = spot
+	end
+	return spot or nil
+end
+
 function O.Context(q, turninNear)
 	if turninNear == nil and q.el then
 		local d = ns.Map.FromPlayer(q.el[1], q.el[2] / 100, q.el[3] / 100)
 		turninNear = d ~= nil and d < 900
 	end
 	local DB = ns.QuestData.db and ns.QuestData.db.DB
-	local spot = DB and DB.BestSpot and (q.k or q.it) and DB.BestSpot(q, ns.QuestData.Who()) or nil
+	local spot = DB and DB.BestSpot and (q.k or q.it) and LevelSpot(DB, q) or nil
 	return { level = UnitLevel("player"), xpMax = UnitXPMax("player"), turninNear = turninNear, dropChance = AvgDrop(q),
 		minPct = ns.Focus.MinXpPct(), kind = DB and DB.QuestKind and DB.QuestKind(q) or nil,
 		completionist = ns.db.completionist ~= false, spot = spot }

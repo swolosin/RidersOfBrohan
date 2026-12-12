@@ -13,6 +13,7 @@ local TEX = "Interface\\AddOns\\RidersOfBrohan\\Media\\arrow"
 local f, tex, title, sub
 local target -- { mapID, x, y, title, note, radius }
 local blizzPinSet = false
+local shownYd, shownDir -- what the distance line shows now (Arrow.Update)
 
 local function SavePosition()
 	local point, _, _, x, y = f:GetPoint()
@@ -126,11 +127,13 @@ function Arrow.Update()
 	if not (target.mapID and target.x) then
 		tex:Hide()
 		sub:SetText(target.note or "")
+		shownYd = nil
 		return
 	end
 	local dist, bearing = ns.Map.FromPlayer(target.mapID, target.x, target.y)
 	if not dist then
 		tex:Hide()
+		shownYd = nil
 		if bearing == "continent" then
 			sub:SetText("|cffffd100Other continent:|r take a boat / zeppelin / flight to " .. (ns.Map.Name(target.mapID) or "?"))
 		else
@@ -147,7 +150,12 @@ function Arrow.Update()
 		local a = math.abs(rel) / math.pi
 		tex:SetVertexColor(math.min(1, a * 2), math.min(1, 2 - a * 2), 0.15)
 	end
-	sub:SetText(("%s  |cffaaaaaa%s|r"):format(ns.Map.FormatDistance(dist), ns.Map.Compass(bearing)))
+	-- the distance line: a new string only when the shown yard or compass point changes (not 33 a second)
+	local yd, dir = math.floor(dist), ns.Map.Compass(bearing)
+	if yd ~= shownYd or dir ~= shownDir then
+		shownYd, shownDir = yd, dir
+		sub:SetText(("%s  |cffaaaaaa%s|r"):format(ns.Map.FormatDistance(dist), dir))
+	end
 	if dist <= (target.radius or ns.db.arriveYards or 12) then
 		ns.Guide:Arrived(target)
 	end

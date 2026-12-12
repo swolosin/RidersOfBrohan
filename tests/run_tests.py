@@ -72,6 +72,206 @@ def questie_contract():
             check("auctionator contract: " + fn, f"function Auctionator.API.v1.{fn}(" in api)
 
 
+def perf_data_tests(lua, ns, fire):
+    """Performance with the data addon loaded: event storms are debounced, BestSpot is cached."""
+    lua.execute("""
+        local ids = {}
+        for id, q in pairs(ROBDB.quests) do
+            if q.sl and q.sl[1] == 1436 and q.l and q.l >= 10 and q.l <= 16 and (q.k or q.it) then ids[#ids + 1] = id end
+        end
+        table.sort(ids)
+        WOW.perfKeep = { level = WOW.level, map = WOW.zoneMap, px = WOW.px, py = WOW.py, time = WOW.time, printed = WOW.printed }
+        WOW.level, WOW.zoneMap, WOW.px, WOW.py = 12, 1436, 0.5, 0.5
+        WOW.quests = {}
+        for i = 1, math.min(8, #ids) do
+            local q = ROBDB.quests[ids[i]]
+            WOW.quests[#WOW.quests + 1] = { title = q.n, questID = ids[i], level = q.l, isHeader = false }
+        end
+        RidersOfBrohan.QuestData.Invalidate()
+        WOW.RunTimers() WOW.RunTimers()
+        PERF = {}
+        PERF_ORIG = {}
+        local function wrap(t, k, name)
+            local f = t[k]
+            PERF_ORIG[#PERF_ORIG + 1] = { t, k, f }
+            t[k] = function(...) PERF[name] = (PERF[name] or 0) + 1 return f(...) end
+        end
+        local ns = RidersOfBrohan
+        wrap(ROBDB.DB, 'BestSpot', 'bestspot')
+        wrap(ns.Guide, 'Recompute', 'recompute')
+        wrap(ns.State, 'Snapshot', 'snapshot')
+        wrap(ns.Tracker, 'Render', 'tracker')
+        wrap(ns.Panel, 'Render', 'panel')
+        function PERF_BURST(n)
+            for _ = 1, n do
+                ns:Fire('QUEST_LOG_UPDATE') ns:Fire('BAG_UPDATE_DELAYED') ns:Fire('UNIT_QUEST_LOG_CHANGED', 'player')
+            end
+        end
+    """)
+    nq = lua.eval("#WOW.quests")
+    check("perf: test quest log has quests", nq >= 4, nq)
+    lua.execute("PERF_BURST(200)")
+    check("perf: a quest log storm recomputes nothing before the timers", (lua.eval("PERF.recompute") or 0) == 0)
+    lua.execute("WOW.RunTimers() WOW.RunTimers()")
+    got = dict(lua.eval("PERF").items())
+    check("perf: 200-event storm -> one recompute", got.get("recompute", 0) == 1, got)
+    check("perf: storm -> tracker and panel render once", got.get("tracker", 0) <= 1 and got.get("panel", 0) <= 1, got)
+    check("perf: storm -> at most one snapshot", got.get("snapshot", 0) <= 1, got)
+    check("perf: storm -> BestSpot at most once per quest", got.get("bestspot", 0) <= nq, (got, nq))
+    lua.execute("PERF = {} PERF_BURST(200) WOW.RunTimers() WOW.RunTimers()")
+    got = dict(lua.eval("PERF").items())
+    check("perf: second storm, nothing changed -> no BestSpot (cached)", got.get("bestspot", 0) == 0 and got.get("recompute", 0) == 1, got)
+    # snapshots wait for combat to end
+    lua.execute("PERF = {} WOW.combat = true RidersOfBrohan:Fire('BAG_UPDATE_DELAYED') WOW.RunTimers()")
+    check("perf: no snapshot in combat", (lua.eval("PERF.snapshot") or 0) == 0)
+    lua.execute("WOW.combat = false RidersOfBrohan:Fire('PLAYER_REGEN_ENABLED') WOW.RunTimers()")
+    check("perf: snapshot after combat", (lua.eval("PERF.snapshot") or 0) == 1)
+
+    # spot cache: what invalidates it
+    L = ns.QuestLoc
+    qid = lua.eval("WOW.quests[1].questID")
+    lua.execute("RidersOfBrohan.QuestLoc.ResetCache()")
+    t1 = L.NearestForQuest(qid)
+
+    def misses():
+        return lua.eval("RidersOfBrohan.QuestLoc.stats.misses")
+    m0 = misses()
+    t1.kind, t1.note = "mutated", "mutated"
+    t2 = L.NearestForQuest(qid)
+    check("perf: cached spot is handed out as a copy", t2 is not None and t2.kind != "mutated" and misses() == m0, t2 and t2.kind)
+    lua.execute("WOW.px = 0.505")  # 5 yards
+    L.NearestForQuest(qid)
+    check("perf: a few yards keeps the cache", misses() == m0)
+    lua.execute("WOW.px = 0.6")  # 100 yards
+    L.NearestForQuest(qid)
+    check("perf: moving 100 yards recomputes", misses() == m0 + 1)
+    lua.execute("WOW.level = 13")
+    L.NearestForQuest(qid)
+    check("perf: a level up recomputes", misses() == m0 + 2)
+    ns.QuestData.Invalidate()
+    L.NearestForQuest(qid)
+    check("perf: quest data change recomputes", misses() == m0 + 3)
+    lua.execute("RidersOfBrohan.db.wrongSpots = { { questID = 1, kind = 'giver', mapID = 1, x = 1, y = 1 } }")
+    L.NearestForQuest(qid)
+    check("perf: a /rob wrong report recomputes", misses() == m0 + 4)
+    lua.execute("RidersOfBrohan.db.wrongSpots = {}")
+
+    # one quest log read per pick (State.Pass), a fresh one outside
+    lua.execute("""
+        local S = RidersOfBrohan.State
+        WOW.passSame = S.Pass(function() return S.Quests() == S.Quests() end)
+        WOW.outSame = S.Quests() == S.Quests()
+        WOW.passErr = pcall(S.Pass, function() error('passboom') end)
+        WOW.afterErr = S.Quests() == S.Quests()
+    """)
+    check("perf: quest log read once inside a pass", lua.eval("WOW.passSame") is True)
+    check("perf: outside a pass every read is fresh", lua.eval("WOW.outSame") is False)
+    check("perf: a failing pass still ends", lua.eval("WOW.passErr") is False and lua.eval("WOW.afterErr") is False)
+
+    # the 2-second tick rests while nothing changed
+    G = ns.Guide
+    lua.execute("WOW.px = 0.5 WOW.level = 12 RidersOfBrohan.Guide:Recompute() PERF = {}")
+
+    def ticks(code):
+        lua.execute("PERF = {} " + code + " RidersOfBrohan.Guide.Tick()")
+        return lua.eval("PERF.recompute") or 0
+    check("perf: tick right after a pick does nothing", ticks("WOW.time = WOW.time + 1") == 0)
+    check("perf: standing still, 5 s later -> no recompute", ticks("WOW.time = WOW.time + 5") == 0)
+    check("perf: walked 50 yards -> recompute", ticks("WOW.time = WOW.time + 5 WOW.px = 0.55") == 1)
+    check("perf: standing still past IDLE -> recompute", ticks(f"WOW.time = WOW.time + {G.IDLE + 1}") == 1)
+    check("perf: in combat -> no recompute", ticks("WOW.time = WOW.time + 60 WOW.px = 0.7 WOW.combat = true") == 0)
+    lua.execute("WOW.combat = false")
+
+    lua.execute("""
+        for i = #PERF_ORIG, 1, -1 do local o = PERF_ORIG[i] o[1][o[2]] = o[3] end
+        local k = WOW.perfKeep
+        WOW.level, WOW.zoneMap, WOW.px, WOW.py, WOW.time, WOW.printed = k.level, k.map, k.px, k.py, k.time, k.printed
+        RidersOfBrohan.QuestLoc.ResetCache()
+    """)
+
+
+def perf_tests(lua, ns):
+    """/rob perf (off by default, no wrappers when off) and the SavedVariables caps."""
+    P = ns.Perf
+    check("perf: profiler off by default", P.on is False)
+    check("perf: off = the plain functions, no wrappers",
+          lua.eval("rawequal(RidersOfBrohan.Safe, RidersOfBrohan._SafePlain) and rawequal(RidersOfBrohan.Safe1, RidersOfBrohan._Safe1Plain)") is True)
+    lua.execute("RidersOfBrohan:Fire('QUEST_LOG_UPDATE') WOW.RunTimers() RidersOfBrohan.Safe('perf off test', function() end)")
+    check("perf: off records nothing", len(list(P.stats.keys())) == 0)
+    lua.execute("WOW.perfPrinted, WOW.printed = WOW.printed, {} SlashCmdList.RIDERSOFBROHAN('perf on')")
+    check("perf: /rob perf on swaps in the timed functions", P.on is True and lua.eval("rawequal(RidersOfBrohan.Safe, RidersOfBrohan._SafePlain)") is False)
+    # handler owners come from the stack at registration: "EVENT (Module)"
+    lua.execute("""
+        local real = debugstack
+        debugstack = function() return 'Interface/AddOns/RidersOfBrohan/Core.lua:90: in function On\\nInterface/AddOns/RidersOfBrohan/Modules/Guide.lua:12: in main chunk' end
+        RidersOfBrohan:On('CG_PERFTEST', function() WOW.perfHit = (WOW.perfHit or 0) + 1 end)
+        debugstack = real
+        RidersOfBrohan:Fire('CG_PERFTEST') RidersOfBrohan:Fire('CG_PERFTEST')
+        RidersOfBrohan.Safe('perf safe', function(a, b) WOW.perfArgs = a .. b end, 'x', 'y')
+        RidersOfBrohan.Safe1('perf safe1', function(e) WOW.perfE = e end, 0.25)
+    """)
+    st = P.stats
+    check("perf: event handler timed under EVENT (Module)", st["CG_PERFTEST (Guide)"] is not None and st["CG_PERFTEST (Guide)"].n == 2,
+          list(st.keys()))
+    check("perf: ns.Safe / Safe1 timed and still pass arguments",
+          st["perf safe"] is not None and st["perf safe1"] is not None and lua.eval("WOW.perfArgs") == "xy" and lua.eval("WOW.perfE") == 0.25)
+    lua.execute("""RidersOfBrohan.Perf.stats = { ['A (Guide)'] = { ms = 2, n = 1, max = 2 }, ['B (Guide)'] = { ms = 3, n = 2, max = 2 },
+        tick = { ms = 1, n = 9, max = 0.2 } }""")
+    rows, mods = P.Rows()
+    check("perf: rows sorted by time, modules rolled up", rows[1].key == "B (Guide)" and mods[1].key == "Guide" and mods[1].ms == 5 and mods[1].n == 3,
+          (rows[1].key, mods[1].key))
+    lua.execute("WOW.printed = {} SlashCmdList.RIDERSOFBROHAN('perf')")
+    out = lua.eval("table.concat(WOW.printed, '\\n')")
+    check("perf: /rob perf prints modules and handlers", "By module" in out and "Guide" in out and "B (Guide)" in out, out)
+    names = [r.name for r in ns.SelfTest.Run()[0].values()]
+    check("perf: selftest has a profiler line while on", "profiler" in names)
+    lua.execute("SlashCmdList.RIDERSOFBROHAN('perf off')")
+    check("perf: off again restores the plain functions", P.on is False and lua.eval("rawequal(RidersOfBrohan.Safe, RidersOfBrohan._SafePlain)") is True)
+    n_before = len(list(P.stats.keys()))
+    lua.execute("RidersOfBrohan:Fire('CG_PERFTEST') RidersOfBrohan.Safe('perf after off', function() end)")
+    check("perf: off adds no numbers", len(list(P.stats.keys())) == n_before)
+    names = [r.name for r in ns.SelfTest.Run()[0].values()]
+    check("perf: no profiler line in selftest when off", "profiler" not in names)
+    lua.execute("SlashCmdList.RIDERSOFBROHAN('perf reset')")
+    check("perf: reset clears", len(list(P.stats.keys())) == 0)
+    lua.execute("WOW.printed = WOW.perfPrinted")
+
+    # SavedVariables caps
+    lua.execute("""
+        WOW.capKeep, WOW.capTime, WOW.printed = WOW.printed, WOW.time, {}
+        for i = 1, 60 do WOW.time = WOW.time + 1 RidersOfBrohan.Error('cap test', 'capboom ' .. i) end
+        local n, newest = 0, false
+        for _, e in pairs(RidersOfBrohan.char.errors) do
+            if e.msg:find('capboom') then n = n + 1 if e.msg == 'capboom 60' then newest = true end end
+        end
+        WOW.capN, WOW.capNewest = n, newest
+        for k, v in pairs(RidersOfBrohan.char.errors) do if v.msg:find('capboom') then RidersOfBrohan.char.errors[k] = nil end end
+        WOW.printed, WOW.time = WOW.capKeep, WOW.capTime
+    """)
+    check("caps: errors capped, newest kept", lua.eval("WOW.capN") == ns.ERRORS_MAX and lua.eval("WOW.capNewest") is True, lua.eval("WOW.capN"))
+    lua.execute("WOW.sk = { a = 900, b = 1100, c = 'x' } WOW.skN = RidersOfBrohan.PruneSkipped(WOW.sk, 1000)")
+    check("caps: expired skips dropped", lua.eval("WOW.skN") == 2 and lua.eval("WOW.sk.b") == 1100 and lua.eval("WOW.sk.a") is None)
+    lua.execute("""WOW.nodes = {} for i = 1, 310 do WOW.nodes[i] = { x = i / 1000, y = 0.5, count = (i % 7) + 1, last = i } end
+        WOW.nodesDropped = RidersOfBrohan.Gathering.PruneNodes(WOW.nodes, 300)
+        local min = 99 for _, n in ipairs(WOW.nodes) do if n.count < min then min = n.count end end WOW.nodesMin = min""")
+    check("caps: gathered nodes capped per map, most gathered kept",
+          lua.eval("#WOW.nodes") == 300 and lua.eval("WOW.nodesDropped") == 10 and lua.eval("WOW.nodesMin") >= 1)
+    lua.execute("""
+        local N = RidersOfBrohan.Narrator
+        local long = string.rep('a', 1000)
+        WOW.jr = {}
+        for i = 1, 200 do WOW.jr[i] = { t = 'q' .. i, x = long, r = long, p = 'progress', s = i, d = (i % 2 == 0) and i or nil } end
+        WOW.jrN = N.Trim(WOW.jr, 150, 300)
+    """)
+    check("caps: old handed-in journal entries shortened",
+          lua.eval("#WOW.jr[2].x") == 300 and lua.eval("WOW.jr[2].p") is None and lua.eval("#WOW.jr[2].r") == 300, lua.eval("WOW.jrN"))
+    check("caps: open and recent journal entries keep their text",
+          lua.eval("#WOW.jr[1].x") == 1000 and lua.eval("WOW.jr[1].p") == "progress" and lua.eval("#WOW.jr[200].x") == 1000)
+    check("caps: trimmed count", lua.eval("WOW.jrN") == 25, lua.eval("WOW.jrN"))
+    lua.execute("WOW.pr = { a = { last = 1 }, b = { last = 3 }, c = { last = 2 } } RidersOfBrohan.Prune(WOW.pr, 2, 'last')")
+    check("caps: Prune keeps the newest", lua.eval("WOW.pr.a") is None and lua.eval("WOW.pr.b") is not None and lua.eval("WOW.pr.c") is not None)
+
+
 def main():
     lua = lua51.LuaRuntime(unpack_returned_tuples=True)
     lua.execute("math.atan2 = math.atan2 or math.atan")
@@ -1282,6 +1482,8 @@ def main():
         check("trainer: /rob train names the nearest class trainer, no visit -> rough guess", "Nearest Priest trainer" in out and "rough Classic guess" in out, out)
         lua.execute("WOW.guids = nil WOW.trainer = nil RidersOfBrohan.char.training = nil")
 
+        perf_data_tests(lua, ns, fire)
+
         lua.execute("WOW.quests = {} ROBDB = nil")
         ns.QuestData.db = None
 
@@ -1837,6 +2039,8 @@ def main():
     check("OnTick passes elapsed and records errors", lua.eval("WOW.ticked") == 0.5 and "tickboom" in errs_saved.get("tick test", ""), errs_saved)
     check("Guard records errors with arguments", "guardboom x" in errs_saved.get("guard test", ""), errs_saved)
     lua.execute("for k, v in pairs(RidersOfBrohan.char.errors) do if v.msg:find('boom') then RidersOfBrohan.char.errors[k] = nil end end")
+
+    perf_tests(lua, ns)
 
     out = "\n".join(lua.eval("table.concat(WOW.printed, '\\n')").split("\n"))
     check("printed coaching", "Herb" in out or "herb" in out)

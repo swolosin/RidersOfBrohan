@@ -107,6 +107,8 @@ C_Reputation = {
 }
 function GetBuildInfo() return "1.60.1", "71309", "Dec 1 2026", 16001 end
 function debugstack() return "[stub stack]" end
+-- milliseconds, like the client's high-resolution timer; WOW.profileMs overrides it for tests
+function debugprofilestop() return WOW.profileMs or os.clock() * 1000 end
 
 C_Timer = {
 	After = function(_, fn) table.insert(WOW.timers, fn) end,
