@@ -3,7 +3,8 @@
 **An AI leveling coach for World of Warcraft: Forever.** An arrow over your head, a plan written for
 your character, and an AI that studies how you play and works out the fastest way to 60.
 
-Plug in any AI you like: Claude, ChatGPT/OpenAI, Codex, Cursor, or a model running on your own PC.
+Plug in any AI you like: Claude, OpenAI, Codex, Cursor, or a **free model running on your own PC** with
+Ollama, llama.cpp or LM Studio.
 Works on **Windows, macOS and Linux**.
 
 > ### The deal
@@ -24,13 +25,17 @@ Works on **Windows, macOS and Linux**.
 | **Arrow + plan** | An arrow above your character walks you through your plan step by step: pick up, kill, loot, hand in, travel. Steps finish themselves when the quest says so. |
 | **Your AI writes the plan** | Type `/rob sync`. Your AI reads your level, quests, bags, talents and zone, checks real Forever quest data, and writes the fastest next steps. `/reload` and go. |
 | **Hands-off companion** | Optional app that runs next to the game. Finish a plan and a fresh one shows up a minute later. |
+| **Any brain** | Claude Code, an OpenAI key, or a local model. Local models only choose and order quests; every coordinate comes from our quest data, so a small model can't send you into a lake. |
 | **No quest homework** | The plan already decided which quests are worth it. If it missed a good one on your way, it quietly joins the route. No pop-ups, no asking. |
 | **A map that isn't a mess** | Map modes: **focus** (only your plan), **nearby**, or **all**. Your AI can switch them for you. |
+| **The NPC is the truth** | If a quest giver turns out not to have the quest, the arrow says so once and moves on. Quests that start from a dropped item are never sent to an NPC. |
+| **Auction house maths** | At the auction house, a short list shows what beats the vendor after the 5% cut, and what your quests still need. Click an item and the sell window is filled in: amount and price, matched to the cheapest listing. You press Create Auction. (Needs TradeSkillMaster or Auctionator for prices.) |
 | **Gathering** | Herb and ore hotspots for your skill level on the map; every node you gather is remembered. |
 | **Your own quest database** | Every Forever quest, NPC, trainer, vendor, herb and ore spot and recipe, built in. No Questie needed. `/rob find innkeeper`, `/rob recipes`. |
 | **Chores, the allowed way** | Once *you* open the window: accept/turn in quests, sell junk, repair, swap new spell ranks onto your bars. Hold Shift to do it yourself. |
 
-It never presses keys, moves you, targets, casts, or buys or posts on the auction house. No botting, ever.
+It never presses keys, moves you, targets, casts, or buys or posts on the auction house. It can fill in a
+form; the click is always yours. No botting, ever.
 
 ## Get started
 
@@ -45,6 +50,22 @@ Full steps for every system and AI app: **[SETUP.md](SETUP.md)**.
 Want an AI to do the setup for you? Point Codex, Cursor, Claude Code or similar at this repo and say
 *"set this up for me"*. **[AGENTS.md](AGENTS.md)** tells it how.
 
+## Use a model on your own PC
+
+Free, private, no account. With [Ollama](https://ollama.com):
+
+```
+ollama pull qwen3:8b
+uv run --directory mcp wow-forever-guide-companion --backend ollama --model qwen3:8b --save
+```
+
+With llama.cpp: `llama-server -m your-model.gguf -c 8192 --jinja`, then `--backend llamacpp --save`.
+With LM Studio or another OpenAI-style server: `--backend local --url http://localhost:1234 --save`.
+
+Check it with `--test-ai`, then use **Start Companion** as usual. `/rob plan` and `/rob ask` work the same way.
+The model shares your graphics card with the game: around 8B fits a 12 GB card, go smaller if the game stutters.
+Local support is new and bigger AIs still write smarter routes, so tell us which models work well for you.
+
 ## How it works
 
 ```
@@ -57,7 +78,8 @@ Want an AI to do the setup for you? Point Codex, Cursor, Claude Code or similar 
   interface you like: ElvUI, Blizzard's, anything.
 - **MCP server** (`mcp/`): the bridge any MCP-capable AI uses to read your character and write your plan:
   quest data, XP, NPC services, profession plans, gathering spots, map focus.
-- **Companion** (`Start Companion`): runs the AI in the background with Claude Code or an OpenAI key.
+- **Companion** (`Start Companion`): runs the AI in the background: Claude Code, an OpenAI key, Ollama,
+  llama.cpp, or any OpenAI-style server.
 
 WoW addons can't touch the internet, so the game and the AI only talk through saved files. That's
 Blizzard's design, and it keeps your account safe.
@@ -81,7 +103,7 @@ Blizzard's design, and it keeps your account safe.
 | `/rob way [zone] x y`, `/rob clear` | point the arrow anywhere, clear it |
 | `/rob ranks`, `/rob bars` | newest spell ranks on your bars, preview the AI's bar plan |
 | `/rob route`, `/rob dungeons` | leveling route and dungeons for your level |
-| `/rob ah` | what's worth selling |
+| `/rob ah` | what's worth selling (at the auction house the list opens by itself) |
 | `/rob selftest` | check everything works |
 
 ## Make it better

@@ -1,4 +1,4 @@
-# Riders of Brohan: setup (Windows, macOS, Linux; works with Claude, OpenAI, Codex, Cursor and other AI apps)
+# Riders of Brohan: setup (Windows, macOS, Linux; works with Claude, OpenAI, Codex, Cursor, Ollama, llama.cpp and other AI apps)
 
 You get these pieces:
 - **RidersOfBrohan**: an addon. It shows an arrow above your character, step-by-step chat guidance and quest XP. It also handles chores: quest accept/turn-in, selling junk, swapping in new spell ranks.
@@ -44,6 +44,16 @@ you `/reload`.
      - Windows: `setx OPENAI_API_KEY sk-...`
      - macOS: add `export OPENAI_API_KEY=sk-...` to `~/.zshrc`
      - Linux: add `export OPENAI_API_KEY=sk-...` to `~/.bashrc`
+   - **A model on your own computer** (free, private). Run one of these once from this folder; `--save` remembers it:
+     - Ollama: `ollama pull qwen3:8b`, then
+       `uv run --directory mcp wow-forever-guide-companion --backend ollama --model qwen3:8b --save`
+     - llama.cpp: start `llama-server -m your-model.gguf -c 8192 --jinja`, then
+       `uv run --directory mcp wow-forever-guide-companion --backend llamacpp --save`
+     - LM Studio or another OpenAI-style server: same, with `--backend local --url http://localhost:1234 --save`
+
+     Add `--test-ai` instead of `--save` to check the connection. Keep the model's program running while you play.
+     It shares your graphics card with the game: try about 8B for 12 GB, 4B for 8 GB.
+     To go back: `--backend claude --save` (or `openai`).
 2. Before you play, start **`Start Companion.cmd`** (Windows), **`Start Companion.command`** (macOS, right-click → Open the
    first time) or **`./start-companion.sh`** (Linux), and leave its window open.
 3. In game: `/rob plan`. About 1-3 minutes later the notification says the plan is ready; then `/reload`.
@@ -88,7 +98,7 @@ screenshot key (Print Screen) and the AI reads the newest picture from the game'
 | `/rob cleanup` then `/rob cleanup yes` | drop quests that aren't on your plan |
 | `/rob ranks` | put your newest spell ranks on your bars (also happens automatically) |
 | `/rob auto on` / `/rob auto off` | quest accept/turn-in, vendor selling, repair (hold Shift at an NPC to do it yourself) |
-| `/rob ah` | what's worth posting on the auction house |
+| `/rob ah` | what's worth posting on the auction house. At the AH a list opens next to the window: click an item and the amount and price are filled in, then you press Create Auction (with TSM, switch to the WoW UI first) |
 | `/rob skip`, `/rob next` | skip the current step, repeat the instruction |
 | Shift-drag the arrow | move it (`/rob arrow reset` puts it back) |
 

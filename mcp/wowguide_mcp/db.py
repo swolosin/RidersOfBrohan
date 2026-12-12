@@ -204,6 +204,62 @@ def quest_xp_all() -> dict[int, tuple[int, int]]:
     return _cache["xp"]
 
 
+def objective_spot(qid: int) -> dict | None:
+    """One good place to work on a quest: the camp of what it wants killed or what drops its items,
+    preferring the quest's own zone. None when our data doesn't know."""
+    lua, ns = _ns()
+    q = ns.quests[qid]
+    if q is None:
+        return None
+    spots = []
+    for k in _py(q.k) or []:
+        n = ns.npcs[k[0]]
+        if n is not None and n.c:
+            spots.append(_loc(n.c))
+    for it in _py(q.it) or []:
+        item = ns["items"][it[0]]   # ns.items would be lupa's own method
+        if item is None:
+            continue
+        for d in _py(item.d) or []:
+            n = ns.npcs[d[0]]
+            if n is not None and n.c:
+                spots.append(_loc(n.c))
+        for o in _py(item.o) or []:
+            spots.append({"zone": zone_name(o["m"]), "mapID": o["m"], "x": o["x"], "y": o["y"]})
+    spots = [s for s in spots if s and s["zone"]]
+    home = {c[1] for c in (q.sl, q.el) if c}
+    return next((s for s in spots if s["mapID"] in home), spots[0] if spots else None)
+
+
+def start_item(qid: int) -> dict | None:
+    """Set when a quest starts from a looted item: nobody gives it out, the "giver" only takes it back."""
+    lua, ns = _ns()
+    q = ns.quests[qid]
+    got = ns.DB.StartItem(q) if q is not None else None
+    if not got:
+        return None
+    item, drops = got
+    npcs = [(d[1], ns.npcs[d[1]]) for d in drops.values()]
+    return {"item": item, "dropped_by": [{"npc": i, "name": n.n, "at": _loc(n.c)} for i, n in npcs if n is not None][:4]}
+
+
+def item_start_pickups(waypoints: list[dict]) -> list[str]:
+    """Warnings for pickup steps that send the player to an NPC for a quest that starts from a drop."""
+    out = []
+    for p in waypoints:
+        v = p.get("pickup")
+        for i in (v if isinstance(v, list) else [v] if v is not None else []):
+            s = start_item(int(i))
+            if not s:
+                continue
+            near = [d for d in s["dropped_by"] if d["at"] and d["at"]["zone"] == p.get("zone") and p.get("x") is not None
+                    and ((d["at"]["x"] - p["x"]) ** 2 + (d["at"]["y"] - p["y"]) ** 2) ** 0.5 <= 8]
+            if not near:
+                who = ", ".join(f"{d['name']} at {d['at']}" for d in s["dropped_by"]) or f"item {s['item']}"
+                out.append(f"- quest {i} starts from a looted item, no NPC gives it. Put the pickup step at: {who}")
+    return out
+
+
 def quest_summary(qid: int) -> dict | None:
     lua, ns = _ns()
     q = ns.quests[qid]
@@ -215,4 +271,4 @@ def quest_summary(qid: int) -> dict | None:
             "kill": [{"npc": k[0], "name": npc(k[0]), "count": k[1]} for k in _py(q.k) or []],
             "items": [{"item": it[0], "name": ns.DB.ItemName(it[0]), "count": it[1]} for it in _py(q.it) or []],
             "goal": q.g, "dungeon": bool(q.im), "previous": _py(q.pre), "next": _py(q.nx),
-            "repeatable": bool(q.rep), "category": q.cat}
+            "repeatable": bool(q.rep), "category": q.cat, "starts_from_item": start_item(qid)}

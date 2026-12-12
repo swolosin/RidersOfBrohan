@@ -103,7 +103,7 @@ function O.Find()
 	local plan, dropped = ns.Focus.PlanQuests(), ns.char.oppSkip or {}
 	for _, id in ipairs(QD.Available()) do
 		local q = QD.Quest(id)
-		if q and q.sl and not plan[id] and not dropped[id] and not (ns.SkipQuests and ns.SkipQuests[id]) then
+		if q and q.sl and not plan[id] and not dropped[id] and not ns.Guide.NotOffered(id) and not (ns.SkipQuests and ns.SkipQuests[id]) then
 			local d = ns.Map.FromPlayer(q.sl[1], q.sl[2] / 100, q.sl[3] / 100)
 			if d and d <= O.GIVER and O.Judge(q, O.Context(q, true)) == "do" and O.Fits(id, stops) then
 				out[#out + 1] = { id = id, q = q }
@@ -167,7 +167,7 @@ function O.Detour(skipped)
 	local done = ns.QuestData.Completed()
 	for id in pairs(extra) do
 		local q = not inLog[id] and not done[id] and not skipped("a" .. id) and ns.QuestData.Quest(id)
-		if q and q.sl then
+		if q and q.sl and not ns.QuestData.FromItem(q) and not ns.Guide.NotOffered(id) then
 			local npc = q.s and ns.QuestData.NPC(q.s)
 			local t = { mapID = q.sl[1], x = q.sl[2] / 100, y = q.sl[3] / 100, npc = npc and npc.n }
 			Offer(t, DistOf(t), O.GIVER, "pickup", id, "Pick up: " .. (q.n or "quest"), npc and npc.n and ("From " .. npc.n) or nil)

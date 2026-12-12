@@ -1,6 +1,7 @@
 #!/bin/bash
 # Riders of Brohan - AI companion (macOS). Leave this window open while you play.
 # Using OpenAI instead of Claude Code: add  export OPENAI_API_KEY=sk-...  to ~/.zshrc, then reopen.
+# Using a model on your own PC (Ollama, llama.cpp, LM Studio): see section 2 of SETUP.md.
 DIR="$(cd "$(dirname "$0")" && pwd)"
 export PATH="$HOME/.local/bin:$HOME/.cargo/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"
 [ -f "$HOME/.zshrc" ] && source "$HOME/.zshrc" >/dev/null 2>&1

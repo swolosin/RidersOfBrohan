@@ -16,7 +16,7 @@ RidersOfBrohan/        the guide (always on)               -> junctioned into th
     QuestTooltips
     Opportunity       quietly adds good on-route quests the plan missed; short detours
     Guide, Arrow      picks the next goal (AI plan > quest log > nearby quests) and points at it
-    Gathering, Auction, Ranks, Bars, Automation   herb/ore, AH advice, spell ranks, bar layout, chores
+    Gathering, Auction, Ranks, Bars, Automation   herb/ore, AH prices + form filling, spell ranks, bar layout, chores
     QuestieBridge     optional: reads Questie if installed, TomTom stand-in
     SelfTest, Commands
 RidersOfBrohan_Data/      baked data, load-on-demand (generated - never hand-edit except API.lua)
@@ -26,6 +26,8 @@ mcp/wowguide_mcp/   MCP server + companion app
   server.py           tools (list in INSTRUCTIONS); game.py SavedVariables + plan file;
   db.py               baked data via the addon's own API.lua;
   everlook.py/bnet.py online sources; companion.py background AI (auto-plan, /rob ask)
+  local_ai.py         Ollama / llama.cpp / OpenAI-style servers: facts in, quest order out, our coordinates;
+  web.py              the one HTTP helper for AI backends (standard library)
   wowpaths.py         the ONLY place that knows OS locations: Windows / macOS / Linux (Wine)
                       game folder detection, our data folder, remembered choice
 ai/                 playbooks the AI reads (served as playbook_*.md by list_research)

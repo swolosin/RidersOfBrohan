@@ -135,6 +135,122 @@ with tempfile.TemporaryDirectory() as tmp:
     r = run("--check")
     check("installer --check reports", r.returncode == 0 and "RidersOfBrohan:" in r.stdout, r.stdout[-200:])
 
+# ---------------------------------------------------------------- local models (Ollama, llama.cpp, OpenAI-style)
+import http.server  # noqa: E402
+import json  # noqa: E402
+import threading  # noqa: E402
+
+from wowguide_mcp import local_ai, web  # noqa: E402
+
+
+class Fake(http.server.BaseHTTPRequestHandler):
+    """Speaks just enough of both APIs. replies = assistant messages to hand out, requests = what arrived."""
+    replies, requests, refuse = [], [], None
+
+    def log_message(self, *a):
+        pass
+
+    def _send(self, code, data):
+        raw = json.dumps(data).encode()
+        self.send_response(code)
+        self.send_header("Content-Length", str(len(raw)))
+        self.end_headers()
+        self.wfile.write(raw)
+
+    def do_GET(self):
+        self._send(200, {"models": [{"name": "nomic-embed-text"}, {"name": "qwen3:8b"}]} if self.path == "/api/tags"
+                   else {"data": [{"id": "my.gguf"}]} if self.path == "/v1/models" else {})
+
+    def do_POST(self):
+        body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        Fake.requests.append((self.path, body, dict(self.headers)))
+        if Fake.refuse and Fake.refuse in body:
+            return self._send(400, {"error": f"model does not support {'tools' if Fake.refuse == 'tools' else 'thinking'}"})
+        msg = Fake.replies.pop(0)
+        self._send(200, {"message": msg} if self.path == "/api/chat" else {"choices": [{"message": msg}]})
+
+
+srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Fake)
+threading.Thread(target=srv.serve_forever, daemon=True).start()
+URL = f"http://127.0.0.1:{srv.server_port}"
+CHAR = {"character": "Test", "snapshot": {"class": "PRIEST", "race": "Human", "faction": "Alliance", "level": 23, "zone": "Scarlet Raven Tavern",
+        "mapID": 1431, "x": 74, "y": 45, "xp": 0, "xpMax": 29400, "profile": {"completed": []}, "professions": {"First Aid": {"rank": 34}},
+        "quests": [{"id": 56, "title": "The Night Watch", "complete": False}, {"id": 165, "title": "The Hermit", "complete": True}]}}
+with tempfile.TemporaryDirectory() as tmp, mock.patch.object(game, "load_character", return_value=CHAR), \
+     mock.patch.object(game, "NOTES", pathlib.Path(tmp) / "Plan.lua"), mock.patch.object(server.bnet, "available", return_value=False), \
+     mock.patch.object(server.everlook, "check_waypoints", return_value=[]), \
+     mock.patch.object(wowpaths, "data_dir", return_value=pathlib.Path(tmp)), \
+     mock.patch.dict(os.environ, {k: v for k, v in os.environ.items() if not k.startswith("ROB_")}, clear=True):
+    cand = local_ai.candidates(CHAR)
+    check("local: quest log and nearby quests offered", cand[56]["need"] == ["do", "turnin"] and cand[165]["need"] == ["turnin"] and 163 in cand, list(cand))
+    check("local: every offered quest has known places", all(q["end"] and (q["spot"] or "do" not in q["need"]) for q in cand.values()))
+    check("local: item-started quests aren't offered", not {79362, 96137} & set(cand))
+    b = local_ai.brief(CHAR, cand)
+    check("local: briefing is short and names the zone", len(b) < 9000 and "in Duskwood" in b, len(b))
+    wps, bad = local_ai.build_waypoints([{"quest": 163, "action": "turnin", "note": "x"}, {"quest": 56, "action": "do", "note": ""},
+                                         {"quest": 999999, "action": "do", "note": ""}, {"quest": 56, "action": "do", "note": ""}], cand)
+    conds = [next(k for k in ("pickup", "done", "turnin") if k in x) for x in wps]
+    check("local: missing steps added, repeats and unknown quests dropped", conds == ["pickup", "turnin", "done", "turnin"] and len(bad) == 1, wps)
+    check("local: coordinates are ours", (wps[0]["x"], wps[0]["y"]) == (cand[163]["start"]["x"], cand[163]["start"]["y"]))
+    game.validate_waypoints([dict(x) for x in wps])
+
+    good = json.dumps({"steps": [{"quest": 56, "action": "do", "note": "One at a time."}, {"quest": 165, "action": "turnin", "note": ""}],
+                       "message": "Skeletons first.", "tips": ["Drink up."]})
+    for kind, path in (("ollama", "/api/chat"), ("llamacpp", "/v1/chat/completions"), ("local", "/v1/chat/completions")):
+        Fake.requests.clear()
+        Fake.replies[:] = [{"role": "assistant", "content": '{"steps": [{"quest": 1234567, "action": "do", "note": ""}], "message": "", "tips": []}'},
+                           {"role": "assistant", "content": "<think>hmm {</think>" + good}]
+        m = local_ai.Model(local_ai.settings(kind, URL + "/v1"))
+        said = local_ai.plan(m, CHAR)
+        p, (got, body, _) = game.read_plan(), Fake.requests[0]
+        check(f"{kind}: bad answer retried, then the plan is written", said == "Skeletons first." and len(Fake.requests) == 2
+              and [x.get("done") or x.get("turnin") for x in p["waypoints"]] == [56, 165, 56], p["waypoints"])
+        check(f"{kind}: right endpoint, answer format enforced", got == path and (body.get("format") == local_ai.PLAN_SCHEMA if kind == "ollama"
+              else body["response_format"]["schema"] == body["response_format"]["json_schema"]["schema"] == local_ai.PLAN_SCHEMA), got)
+        if kind == "ollama":
+            check("ollama: context size set, embedding model not picked", body["options"]["num_ctx"] == 8192 and body["model"] == "qwen3:8b")
+        Fake.requests.clear()
+        args = {"query": "innkeeper"}
+        Fake.replies[:] = [{"role": "assistant", "content": "", "tool_calls": [{"id": "a", "function": {
+                            "name": "find_npc_service", "arguments": args if kind == "ollama" else json.dumps(args)}}]},
+                           {"role": "assistant", "content": "", "tool_calls": [{"id": "b", "function": {"name": "set_plan", "arguments": {}}}]},
+                           {"role": "assistant", "content": "Innkeeper Trelayne, in Darkshire."}]
+        ans = local_ai.ask(m, "where is the inn?", CHAR)
+        tool = Fake.requests[1][1]["messages"][-1]
+        check(f"{kind}: question answered with a real lookup", "Trelayne" in ans and tool["role"] == "tool" and "Trelayne" in tool["content"], tool)
+        check(f"{kind}: can't use tools it wasn't given", "no such lookup" in Fake.requests[2][1]["messages"][-1]["content"])
+    Fake.refuse = "tools"
+    Fake.replies[:] = [{"role": "assistant", "content": "I couldn't verify that."}]
+    check("model without tool support still answers", "verify" in local_ai.ask(m, "hi", CHAR))
+    Fake.refuse = "think"
+    Fake.replies[:] = [{"role": "assistant", "content": '{"ok": true}'}]
+    check("ollama model that can't switch off thinking works", local_ai.test(local_ai.Model(local_ai.settings("ollama", URL))) == "qwen3:8b")
+    Fake.refuse = None
+    Fake.replies[:] = [{"role": "assistant", "content": "I like turtles"}] * 2
+    before = game.read_plan()
+    try:
+        local_ai.plan(m, CHAR)
+        check("nonsense never replaces the plan", False)
+    except local_ai.LocalAIError:
+        check("nonsense never replaces the plan", game.read_plan() == before)
+    wowpaths.remember(pathlib.Path(tmp) / "wow")
+    wowpaths.remember_ai({"backend": "ollama", "model": "m1", "url": None})
+    check("saved AI choice is used and keeps the game folder", companion.pick_backend(None) == "ollama"
+          and local_ai.settings("ollama")["model"] == "m1" and wowpaths._config()["wow_dir"])
+    check("another backend ignores that model", local_ai.settings("llamacpp")["model"] is None)
+    srv.shutdown()
+    srv.server_close()
+    try:
+        local_ai.Model(local_ai.settings("ollama", URL)).models()
+        check("server not running: clear message", False)
+    except local_ai.LocalAIError as e:
+        check("server not running: clear message", "isn't running" in str(e) and "ollama serve" in str(e), e)
+
+# the OpenAI backend must not need anything that isn't installed
+with mock.patch.dict(os.environ, {"OPENAI_API_KEY": "test"}), mock.patch.object(web, "call", return_value=(200, json.dumps(
+        {"id": "r", "output": [{"type": "message", "content": [{"type": "output_text", "text": "done"}]}]}))):
+    check("openai backend runs", companion.run_openai("x", "y") == "done")
+
 print()
 print(f"{failed} failed" if failed else "All MCP tests passed.")
 sys.exit(1 if failed else 0)

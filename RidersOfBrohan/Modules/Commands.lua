@@ -20,7 +20,7 @@ local function Help()
 		"|cffffff00/rob auto on|off|r - quest turn-in, vendor selling, repair, spell ranks (|cffffff00/rob autoquest|autoaccept|autosell|autorepair on|off|r)",
 		"|cffffff00/rob cleanup|r - list quests not on your plan   |cffffff00/rob cleanup yes|r - abandon them",
 		"|cffffff00/rob route|r - leveling route   |cffffff00/rob dungeons|r - dungeons for your level",
-		"|cffffff00/rob ah|r - what's worth selling (Auctionator prices)",
+		"|cffffff00/rob ah|r - what's worth selling; at the AH, click an item and the form is filled in",
 		"|cffffff00/rob sync|r - save your state for your AI (reloads UI)   |cffffff00/rob selftest|r - check everything works",
 		"|cffffff00/rob arrow lock|unlock|reset|hide|show|scale <n>|r",
 		"|cffffff00/rob chat on|off|r, |cffffff00/rob banner on|off|r, |cffffff00/rob pin on|off|r (Blizzard map pin), |cffffff00/rob on|off|r",
@@ -288,7 +288,7 @@ Handle = function(msg)
 	elseif cmd == "cleanup" then Cleanup(rest:lower())
 	elseif cmd == "route" then Route()
 	elseif cmd == "dungeons" then Dungeons()
-	elseif cmd == "ah" then ns.Auction.Report(false)
+	elseif cmd == "ah" then ns.Auction.Report()
 	elseif cmd == "selftest" or cmd == "test" then ns.SelfTest.Print()
 	elseif cmd == "sync" then Sync()
 	elseif cmd == "questing" then Questing(rest:lower())

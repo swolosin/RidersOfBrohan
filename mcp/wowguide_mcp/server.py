@@ -70,7 +70,7 @@ Playbooks (how to reason; read the matching one first): list_research shows them
 In-game commands you can tell the player about: /rob (help), /rob sync, /rob quests (log ranked by XP),
 /rob map focus|nearby|all, /rob map herbs on|off, /rob extras on|off, /rob find <service>, /rob recipes,
 /rob cleanup [yes] (abandon quests not on the plan), /rob ranks (newest spell ranks on bars),
-/rob auto on|off (quest accept/turn-in, vendor sell/repair), /rob ah (what to post), /rob skip, /rob next.
+/rob auto on|off (quest accept/turn-in, vendor sell/repair), /rob ah (what to post; at the AH it fills in Blizzard's sell form, the player presses Create Auction), /rob skip, /rob next.
 The addon accepts/turns in quests and sells junk only after the player opens the NPC window, and
 never posts auctions, moves, targets or casts. Don't suggest botting or input automation.
 Prefer: quests at or below the player's level, short travel, chains that are already started,
@@ -160,6 +160,10 @@ def set_plan(message: str, waypoints: list[dict], tips: list[str] | None = None,
     try:
         warns += everlook.check_waypoints(waypoints)
     except Exception:  # noqa: BLE001 - location check is best effort
+        pass
+    try:
+        warns += db.item_start_pickups(waypoints)
+    except Exception:  # noqa: BLE001 - no baked data: nothing to check
         pass
     cur = game.read_plan()
     skip = dict(cur["skip_quests"]) if keep_existing_lists else {}

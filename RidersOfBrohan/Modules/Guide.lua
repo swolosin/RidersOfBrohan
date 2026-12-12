@@ -50,11 +50,16 @@ local function Flagged(id)
 	return C_QuestLog and C_QuestLog.IsQuestFlaggedCompleted and C_QuestLog.IsQuestFlaggedCompleted(id)
 end
 
+-- Quests their giver turned out not to have for you (this session; see CheckOffer below)
+local notOffered = {}
+local turnedInAt = -60
+function Guide.NotOffered(id) return notOffered[id] == true end
+
 local function StepDone(w, inLog)
 	if w.pickup then
 		local ids = type(w.pickup) == "table" and w.pickup or { w.pickup }
 		for _, id in ipairs(ids) do
-			if not inLog[id] and not Flagged(id) then return false end
+			if not inLog[id] and not Flagged(id) and not notOffered[id] then return false end
 		end
 		return true
 	end
@@ -147,7 +152,7 @@ local function AvailableGoal(level)
 	end
 	local best, bestD
 	for _, a in ipairs(availCache) do
-		if not Skipped("a" .. a.questID) then
+		if not Skipped("a" .. a.questID) and not notOffered[a.questID] then
 			local d = DistOf(a.target)
 			if d and d < 1500 then
 				local q = ns.QuestData.Quest(a.questID)
@@ -316,6 +321,68 @@ function Guide:ClearManual()
 	self.manual = nil
 	self:Recompute()
 end
+
+-- The NPC is the truth -----------------------------------------------------------------------
+-- You opened the giver's dialog and the quest the arrow wants isn't there (wrong data, a missing
+-- prerequisite): say so once and move on instead of pointing at someone who can't help.
+-- offered = set of quest IDs this NPC has for you; npcID = who you're talking to. (tested)
+function Guide.CheckOffer(npcID, offered)
+	local t = Guide.current
+	if not (npcID and t and ns.QuestData.Ready()) then return end
+	if GetTime() - turnedInAt < 5 then return end -- a follow-up can take a moment to show up
+	local ids = {}
+	if t.kind == "claude" then
+		local w = ns.Plan and ns.Plan.waypoints and ns.Plan.waypoints[ns.char.noteIndex or 1]
+		ids = w and w.pickup and (type(w.pickup) == "table" and w.pickup or { w.pickup }) or {}
+	elseif t.kind == "pickup" then
+		ids = { tonumber((t.key or ""):match("^a(%d+)$")) }
+	end
+	local inLog, names = ns.QuestData.InLog(), {}
+	for _, id in ipairs(ids) do
+		local q = ns.QuestData.Quest(id)
+		if q and q.s == npcID and not offered[id] and not inLog[id] and not Flagged(id) and not notOffered[id] then
+			notOffered[id] = true
+			names[#names + 1] = q.n or tostring(id)
+			ns.Log("not_offered", ("%s (%d): its listed giver doesn't offer it"):format(q.n or "?", id))
+		end
+	end
+	if #names == 0 then return end
+	ns.Print(("Not available here right now: |cffffd100%s|r. Moving on."):format(table.concat(names, ", ")))
+	Guide:Recompute()
+end
+
+local function NpcID()
+	local guid = UnitGUID and UnitGUID("npc")
+	if type(guid) ~= "string" or (issecretvalue and issecretvalue(guid)) then return nil end
+	return tonumber(guid:match("^%a+%-%d+%-%d+%-%d+%-%d+%-(%d+)"))
+end
+
+local listSeen = 0
+ns:On("GOSSIP_SHOW", function()
+	if not ns.Active() or not (C_GossipInfo and C_GossipInfo.GetAvailableQuests) then return end
+	listSeen = GetTime()
+	local offered = {}
+	for _, q in ipairs(C_GossipInfo.GetAvailableQuests() or {}) do offered[q.questID] = true end
+	Guide.CheckOffer(NpcID(), offered)
+end)
+ns:On("QUEST_GREETING", function()
+	if not ns.Active() or not GetAvailableQuestInfo then return end
+	listSeen = GetTime()
+	local offered = {}
+	for i = 1, (GetNumAvailableQuests and GetNumAvailableQuests() or 0) do
+		local id = select(5, GetAvailableQuestInfo(i))
+		if not id then return end -- can't tell which quests these are
+		offered[id] = true
+	end
+	Guide.CheckOffer(NpcID(), offered)
+end)
+-- straight to an unfinished quest with no list first: it's the only thing this NPC has
+ns:On("QUEST_PROGRESS", function()
+	if ns.Active() and GetTime() - listSeen > 60 then Guide.CheckOffer(NpcID(), {}) end
+end)
+-- these can unlock quests
+ns:On("QUEST_TURNED_IN", function() notOffered, turnedInAt = {}, GetTime() end)
+ns:On("PLAYER_LEVEL_UP", function() notOffered = {} end)
 
 -- Contextual coaching ------------------------------------------------------------------
 local function ZoneAdvice()

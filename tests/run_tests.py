@@ -352,6 +352,59 @@ def main():
         ns.QuestData.Invalidate()
         pins = list(ns.Pins.Collect(target[1]).values())
         check("object pins for quest items", any(p.kind == "objective" and p.questID == target[0] and p.npc is None for p in pins), target)
+        # auction house: the maths, what's listed, filling in Blizzard's window - and never posting
+        A = ns.Auction
+        check("ah: matches the cheapest, ignores silly prices", A.SafePrice(127, 143) == 127 and A.SafePrice(1, 100) == 70 and A.SafePrice(900, 100) == 150 and A.SafePrice(None, 80) == 80)
+        check("ah: must beat the vendor after the cut", A.Gain(130, 33, 56) == 5068 and A.Gain(34, 33, 500) is None and A.Gain(50, 10, 2) is None)
+        lua.execute("""
+            WOW.items = { [2592] = { name = 'Wool Cloth', quality = 1, sellPrice = 33 }, [1015] = { name = 'Lean Wolf Flank', quality = 1, sellPrice = 5 },
+                          [9] = { name = 'Junk', quality = 0, sellPrice = 1 }, [10] = { name = 'Cheap', quality = 1, sellPrice = 100 } }
+            WOW.bag = { ['0:1'] = { id = 2592, count = 20 }, ['0:2'] = { id = 2592, count = 5 }, ['0:3'] = { id = 1015, count = 10 },
+                        ['0:4'] = { id = 9, count = 5 }, ['1:1'] = { id = 10, count = 5 } }
+            local prices = { [2592] = { 127, 143 }, [1015] = { 300, 300 }, [9] = { 900, 900 }, [10] = { 101, 101 } }
+            TSM_API = { ToItemString = function(l) return tonumber(tostring(l):match("item:(%d+)")) or l end,
+                GetCustomPriceValue = function(s, i) return prices[i] and prices[i][s == "dbmarket" and 2 or 1] end }
+            WOW.quests = { { title = 'Kabobs', questID = 90, isHeader = false, done = false } }
+            RidersOfBrohan.QuestData.Invalidate()
+            UIParent.GetWidth = function() return 2000 end
+            UIParent.GetLeft = function() return 0 end
+            WOW.posted = 0
+            C_AuctionHouse = { SupportsCopperValues = function() return true end, PostItem = function() WOW.posted = WOW.posted + 1 end,
+                PostCommodity = function() WOW.posted = WOW.posted + 1 end, GetCommoditySearchResultInfo = function() return { unitPrice = 120 } end }
+            local itemID = C_Item.GetItemID
+            C_Item.GetItemID = function(loc) return loc.id end
+            ItemLocation = { CreateFromBagAndSlot = function(_, b, s) return { id = WOW.bag[b .. ":" .. s].id, IsValid = function() return true end } end }
+            local function Sell()
+                local s = { PriceInput = { v = 0 }, QuantityInput = {} }
+                function s.PriceInput:SetAmount(v) self.v = v end
+                function s.PriceInput:GetAmount() return self.v end
+                function s.QuantityInput:SetQuantity(v) self.v = v end
+                function s:GetItem() return self.item end
+                function s:GetMaxQuantity() return 25 end
+                function s:UpdatePostState() end
+                return s
+            end
+            AuctionHouseFrame = { CommoditiesSellFrame = Sell(), ItemSellFrame = Sell(), left = 10, IsVisible = function() return true end,
+                GetLeft = function(self) return self.left end, SetPostItem = function(self, loc) self.CommoditiesSellFrame.item = loc end }
+        """)
+        sug = list(A.Suggestions().values())
+        check("ah: only what beats the vendor, stacks joined, quest items marked keep",
+              [(e.name, e.count, bool(e.keep)) for e in sug] == [("Wool Cloth", 25, False), ("Lean Wolf Flank", 10, True)], [(e.name, e.count, e.keep) for e in sug])
+        lua.execute("RidersOfBrohan:Fire('AUCTION_HOUSE_SHOW')")
+        check("ah: list shows next to the window", A.Refresh() == 2)
+        A.Fill(sug[0])
+        sell = lua.eval("AuctionHouseFrame.CommoditiesSellFrame")
+        check("ah: click fills in item, amount and price", (sell.item.id, sell.QuantityInput.v, sell.PriceInput.v) == (2592, 25, 127))
+        lua.execute("RidersOfBrohan:Fire('COMMODITY_SEARCH_RESULTS_UPDATED', 2592)")
+        check("ah: live price replaces ours", sell.PriceInput.v == 120)
+        A.Fill(sug[0])
+        lua.execute("AuctionHouseFrame.CommoditiesSellFrame.PriceInput:SetAmount(999) RidersOfBrohan:Fire('COMMODITY_SEARCH_RESULTS_UPDATED', 2592)")
+        check("ah: never overrides a price you typed", sell.PriceInput.v == 999)
+        lua.execute("AuctionHouseFrame.left = -5000")
+        check("ah: list hides when TSM covers the window", A.Refresh() == 0)
+        check("ah: nothing was ever posted", lua.eval("WOW.posted") == 0)
+        lua.execute("RidersOfBrohan:Fire('AUCTION_HOUSE_CLOSED') AuctionHouseFrame = nil TSM_API = nil WOW.bag = {} WOW.quests = {} RidersOfBrohan.QuestData.Invalidate()")
+
         # focus: map modes, gathering hotspots, extra quests
         F, O = ns.Focus, ns.Opportunity
         plan = lua.eval("{ [56] = true }")
@@ -418,6 +471,29 @@ def main():
         dt = O.Detour(never)
         dt = dt[0] if isinstance(dt, tuple) else dt
         check("arrow detours to the giver right here", dt is not None and dt.kind == "pickup" and dt.extraID in ids, dt and dt.title)
+        # the giver's own dialog is the truth: quest not there -> say it once, move on
+        G = ns.Guide
+        npc = ns.QuestData.Quest(giver[0]).s
+        G.current = dt
+        dtid = dt.extraID
+        npc = ns.QuestData.Quest(dtid).s
+        G.CheckOffer(npc + 1, lua.eval("{}"))
+        check("another NPC proves nothing", not G.NotOffered(dtid))
+        G.current = dt
+        G.CheckOffer(npc, lua.eval("function(i) return { [i] = true } end")(dtid))
+        check("offered quest stays", not G.NotOffered(dtid))
+        G.current = dt
+        lua.execute("WOW.printed = {}")
+        G.CheckOffer(npc, lua.eval("{}"))
+        check("quest the giver doesn't have is dropped", G.NotOffered(dtid) and any("Not available here" in x for x in lua.eval("WOW.printed").values()))
+        dt2 = O.Detour(never)
+        dt2 = dt2[0] if isinstance(dt2, tuple) else dt2
+        check("arrow moves on from it", dt2 is None or dt2.extraID != dtid)
+        ns.Plan = lua.execute(f"return {{ updated = 'offer', waypoints = {{ {{ zone = 'Elwynn Forest', mapID = 1429, x = 10, y = 10, pickup = {dtid} }}, {{ zone = 'Elwynn Forest', mapID = 1429, x = 50, y = 50, minLevel = 60 }} }} }}")
+        check("plan pickup step moves on too", G.PlanStatus(G).step == 2)
+        ns.Plan = None
+        lua.execute("RidersOfBrohan:Fire('QUEST_TURNED_IN', 1)")
+        check("a turn-in can unlock it again", not G.NotOffered(dtid))
         for i in ids:
             O.Drop(i)
         check("skipped quest is never added again", giver[0] not in [e.id for e in O.Find().values()] and O.Detour(never) is None)

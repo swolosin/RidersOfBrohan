@@ -11,8 +11,12 @@ addons can't reach the internet, so a desktop app writes files the addon reads.
 Backends:
   claude  - Claude Code (`claude -p`, uses your Claude subscription). Default if installed.
   openai  - OpenAI API (needs OPENAI_API_KEY; billed per use; OPENAI_MODEL to pick the model).
+  ollama, llamacpp, local - a model on your own computer (local_ai.py). Free, private, works offline.
+            "local" = LM Studio or any other server with an OpenAI-style API.
 
-Run:  wow-forever-guide-companion [--backend claude|openai] [--once] [--force]
+Run:  wow-forever-guide-companion [--backend claude|openai|ollama|llamacpp|local] [--model NAME] [--url URL]
+                                  [--save] [--test-ai] [--once] [--force]
+--save remembers the choice, so the Start Companion launcher uses it from then on.
 It never touches the game: no input, no memory reading - it only reads/writes addon files.
 """
 from __future__ import annotations
@@ -29,10 +33,11 @@ import time
 import traceback
 from pathlib import Path
 
-from . import game, wowpaths
+from . import game, local_ai, wowpaths
 
 POLL = 3            # seconds between save-file checks
 HEARTBEAT = 60      # seconds between "companion is alive" writes
+BACKENDS = ["claude", "openai", *local_ai.URLS]
 STATE_FILE = wowpaths.data_dir() / "companion_state.json"
 # Planning tools only: no screenshots in the background (the player didn't ask for one).
 PLAN_TOOLS = ["get_character", "get_plan", "set_plan", "get_quest_xp", "best_xp_quests",
@@ -174,8 +179,12 @@ def ask_now(backend: str, question: str, char: dict) -> None:
     log(f"Answering {char['character']}: {question}")
     status(state="working", kind="answer", message=question[:200], request=request)
     try:
-        fn = run_claude if backend == "claude" else run_openai
-        answer = " ".join((fn(ask_prompt(question, char["character"]), INSTRUCTIONS) or "").split())
+        if backend in local_ai.URLS:
+            answer = local_ai.ask(local_model(backend), question, char)
+        else:
+            fn = run_claude if backend == "claude" else run_openai
+            answer = fn(ask_prompt(question, char["character"]), INSTRUCTIONS)
+        answer = " ".join((answer or "").split())
         if not answer:
             raise RuntimeError("the AI returned no answer")
         status(state="ready", kind="answer", message=answer[:500], request=request)
@@ -212,8 +221,7 @@ def run_claude(prompt: str, instructions: str) -> str:
 
 
 def run_openai(prompt: str, instructions: str) -> str:
-    import httpx
-    from . import server
+    from . import server, web
 
     key = os.environ.get("OPENAI_API_KEY")
     if not key:
@@ -222,48 +230,61 @@ def run_openai(prompt: str, instructions: str) -> str:
     tools = [{"type": "function", "name": t.name, "description": t.description or "",
               "parameters": t.input_schema, "strict": False}
              for t in asyncio.run(server.mcp.list_tools()) if t.name in PLAN_TOOLS]
-    web = [] if os.environ.get("OPENAI_NO_WEB") else [{"type": "web_search"}]
+    search = [] if os.environ.get("OPENAI_NO_WEB") else [{"type": "web_search"}]
     url = "https://api.openai.com/v1/responses"
     headers = {"Authorization": f"Bearer {key}"}
-    body = {"model": model, "instructions": instructions, "input": prompt, "tools": tools + web}
-    with httpx.Client(timeout=300) as http:
-        for _ in range(40):
-            resp = http.post(url, headers=headers, json=body)
-            if resp.status_code == 400 and web and "web_search" in resp.text:
-                web = []                                   # model/account without web search
-                body["tools"] = tools
-                continue
-            if resp.status_code != 200:
-                raise RuntimeError(f"OpenAI {resp.status_code}: {resp.text[:300]}")
-            data = resp.json()
-            calls = [o for o in data.get("output", []) if o.get("type") == "function_call"]
-            if not calls:
-                return " ".join(c.get("text", "") for o in data.get("output", []) if o.get("type") == "message"
-                                for c in o.get("content", []) if c.get("type") == "output_text").strip()
-            outputs = []
-            for c in calls:
-                try:
-                    fn = getattr(server, c["name"]) if c["name"] in PLAN_TOOLS else None
-                    if fn is None:
-                        raise ValueError(f"unknown tool {c['name']}")
-                    result = fn(**json.loads(c.get("arguments") or "{}"))
-                    out = json.dumps(result, default=str)[:60000]
-                except Exception as e:  # report tool errors back to the model
-                    out = json.dumps({"error": str(e)})
-                outputs.append({"type": "function_call_output", "call_id": c["call_id"], "output": out})
-            body = {"model": model, "instructions": instructions, "previous_response_id": data["id"],
-                    "input": outputs, "tools": tools + web}
+    body = {"model": model, "instructions": instructions, "input": prompt, "tools": tools + search}
+    for _ in range(40):
+        code, text = web.call("POST", url, body, headers)
+        if code == 400 and search and "web_search" in text:
+            search = []                                 # model/account without web search
+            body["tools"] = tools
+            continue
+        if code != 200:
+            raise RuntimeError(f"OpenAI {code}: {text[:300]}")
+        data = json.loads(text)
+        calls = [o for o in data.get("output", []) if o.get("type") == "function_call"]
+        if not calls:
+            return " ".join(c.get("text", "") for o in data.get("output", []) if o.get("type") == "message"
+                            for c in o.get("content", []) if c.get("type") == "output_text").strip()
+        outputs = []
+        for c in calls:
+            try:
+                fn = getattr(server, c["name"]) if c["name"] in PLAN_TOOLS else None
+                if fn is None:
+                    raise ValueError(f"unknown tool {c['name']}")
+                result = fn(**json.loads(c.get("arguments") or "{}"))
+                out = json.dumps(result, default=str)[:60000]
+            except Exception as e:  # report tool errors back to the model
+                out = json.dumps({"error": str(e)})
+            outputs.append({"type": "function_call_output", "call_id": c["call_id"], "output": out})
+        body = {"model": model, "instructions": instructions, "previous_response_id": data["id"],
+                "input": outputs, "tools": tools + search}
     raise RuntimeError("OpenAI run took too many steps.")
 
 
+LOCAL: dict = {}     # --url / --model for this run
+
+
+def local_model(backend: str) -> local_ai.Model:
+    return local_ai.Model(local_ai.settings(backend, LOCAL.get("url"), LOCAL.get("model")))
+
+
 def pick_backend(name: str | None) -> str:
+    """Command line > ROB_AI > saved choice > Claude Code > OpenAI key > a local server that's running."""
+    name = name or os.environ.get("ROB_AI") or wowpaths.ai_choice().get("backend")
     if name:
+        if name not in BACKENDS:
+            raise SystemExit(f"Unknown AI {name!r}. Choose one of: {', '.join(BACKENDS)}.")
         return name
     if shutil.which("claude"):
         return "claude"
     if os.environ.get("OPENAI_API_KEY"):
         return "openai"
-    raise SystemExit("No AI backend: install Claude Code, or set OPENAI_API_KEY (see SETUP.md).")
+    found = local_ai.running()
+    if found:
+        return found
+    raise SystemExit("No AI found: install Claude Code, set OPENAI_API_KEY, or start Ollama / llama.cpp (see SETUP.md).")
 
 
 # ---------------------------------------------------------------- planning
@@ -274,8 +295,11 @@ def plan_now(backend: str, reason: str, char: dict) -> None:
     log(f"Planning for {char['character']} ({reason}) with {backend}...")
     status(state="working", message=reason, request=request)
     try:
-        fn = run_claude if backend == "claude" else run_openai
-        summary = fn(task_prompt(reason, char["character"]), INSTRUCTIONS)
+        if backend in local_ai.URLS:
+            summary = local_ai.plan(local_model(backend), char)
+        else:
+            fn = run_claude if backend == "claude" else run_openai
+            summary = fn(task_prompt(reason, char["character"]), INSTRUCTIONS)
         after = game.read_plan()
         if after.get("updated") == before:
             raise RuntimeError("the AI finished without writing a plan" + (f": {summary[:200]}" if summary else ""))
@@ -297,12 +321,32 @@ def main() -> None:
         except (AttributeError, ValueError):
             pass
     ap = argparse.ArgumentParser(description="RidersOfBrohan companion - AI planner next to the game")
-    ap.add_argument("--backend", choices=["claude", "openai"])
+    ap.add_argument("--backend", choices=BACKENDS)
+    ap.add_argument("--model", help="local AI: model name (default: the first one your server has)")
+    ap.add_argument("--url", help="local AI: server address, if it isn't the usual one")
+    ap.add_argument("--save", action="store_true", help="remember --backend/--model/--url for next time")
+    ap.add_argument("--test-ai", action="store_true", help="local AI: check the connection and exit")
     ap.add_argument("--once", action="store_true", help="check once and exit")
     ap.add_argument("--force", action="store_true", help="plan now from the last sync")
     ap.add_argument("--dry-run", action="store_true", help="only print what it would do")
     a = ap.parse_args()
+    LOCAL.update(url=a.url, model=a.model)
     backend = pick_backend(a.backend)
+    if a.save:
+        wowpaths.remember_ai({"backend": backend, "url": a.url, "model": a.model} if backend in local_ai.URLS else {"backend": backend})
+        log(f"Saved: the companion now uses {backend}.")
+    if a.test_ai:
+        if backend not in local_ai.URLS:
+            raise SystemExit(f"--test-ai is for local models; the companion uses {backend}.")
+        try:
+            m = local_model(backend)
+            start = time.time()
+            log(f"{local_ai.NAMES[backend]} works at {m.url} with {local_ai.test(m)} ({time.time() - start:.0f}s).")
+        except local_ai.LocalAIError as e:
+            raise SystemExit(str(e))
+        return
+    if a.save and not (a.once or a.force):
+        return
     st = load_state()
     log(f"Companion watching {game.WOW} (AI: {backend}). Leave this window open while you play. Ctrl+C to stop.")
     last_mtime, last_beat, force = None, 0.0, a.force

@@ -57,6 +57,9 @@ function QD.Available()
 	return cache.available
 end
 
+-- true when the quest starts from a looted item, so nobody hands it out
+function QD.FromItem(q) return QD.Ready() and QD.db.DB.StartItem and QD.db.DB.StartItem(q) ~= nil or false end
+
 function QD.Quest(id) return QD.Ready() and QD.db.DB.Quest(id) or nil end
 function QD.NPC(id) return QD.Ready() and QD.db.DB.NPC(id) or nil end
 function QD.Item(id) return QD.Ready() and QD.db.DB.Item(id) or nil end

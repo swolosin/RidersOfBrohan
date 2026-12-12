@@ -19,8 +19,8 @@
   package was compromised twice in 2026 (March 1.82.7/1.82.8, October 1.107.0) with credential stealers,
   and this app holds users' API keys. Pin and hash every dependency.
 - Keys in Windows Credential Manager (`keyring`), never in files.
-- Local models: Ollama does tool calls via its OpenAI endpoint but isn't an MCP client, so our loop does
-  the bridging. Warn that small models are weak at multi-step planning.
+- Local models: done (`local_ai.py`). Ollama's own `/api/chat` is used because its OpenAI-style endpoint can't set
+  the context size. Small models are weak at multi-step planning, so they only pick and order quests.
 
 ## Plugging into AI apps the user already has
 - **Claude Desktop**: ship a `.mcpb` bundle (double-click install). Directory no longer takes MCPB, so

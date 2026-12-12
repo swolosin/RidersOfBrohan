@@ -33,6 +33,13 @@ function DB.PrereqsDone(q, completed)
 	return true
 end
 
+-- Quests you start from a looted item: the listed "giver" is only where you hand them in.
+-- (An item the NPC gives you with the quest has no drop source.) Returns itemID, drops or nil.
+function DB.StartItem(q)
+	local it = q and q.si and ns.items and ns.items[q.si]
+	if it and it.d and it.d[1] then return q.si, it.d end
+end
+
 function DB.Available(who, completed, inLog, opts)
 	opts = opts or {}
 	local out = {}
@@ -41,7 +48,7 @@ function DB.Available(who, completed, inLog, opts)
 		if not completed[id] and not (inLog and inLog[id]) then
 			local min = q.min or q.r or 1
 			local okLevel = lvl >= min and (opts.anyLevel or not q.l or q.l <= lvl + (opts.above or 4))
-			if okLevel and DB.Eligible(q, who) and DB.PrereqsDone(q, completed) and (q.s or q.si) then
+			if okLevel and DB.Eligible(q, who) and DB.PrereqsDone(q, completed) and (q.s or q.si) and not DB.StartItem(q) then
 				out[#out + 1] = id
 			end
 		end

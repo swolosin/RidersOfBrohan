@@ -15,6 +15,7 @@ companion noticing a finished/outleveled plan). Read `get_character` -> `log` (r
 | skill change (professions in snapshot) | Next recipes to train, gathering route, what to sell vs keep (`get_prices`) |
 | `extra_quest` (the addon added a good on-route quest) | Your last plan missed it. Put it in the next one, and check quest givers at every stop |
 | `extra_dropped` (the player skipped an added quest) | Put it in skip_quests. If it happens a lot, raise `set_focus` min_xp_pct |
+| `not_offered` (the NPC didn't have the quest the arrow wanted) | Our data is wrong or a prerequisite is missing. Take it out of the next plan; check `starts_from_item` and `previous` |
 | bags nearly full | Sell list (`set_plan` sell_plan), bank trip, items for professions |
 
 Focus (set_focus): `focus` for players racing to 60 (map shows only the plan + quest log), `nearby`

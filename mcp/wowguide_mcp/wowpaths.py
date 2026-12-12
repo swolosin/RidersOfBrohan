@@ -63,8 +63,22 @@ def _config() -> dict:
 
 def remember(flavor_dir: Path) -> None:
     """Save the chosen game folder so every tool finds it next time."""
+    _save(wow_dir=str(flavor_dir))
+
+
+def ai_choice() -> dict:
+    """The companion's saved AI: {backend, url?, model?, context?}. Never holds keys."""
+    v = _config().get("ai")
+    return v if isinstance(v, dict) else {}
+
+
+def remember_ai(choice: dict) -> None:
+    _save(ai={k: v for k, v in choice.items() if v is not None})
+
+
+def _save(**values) -> None:
     cfg = _config()
-    cfg["wow_dir"] = str(flavor_dir)
+    cfg.update(values)
     f = _config_file()
     f.parent.mkdir(parents=True, exist_ok=True)
     f.write_text(json.dumps(cfg, indent=1), encoding="utf-8")

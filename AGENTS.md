@@ -17,7 +17,8 @@ exact command to run themselves.
     and write the plan file the in-game arrow follows. Tool `system_info` reports the OS, the WoW
     folder and which addons are installed.
   - `wow-forever-guide-companion`: a background app. When the player types `/rob plan` or finishes a
-    plan, it runs an AI (Claude Code or the OpenAI API) to write the next plan.
+    plan, it runs an AI (Claude Code, the OpenAI API, or a local model through Ollama, llama.cpp or any
+    OpenAI-style server) to write the next plan.
 - `tools/install.py`: finds WoW on any OS and installs/updates the addons. Safe to re-run; keeps the
   player's plan. Launchers: `Install.cmd` (Windows), `Install.command` (macOS), `install.sh` (Linux).
 - `Start Companion.cmd` / `Start Companion.command` / `start-companion.sh`: launch the companion.
@@ -51,8 +52,19 @@ It remembers the folder for the MCP server and companion. `--check` reports with
   a key at https://platform.openai.com/api-keys (pay per use, a few cents per plan) and set it
   themselves: Windows `setx OPENAI_API_KEY "sk-..."`; macOS add `export OPENAI_API_KEY=sk-...` to
   `~/.zshrc`; Linux add it to `~/.bashrc`.
-- **Neither**: skip the companion. They can still plan by chatting with their AI app (step 4).
+- **A model on their own computer** (free, private, no account). **ASK** which program they use, or suggest
+  Ollama. Let them install it and download a model themselves, or get their OK first: models are several GB.
+  - Ollama: `ollama pull qwen3:8b`, then `... wow-forever-guide-companion --backend ollama --model qwen3:8b --save`
+  - llama.cpp: `llama-server -m <model.gguf> -c 8192 --jinja`, then `--backend llamacpp --save`
+  - LM Studio / other OpenAI-style server: `--backend local --url http://localhost:1234 --save`
 
+  `--save` remembers the choice for the Start Companion launcher. Check it with `--test-ai`. The game uses
+  the same graphics card: about 8B parameters for 12 GB, 4B for 8 GB. If it's slow, use a smaller model.
+  Environment variables that do the same: `ROB_AI`, `ROB_LLM_URL`, `ROB_LLM_MODEL`, `ROB_LLM_CONTEXT` (Ollama,
+  default 8192), and `ROB_LLM_KEY` for a server that wants a key (the user sets it, never saved by us).
+- **None of these**: skip the companion. They can still plan by chatting with their AI app (step 4).
+
+Order it uses: `--backend` > `ROB_AI` > saved choice > Claude Code > OpenAI key > a local server that's running.
 Test the companion without changing anything:
 ```
 uv run --directory "<repo>/mcp" wow-forever-guide-companion --dry-run
@@ -85,7 +97,11 @@ the spirit and the short ground rules.
   sources: the MCP tools (`get_quest_xp`, `best_xp_quests`, `quest_details`, `find_npc_service`) and
   `docs/research/`. Say when something is unverified.
 - Never add features that press keys, move, target, cast, or post or buy on the auction house for the
-  player. That's botting and risks their account.
+  player. That's botting and risks their account. Filling in a form the player then submits is fine
+  (`Modules/Auction.lua` sets item, amount and price; only the player presses Create Auction).
+- Local models (`mcp/wowguide_mcp/local_ai.py`) get facts and a JSON schema, not the full tool set. Keep
+  it that way: the model picks and orders quests, our code supplies every zone and coordinate.
+- The "giver" of a quest that starts from a looted item is only its turn-in: check `starts_from_item`.
 - Per-player files are never committed: `RidersOfBrohan/Data/Plan.lua`, `Data/Companion.lua`
   (empty values live in `Data/Defaults.lua`; the installer creates
   blank files). Never put a player's names, account or personal notes in the repo.

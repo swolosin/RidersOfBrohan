@@ -15,6 +15,8 @@ answered that when you wrote the plan. A good plan feels like someone who knows 
   together. Pickup steps can list several quest IDs.
 - Order objectives by place, not by quest. Two quests in the same camp are one stop.
 - 5-12 steps, about an hour. Finish somewhere useful: a turn-in hub, trainer or flight master.
+- Check `starts_from_item` in the quest lookup: those quests start from a looted item, not from the
+  NPC who takes them back. If the mob roams or is rare, make it a tip, not a step.
 - Every pickup needs its way back: never take a quest whose turn-in the route doesn't reach.
 - Say in the note when to loot for another quest ("keep the Skeleton Fingers, you need 10").
 
