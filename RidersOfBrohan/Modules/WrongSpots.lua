@@ -97,7 +97,7 @@ function W.FromTarget(t, plan)
 	local id = tonumber(t.questID) or tonumber(tostring(t.key or ""):match("^[aq](%d+)$"))
 	if not id then return nil end
 	if k == "pickup" then return id, "giver", "a" .. id end
-	if k == "turnin" then return id, "turnin", "q" .. id end
+	if k == "turnin" then return id, t.locKind == "objective" and "objective" or "turnin", "q" .. id end
 	if k == "quest" then return id, t.locKind == "turnin" and "turnin" or "objective", "q" .. id end
 	return nil
 end
@@ -201,7 +201,7 @@ function W.Mark(note)
 		ns.char.noteIndex = (tonumber(t.key:match("^claude:(%d+)$")) or ns.char.noteIndex or 1) + 1
 	end
 	ns.Print(("Marked wrong: %s - the arrow moves on.%s"):format(W.Describe(r, name), UNDO))
-	ns.Guide:Recompute()
+	if ns.Guide.InvalidateAvailable then ns.Guide.InvalidateAvailable() end ns.Guide:Recompute()
 	return r
 end
 
@@ -217,7 +217,7 @@ function W.Undo()
 	end
 	ns.Log("wrong_spot_undo", W.Describe(r, QuestName(r.questID)))
 	ns.Print("Undone: " .. W.Describe(r, QuestName(r.questID)) .. " is back in the arrow's picks.")
-	ns.Guide:Recompute()
+	if ns.Guide.InvalidateAvailable then ns.Guide.InvalidateAvailable() end ns.Guide:Recompute()
 	return r
 end
 
@@ -238,7 +238,7 @@ function W.Clear()
 	local n = #W.List()
 	ns.db.wrongSpots = {}
 	ns.Print(("Cleared %d wrong spot(s)."):format(n))
-	if n > 0 then ns.Guide:Recompute() end
+	if n > 0 then if ns.Guide.InvalidateAvailable then ns.Guide.InvalidateAvailable() end ns.Guide:Recompute() end
 end
 
 function W.Command(rest)

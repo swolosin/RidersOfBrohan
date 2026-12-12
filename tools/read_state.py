@@ -11,6 +11,7 @@ Each character carries wrong_spots: the spots marked with /rob wrong on that acc
 Requires:  pip install lupa
 """
 import argparse
+import functools
 import glob
 import json
 import os
@@ -48,11 +49,20 @@ def load_sv(path):
 
 def wrong_spots(char_file):
     """Spots marked with /rob wrong on this character's account (oldest first), [] if none."""
-    acct = wowpaths.ci_path(_P(char_file).parents[3], "SavedVariables", "RidersOfBrohan.lua")
+    return _account_spots(str(wowpaths.ci_path(_P(char_file).parents[3], "SavedVariables", "RidersOfBrohan.lua")))
+
+
+@functools.cache
+def _account_spots(path):
+    """One read per account file, however many characters share it."""
+    acct = _P(path)
     if not acct.exists():
         return []
-    got = load_sv(str(acct)).get("RidersOfBrohanDB", {}).get("wrongSpots") or []
-    return got if isinstance(got, list) else list(got.values())
+    try:  # the account file may be mid-write at logout or broken: never lose the character report over it
+        got = (load_sv(str(acct)).get("RidersOfBrohanDB") or {}).get("wrongSpots") or []
+    except Exception:  # noqa: BLE001 - any parse/read failure means "no reports readable"
+        return []
+    return got if isinstance(got, list) else list(got.values()) if isinstance(got, dict) else []
 
 
 def main():

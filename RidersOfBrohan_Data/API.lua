@@ -390,6 +390,19 @@ end
 
 -- Mob camps: a mob with spawns in three places has three camps to choose from.
 local campCache = {}
+-- The nearest camp of npcId that skip(map, x, y) doesn't rule out (dist(map, x, y) -> any number, smaller
+-- is nearer; nil = unknown, sorted last). For a spot the player marked wrong: the same NPC elsewhere.
+function DB.NextCamp(npcId, skip, dist)
+	local best, bestD
+	for _, camp in ipairs(DB.Camps(npcId)) do
+		if not skip(camp[1], camp[2], camp[3]) then
+			local d = dist(camp[1], camp[2], camp[3]) or 1e9
+			if not bestD or d < bestD then best, bestD = camp, d end
+		end
+	end
+	return best
+end
+
 function DB.Camps(npcId)
 	if not campCache[npcId] then
 		local n = ns.npcs and ns.npcs[npcId]

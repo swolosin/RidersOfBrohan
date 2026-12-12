@@ -155,7 +155,9 @@ the spirit and the short ground rules.
   for API.lua, `run_mcp_tests.py` for the Python side). Anything that needs the real client gets a
   line in `docs/QA/IN_GAME_TEST_PLAN.md` with what the tester should see.
 - Routing goes through `DB.BestSpot` / `DB.LevelFit` (the camp that fits the player's level) and
-  `Opportunity.Judge` (do / skip / later / group). Don't add another way of picking a spot.
+  `Opportunity.Judge` (do / skip / later / group), with `DB.NextCamp` for an NPC's next camp when the
+  player marked a spot wrong (`/rob wrong`, filtered in one place: `QuestLocations.lua`). Don't add
+  another way of picking a spot.
 - A fact with no Forever source is marked UNCONFIRMED where it's used, with a test in the in-game
   plan. Don't invent mechanics: no source describes a "campfire reputation", so there isn't one here.
 - When someone hands you in-game results (`docs/QA/results/*.md` and `tools/read_state.py` output),

@@ -82,6 +82,13 @@ check("gray level (Classic formula)", DB.GrayLevel(5) == 0 and DB.GrayLevel(20) 
 check("level fit", DB.LevelFit(13, 14, 13)[0] == "even" and DB.LevelFit(30, 32, 13)[0] == "deadly" and DB.LevelFit(15, 16, 13)[0] == "hard" and DB.LevelFit(5, 6, 13)[0] == "gray")
 camps = list(DB.Camps(1109).values())
 check("a mob can have several camps, biggest first", len(camps) >= 2 and camps[0][4] >= camps[1][4], [tuple(c.values()) for c in camps])
+if len(camps) >= 2:
+    first = camps[0]
+    skip = lua.eval(f"function(m, x, y) return m == {first[1]} and x == {first[2]} and y == {first[3]} end")
+    near_first = lua.eval(f"function(m, x, y) return (x - {first[2]}) ^ 2 + (y - {first[3]}) ^ 2 end")
+    nxt = DB.NextCamp(1109, skip, near_first)
+    check("next camp: the nearest one not ruled out", nxt is not None and (nxt[2], nxt[3]) != (first[2], first[3]))
+    check("next camp: none when all ruled out", DB.NextCamp(1109, lua.eval("function() return true end"), near_first) is None)
 stew = DB.Quest(38)
 w13 = lua.eval('{ class = "WARRIOR", race = "Human", faction = "A", level = 13 }')
 w33 = lua.eval('{ class = "WARRIOR", race = "Human", faction = "A", level = 33 }')

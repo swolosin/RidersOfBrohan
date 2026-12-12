@@ -36,7 +36,7 @@ end
 -- The quest the arrow is working on, if the step is a kill / collect objective: questID or nil
 function C.QuestOf(t)
 	if not t then return nil end
-	local id = t.questID
+	local id = t.questID or t.extraID or tonumber(tostring(t.key or ""):match("^q(%d+)$"))
 	if not id and t.kind == "claude" then -- an AI plan step that waits on a quest's objectives
 		local w = ns.Plan and ns.Plan.waypoints and ns.Plan.waypoints[ns.char.noteIndex or 1]
 		id = w and w.done
@@ -54,7 +54,8 @@ end
 -- Summed counts of the quest's objectives, and whether any is still open
 function C.Count(id)
 	local sum, open = 0, false
-	for _, o in ipairs(C_QuestLog.GetQuestObjectives(id) or {}) do
+	local ok, objs = pcall(C_QuestLog.GetQuestObjectives, id)
+	for _, o in ipairs(ok and type(objs) == "table" and objs or {}) do
 		sum = sum + (tonumber(o.numFulfilled) or 0)
 		if not o.finished and (tonumber(o.numRequired) or 0) >= 1 then open = true end
 	end

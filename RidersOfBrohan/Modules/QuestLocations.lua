@@ -61,13 +61,7 @@ local function NpcSpot(id, kind, c, npcID)
 	local n = npcID and QD.NPC(npcID)
 	local name = n and n.n
 	if not Wrong(id, kind, c[1], c[2], c[3]) then return At(c, name, kind, npcID) end
-	local best, bestD
-	for _, camp in ipairs(npcID and QD.db.DB.Camps(npcID) or {}) do
-		if not Wrong(id, kind, camp[1], camp[2], camp[3]) then
-			local d = DistPct(camp[1], camp[2], camp[3]) or 1e9
-			if not bestD or d < bestD then best, bestD = camp, d end
-		end
-	end
+	local best = npcID and QD.db.DB.NextCamp(npcID, function(m, x, y) return Wrong(id, kind, m, x, y) end, DistPct)
 	return best and At(best, name, kind, npcID) or nil
 end
 
@@ -84,6 +78,12 @@ function L.SpotText(t)
 	return #words > 0 and ("%s, %s"):format(t.npc, table.concat(words, ", ")) or t.npc
 end
 
+-- The Questie fallback's answer, minus a spot the player marked wrong (no arrow beats a wrong one)
+local function Unmarked(id, kind, t)
+	if t and t.mapID and t.x and t.y and Wrong(id, kind, t.mapID, t.x * 100, t.y * 100) then return nil end
+	return t
+end
+
 function L.NearestForQuest(id)
 	if Ours() then
 		local spots, dropped = Spots(id)
@@ -91,7 +91,7 @@ function L.NearestForQuest(id)
 		if dropped > 0 then return nil end -- every spot left was marked wrong: no arrow beats a wrong one
 		return L.FinisherForQuest(id) -- "talk to" / delivery quests: the destination is the objective
 	end
-	return ns.Questie and ns.Questie.NearestForQuest(id)
+	return Unmarked(id, "objective", ns.Questie and ns.Questie.NearestForQuest(id))
 end
 
 function L.FinisherForQuest(id)
@@ -99,7 +99,7 @@ function L.FinisherForQuest(id)
 		local q = ns.QuestData.Quest(id)
 		return q and NpcSpot(id, "turnin", q.el, q.e)
 	end
-	return ns.Questie and ns.Questie.FinisherForQuest(id)
+	return Unmarked(id, "turnin", ns.Questie and ns.Questie.FinisherForQuest(id))
 end
 
 -- The quest giver's spot (our data only), minus spots marked wrong. nil when unknown or all marked.

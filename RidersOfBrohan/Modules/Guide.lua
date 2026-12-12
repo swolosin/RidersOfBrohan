@@ -54,6 +54,8 @@ end
 local notOffered = {}
 local turnedInAt = -60
 function Guide.NotOffered(id) return notOffered[id] == true end
+-- the pickup list is cached for 10 s; /rob wrong changes what it may hold
+function Guide.InvalidateAvailable() availCache = nil end
 
 local function StepDone(w, inLog)
 	if w.pickup then
@@ -217,23 +219,24 @@ function Guide.BatchPickup(target)
 	if not trip or trip < Guide.BATCH_TRIP then return nil end
 	local DB, who = QD.db.DB, QD.Who()
 	local there = { map = target.mapID, x = target.x * 100, y = target.y * 100 }
-	local best, bestD
+	local best, bestD, bestG
 	for _, id in ipairs(QD.Available()) do
 		local q = QD.Quest(id)
-		if q and q.sl and not Skipped("a" .. id) and not notOffered[id] and not (ns.SkipQuests and ns.SkipQuests[id])
-			and not ns.QuestLoc.Reported(id, "giver", q.sl) then -- /rob wrong
-			local d = ns.Map.FromPlayer(q.sl[1], q.sl[2] / 100, q.sl[3] / 100)
+		-- the giver's spot, or its next camp when the player marked that one wrong (/rob wrong)
+		local g = q and q.sl and ns.QuestLoc.GiverForQuest(id)
+		if g and not Skipped("a" .. id) and not notOffered[id] and not (ns.SkipQuests and ns.SkipQuests[id]) then
+			local d = ns.Map.FromPlayer(g.mapID, g.x, g.y)
 			if d and d <= Guide.BATCH_GIVER and (not bestD or d < bestD)
 				and ns.Opportunity.Judge(q, ns.Opportunity.Context(q, true)) == "do"
 				and DB.WorkableAt(q, who, there) then
-				best, bestD = id, d
+				best, bestD, bestG = id, d, g
 			end
 		end
 	end
 	if not best then return nil end
 	local q = QD.Quest(best)
 	local n = q.s and QD.NPC(q.s)
-	local t = { mapID = q.sl[1], x = q.sl[2] / 100, y = q.sl[3] / 100, npc = n and n.n,
+	local t = { mapID = bestG.mapID, x = bestG.x, y = bestG.y, npc = n and n.n,
 		kind = "pickup", key = "a" .. best, title = "Pick up: " .. q.n, note = "Its work is where you're headed next" }
 	return t, ("Before you head out, pick up |cffffd100%s|r from %s%s - it's done at the same place as %s."):format(
 		q.n, t.npc or "the quest giver", Where(t), target.title or "your next objective")

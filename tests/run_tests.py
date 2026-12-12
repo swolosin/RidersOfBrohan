@@ -1097,6 +1097,13 @@ def main():
               and (W.Distance(rep, nxt.mapID, nxt.x * 100, nxt.y * 100) or 999) > 40, nxt and (nxt.npc, nxt.x, nxt.y))
         check("wrong: the spots list says how many were left out", L.ObjectiveSpots(38)[1] is not None and L.DroppedSpots(38) >= 1, L.DroppedSpots(38))
         check("wrong: event logged for the AI", any(e.kind == "wrong_spot" for e in ns.char.log.values()))
+        # the Questie fallback is filtered too (the data addon missing or not ready)
+        lua.execute(f"""WOW._qz = RidersOfBrohan.Questie
+            RidersOfBrohan.Questie = {{ NearestForQuest = function() return {{ mapID = {rep.mapID}, x = {rep.x / 100}, y = {rep.y / 100} }} end,
+                                        FinisherForQuest = function() return nil end, Ready = function() return true end }}""")
+        lua.execute("WOW._qdReady = RidersOfBrohan.QuestData.Ready RidersOfBrohan.QuestData.Ready = function() return false end")
+        check("wrong: Questie fallback spot marked wrong gives no arrow", L.NearestForQuest(38) is None)
+        lua.execute("RidersOfBrohan.QuestData.Ready = WOW._qdReady RidersOfBrohan.Questie = WOW._qz")
         lua.execute("WOW.printed = {} SlashCmdList.RIDERSOFBROHAN('wrong list')")
         out = lua.eval("table.concat(WOW.printed, ' ')")
         check("wrong list shows the report", "1 wrong spot(s)" in out and "Westfall Stew" in out and "nothing/cff drops here" in out, out[:300])
@@ -1530,6 +1537,10 @@ def main():
     first = ns.Party.Nudge()
     again = ns.Party.Nudge()
     check("party: nudge says loot and gap once per session", len(first) == 2 and len(again) == 0, (len(first), len(again)))
+    lua.execute("""WOW.partyLines = 0 WOW.realSay2 = RidersOfBrohan.Say RidersOfBrohan.Say = function() WOW.partyLines = WOW.partyLines + 1 end
+        RidersOfBrohan.db.enabled = false WOW.timers = {} RidersOfBrohan:Fire('GROUP_ROSTER_UPDATE') WOW.RunTimers()
+        RidersOfBrohan.db.enabled = true RidersOfBrohan.Say = WOW.realSay2""")
+    check("party: no lines while the addon is switched off", lua.eval("WOW.partyLines") == 0)
     lua.execute("WOW.group = nil")
 
     # error capture: a failing handler is recorded, not thrown

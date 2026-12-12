@@ -5,7 +5,7 @@ local function Help()
 	local lines = {
 		"|cffffff00/rob|r - this help",
 		"|cffffff00/rob next|r - repeat what to do now   |cffffff00/rob skip|r - skip current goal (5 min)",
-		"|cffffff00/rob wrong [note]|r - the arrow's spot is wrong (nobody there, nothing drops): mark it, the arrow moves on (|cffffff00/rob wrong undo|list|clear|r)",
+		"|cffffff00/rob wrong [note]|r - the arrow's spot is wrong (nobody there, nothing drops): mark it, the arrow moves on (|cffffff00/rob wrong undo|r, |cffffff00list|r or |cffffff00clear|r)",
 		"|cffffff00/rob level|r - leveling mode   |cffffff00/rob herb|r / |cffffff00/rob mine|r - gathering mode",
 		"|cffffff00/rob way [zone] x y [title]|r - point the arrow somewhere   |cffffff00/rob clear|r - drop it",
 		"|cffffff00/rob bars|r - preview the AI's bar/macro plan (empty slots only); |cffffff00/rob bars yes|r applies it",
