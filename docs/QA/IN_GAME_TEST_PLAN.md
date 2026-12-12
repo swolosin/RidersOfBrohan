@@ -210,6 +210,24 @@ kills give the party no XP when a member is more than 12 levels above the mob (B
 | G5 (UNCONFIRMED) | Both take the same kill quest and the same collect quest; kill the mobs together. | Write down: does one kill count for both of you? Does each quest item go to one player only? It decides whether the coach and the AI's kill-quest preference stay. |
 | G6 (UNCONFIRMED) | In a dungeon with a member 12 levels above a mob, then 13 above. | Write down whether anyone got XP at 12 and at 13. `Party.DUNGEON_TRIVIAL` is 12 ("more than 12"). |
 
+## 7f. Class training budget (`Modules/Trainer.lua`; new file, so restart the game once)
+
+Read-only: the addon reads the trainer window you open and never buys. UNCONFIRMED until this section
+passes: that a class trainer's list comes through `GetTrainerServiceInfo` / `GetTrainerServiceCost` /
+`GetTrainerServiceLevelReq` on Forever, that its category tokens are "available" / "unavailable" /
+"used", that an unknown trainer's service skill lines equal your spellbook tab names, Riding's skill
+line ID (762), and the rough per-level estimate used before your first visit (Classic numbers).
+
+| Id | Do | Expect |
+|---|---|---|
+| TR1 release | Open your class trainer (tick "Unavailable" in its filter so later spells show), close it, then `/rob train`. | "Training (from your class trainer's list, 0 min ago at level N)", "Trainable now: K spells, about X" matching the window's total for spells you can learn now, "Level N+1/N+2: ..." for the next training levels with their costs, your gold, the riding line, and the nearest trainer of your class (not a weapon master, not the other faction's). Nothing was bought. |
+| TR2 | Open a profession trainer (First Aid, Cooking, any), then `/rob train`. | Still the class trainer's numbers (or the "no visit yet" guess): the profession list was not taken. `/rob selftest` "trainer api" says the last visit's level count. |
+| TR3 | Untick "Unavailable" in the trainer filter, reopen the trainer, `/rob train`. | A line saying later levels are guesses and how to see them; next levels say "rough Classic guess". |
+| TR4 | Level up on a level your trainer list has spells for (or, with no visit yet, an even level). | One chat line a few seconds after the level-up: "New spells at your trainer (K spells): about X." and "Your Y covers it" or "Z short". Odd level with nothing listed: no line. Compare X with the trainer window. |
+| TR5 | With less than twice the cost of your next training in your bags, open the auction house. Then buy something cheap that takes you below it. | One line at most per visit: "Keep about X for training ..." on opening, or "Training ... buy only what you need here." after the purchase. Nothing is blocked. With plenty of gold: no line. |
+| TR6 | `/rob sync`, then ask your AI "can I afford training?" (or `read_state.py`). | `get_character` → `training` has the same now / next costs, `short_now`, `short_next` and the riding goal; `coach_advice` → `training` has the `/rob train` lines. `/rob selftest` "trainer api": write down the trainer type number and the riding skill (nil before riding, 75 after Apprentice). |
+| TR7 (UNCONFIRMED) | Compare the costs in the window at several levels with `Trainer.ESTIMATE` in `Modules/Trainer.lua` (and note whether any class gets spells on odd levels). | Write the real per-level totals in the results file: they replace the estimate table. |
+
 ## 8. Companion and AI (on the machine)
 
 | Id | Do | Expect |
