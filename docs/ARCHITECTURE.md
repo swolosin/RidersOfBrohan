@@ -53,10 +53,12 @@ mcp/wowguide_mcp/   MCP server + companion app
   coach.py            the guide's camp, profession and class coaches (same Lua) for coach_advice;
   everlook.py/bnet.py online sources (EverlookDB pages, search and query; Blizzard API) and source
                       links; companion.py background AI (auto-plan, /rob ask)
+  cache.py            their shared JSON disk cache: thread/process-safe saves, misses expire after a week
   local_ai.py         Ollama / llama.cpp / OpenAI-style servers: facts in, quest order out, our coordinates;
   web.py              the one HTTP helper for AI backends (standard library)
   wowpaths.py         the ONLY place that knows game/data locations: Windows / macOS / Linux (Wine)
-                      game folder detection, our data folder, remembered choice
+                      game folder detection, our data folder, remembered choice, ci_path (reuse a
+                      folder that exists with other letter case, for Wine)
   clients.py          the AI apps we connect to (Claude Desktop/Code, ChatGPT desktop/Codex, Gemini CLI,
                       Grok Build, Cursor, Copilot, LM Studio): sign-in, settings file per OS, connect,
                       disconnect, status (used by install.py --connect, system_info, the companion)
