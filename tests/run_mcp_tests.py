@@ -118,6 +118,44 @@ try:
 except ValueError:
     check("bad focus refused", True)
 
+# ---------------------------------------------------------------- Plan.lua is data, never code
+import contextlib  # noqa: E402
+import pathlib  # noqa: E402
+import tempfile  # noqa: E402
+from unittest import mock  # noqa: E402
+
+with tempfile.TemporaryDirectory() as tmp:
+    tmp = pathlib.Path(tmp)
+    marker = tmp / "pwned"
+    evil = f'x\ros.execute("echo > {marker.as_posix()}")--'
+    with mock.patch.object(game, "NOTES", tmp / "Plan.lua"):
+        game.write_plan({"waypoints": [{"title": "a", "zone": "Duskwood", "x": 1, "y": 2, "travel": True}],
+                         "skip_quests": {5: evil, 6: "a\x00b\x1bc\u2028d"}, "message": "hi\x01\r\nthere",
+                         "sell_plan": {7: {"post": float("inf")}}})
+        text = (tmp / "Plan.lua").read_text(encoding="utf-8")
+        check("plan: no raw control characters in the file", not any(c in text for c in "\r\x00\x01\x1b"), repr(text[-300:]))
+        p = game.read_plan()
+        check("plan: a reason with \\r stays a comment", not marker.exists() and p["skip_quests"] == {5: True, 6: True}, p["skip_quests"])
+        check("plan: message keeps its line break, control chars escaped", p["message"] == "hi\x01\nthere", repr(p["message"]))
+        check("plan: inf written so it loads back", p["sell_plan"][7]["post"] == float("inf"), p["sell_plan"])
+        (tmp / "Plan.lua").write_text(f'os.execute("echo > {marker.as_posix()}")\nlocal _, ns = ...\nns.Plan = {{}}\n', encoding="utf-8")
+        with contextlib.suppress(Exception):  # lupa's LuaError; refusing is the point
+            game.read_plan()
+        check("plan: a Plan.lua that calls os.execute can't run it", not marker.exists())
+        (tmp / "Plan.lua").write_text('local _, ns = ...\nns.Plan = { message = python and "bridge" or (io and "io" or "sealed") }\n', encoding="utf-8")
+        check("plan: no python bridge or io inside Plan.lua", game.read_plan()["message"] == "sealed")
+    check("lua: nan and keywords written as valid Lua", game.lua_value({"end": float("nan"), "x": float("-inf")}, "") == '{\n\t["end"] = (0/0),\n\tx = (-1/0),\n}')
+    # a WoW folder with glob characters in its name, and a hand-made lowercase interface/addons (Wine)
+    odd = tmp / "Games [SSD]" / "_forever_"
+    sv = odd / "WTF" / "Account" / "ACC" / "Realm" / "Hero" / "SavedVariables"
+    sv.mkdir(parents=True)
+    (sv / "RidersOfBrohan.lua").write_text("RidersOfBrohanCharDB = {}\n", encoding="utf-8")
+    with mock.patch.object(game, "WOW", odd):
+        check("glob: game folder with [brackets] still finds characters", [c["character"] for c in game.character_files()] == ["Hero"])
+    (odd / "interface" / "addons").mkdir(parents=True)
+    check("paths: reuse an existing lowercase interface/addons", game.wowpaths.addons_dir(odd) == odd / "interface" / "addons")
+    check("paths: missing folders keep the usual spelling", game.wowpaths.ci_path(odd, "Fonts", "X") == odd / "Fonts" / "X")
+
 # ---------------------------------------------------------------- any platform Blizzard ships on
 import pathlib  # noqa: E402
 import shutil  # noqa: E402

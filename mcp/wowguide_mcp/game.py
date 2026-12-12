@@ -9,6 +9,7 @@ Paths:
 from __future__ import annotations
 
 import glob
+import math
 import os
 import re
 import time
@@ -17,7 +18,7 @@ from pathlib import Path
 from . import wowpaths
 
 WOW = wowpaths.wow_dir()
-ADDONS = WOW / "Interface" / "AddOns"
+ADDONS = wowpaths.addons_dir(WOW)
 ADDON = ADDONS / "RidersOfBrohan"
 NOTES = Path(os.environ["CG_PLAN_FILE"]) if os.environ.get("CG_PLAN_FILE") else ADDON / "Data" / "Plan.lua"
 COMPANION = NOTES.parent / "Companion.lua"
@@ -27,8 +28,18 @@ TSM_APPDATA = ADDONS / "TradeSkillMaster_AppHelper" / "AppData.lua"
 
 # ---------------------------------------------------------------- Lua <-> Python
 def _runtime():
+    """A Lua 5.1 runtime without the python bridge's eval/builtins. Files are still run only
+    through _sandboxed() (empty environment), because the runtime itself has os and io."""
     from lupa import lua51
-    return lua51.LuaRuntime(unpack_returned_tuples=True, register_eval=False)
+    try:
+        return lua51.LuaRuntime(unpack_returned_tuples=True, register_eval=False, register_builtins=False)
+    except TypeError:  # older lupa without register_builtins
+        return lua51.LuaRuntime(unpack_returned_tuples=True, register_eval=False)
+
+
+# Compile `src`, give it an empty table as its globals (no os, io, require, python...) and run it
+# with the given arguments. Plan.lua and SavedVariables are text an AI or the game wrote: data only.
+_SANDBOX = "function(src, env, ...) local fn = assert(loadstring(src)); setfenv(fn, env); fn(...); return env end"
 
 
 def lua_to_py(obj):
@@ -45,20 +56,37 @@ def load_saved_vars(path: str | Path) -> dict:
     """Run a SavedVariables file in an empty sandbox and return its globals."""
     rt = _runtime()
     src = Path(path).read_text(encoding="utf-8", errors="replace")
-    env = rt.eval("{}")
-    loader = rt.eval("function(src, env) local fn = assert(loadstring(src)); setfenv(fn, env); fn(); return env end")
-    return lua_to_py(loader(src, env))
+    return lua_to_py(rt.eval(_SANDBOX)(src, rt.eval("{}")))
+
+
+_CTRL = re.compile(r"[\x00-\x1f\x7f]")
+_LUA_KEYWORDS = {"and", "break", "do", "else", "elseif", "end", "false", "for", "function", "if", "in", "local", "nil", "not",
+                 "or", "repeat", "return", "then", "true", "until", "while"}
 
 
 def lua_str(s) -> str:
     s = str(s).replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n").replace("\r", "")
+    # other control characters as \ddd escapes: valid Lua 5.1, and nothing raw that could end the line
+    s = _CTRL.sub(lambda m: f"\\{ord(m.group()):03d}", s)
     return f'"{s}"'
+
+
+def lua_comment(s) -> str:
+    """Text safe after `--`: Lua ends a line comment at \n *or* \r, so every control character
+    becomes a space. Otherwise an AI-written reason like "x\ros.execute(...)" would be code."""
+    return re.sub(r"\s+", " ", _CTRL.sub(" ", str(s))).strip()
 
 
 def lua_value(v, indent="\t") -> str:
     if isinstance(v, bool):
         return "true" if v else "false"
-    if isinstance(v, (int, float)):
+    if isinstance(v, int):
+        return repr(v)
+    if isinstance(v, float):
+        if math.isnan(v):
+            return "(0/0)"
+        if math.isinf(v):  # same value as math.huge, but needs no globals (Plan.lua runs in an empty env)
+            return "(1/0)" if v > 0 else "(-1/0)"
         return repr(v)
     if isinstance(v, str):
         return lua_str(v)
@@ -68,7 +96,8 @@ def lua_value(v, indent="\t") -> str:
     if isinstance(v, dict):
         parts = []
         for k, x in v.items():
-            key = f"[{k}]" if isinstance(k, int) else (k if re.fullmatch(r"[A-Za-z_]\w*", str(k)) else f"[{lua_str(k)}]")
+            plain = re.fullmatch(r"[A-Za-z_]\w*", str(k)) and str(k) not in _LUA_KEYWORDS
+            key = f"[{k}]" if isinstance(k, int) else (k if plain else f"[{lua_str(k)}]")
             parts.append(f"{indent}\t{key} = {lua_value(x, indent + chr(9))}")
         return "{\n" + ",\n".join(parts) + (",\n" if parts else "") + indent + "}"
     if v is None:
@@ -79,7 +108,9 @@ def lua_value(v, indent="\t") -> str:
 # ---------------------------------------------------------------- characters
 def character_files() -> list[dict]:
     out = []
-    for p in glob.glob(str(WOW / "WTF" / "Account" / "*" / "*" / "*" / "SavedVariables" / "RidersOfBrohan.lua")):
+    # escape the game folder: "[" or "*" in a path (e.g. "Games [SSD]") would be read as a pattern
+    pattern = os.path.join(glob.escape(str(wowpaths.ci_path(WOW, "WTF", "Account"))), "*", "*", "*", "SavedVariables", "RidersOfBrohan.lua")
+    for p in glob.glob(pattern):
         parts = Path(p).parts
         out.append({"file": p, "account": parts[-5], "realm": parts[-4], "character": parts[-3], "mtime": os.path.getmtime(p)})
     out.sort(key=lambda c: c["mtime"], reverse=True)
@@ -120,8 +151,8 @@ def read_plan() -> dict:
         return dict(EMPTY_PLAN)
     rt = _runtime()
     ns = rt.eval("{}")
-    chunk = rt.eval("function(src) return assert(loadstring(src)) end")(NOTES.read_text(encoding="utf-8"))
-    chunk("RidersOfBrohan", ns)
+    # empty environment: Plan.lua only fills `ns` (its `...`); it can't reach os, io or python
+    rt.eval(_SANDBOX)(NOTES.read_text(encoding="utf-8"), rt.eval("{}"), "RidersOfBrohan", ns)
     ns = lua_to_py(ns)
     notes = ns.get("Plan") or {}
     return {
@@ -245,7 +276,7 @@ def write_plan(plan: dict) -> Path:
         "",
         "-- Quests the guide never routes to (and /rob cleanup offers to abandon). Value = reason.",
         "ns.SkipQuests = {",
-        *[f"\t[{k}] = true, -- {str(v).replace(chr(10), ' ')}" for k, v in sorted(skip.items())],
+        *[f"\t[{k}] = true, -- {lua_comment(v)}" for k, v in sorted(skip.items())],
         "}",
         "",
         "-- itemID -> { post = copper each } (post on AH) | { vendor = true } (auto-sold) | { keep = true }",
@@ -253,9 +284,10 @@ def write_plan(plan: dict) -> Path:
         "",
     ]
     text = "\n".join(lines)
-    # prove it loads before replacing the live file
-    rt = _runtime()
-    rt.eval("function(src) return assert(loadstring(src)) end")(text)(None, rt.eval("{}"))
+    # prove it compiles before replacing the live file (compile only: nothing in it runs here)
+    ok, err = _runtime().eval("function(src) local f, e = loadstring(src); return f ~= nil, e end")(text)
+    if not ok:
+        raise ValueError(f"plan didn't compile as Lua: {err}")
     NOTES.parent.mkdir(parents=True, exist_ok=True)
     if NOTES.exists():
         NOTES.with_suffix(".lua.bak").write_text(NOTES.read_text(encoding="utf-8"), encoding="utf-8")

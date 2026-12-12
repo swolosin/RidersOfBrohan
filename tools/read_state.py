@@ -51,8 +51,10 @@ def main():
     ap.add_argument("--all", action="store_true")
     args = ap.parse_args()
 
-    char_files = glob.glob(os.path.join(args.wow, "WTF", "Account", "*", "*", "*", "SavedVariables", "RidersOfBrohan.lua"))
-    acct_files = glob.glob(os.path.join(args.wow, "WTF", "Account", "*", "SavedVariables", "RidersOfBrohan.lua"))
+    # escape the folder: "[" in a path like "D:\Games [SSD]" would otherwise be a glob pattern
+    base = glob.escape(str(wowpaths.ci_path(_P(args.wow), "WTF", "Account")))
+    char_files = glob.glob(os.path.join(base, "*", "*", "*", "SavedVariables", "RidersOfBrohan.lua"))
+    acct_files = glob.glob(os.path.join(base, "*", "SavedVariables", "RidersOfBrohan.lua"))
     if not char_files:
         print("No RidersOfBrohan character data yet. Log in, then type /rob sync in game.", file=sys.stderr)
         sys.exit(1)

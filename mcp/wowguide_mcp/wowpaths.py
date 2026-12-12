@@ -15,6 +15,7 @@ No network, nothing written except config.json via remember().
 """
 from __future__ import annotations
 
+import contextlib
 import glob
 import json
 import os
@@ -198,9 +199,31 @@ def flavors(root: Path) -> list[str]:
         return []
 
 
+def ci_path(base: Path, *parts: str) -> Path:
+    """base/parts, reusing a folder that already exists with other letter case.
+
+    Windows and macOS don't care about case, but Linux (WoW in Wine) does: a player who made
+    "interface/addons" by hand would otherwise get a second "Interface/AddOns" that the game
+    may never read. Parts that don't exist yet keep the spelling given here.
+    """
+    p = Path(base)
+    for part in parts:
+        exact = p / part
+        if not exact.exists() and p.is_dir():
+            with contextlib.suppress(OSError):
+                exact = next((c for c in p.iterdir() if c.name.lower() == part.lower()), exact)
+        p = exact
+    return p
+
+
+def addons_dir(flavor_dir: Path) -> Path:
+    """<flavor>/Interface/AddOns, matching an existing folder's case (see ci_path)."""
+    return ci_path(flavor_dir, "Interface", "AddOns")
+
+
 def accounts(flavor_dir: Path | None = None) -> list[Path]:
     """WTF/Account/<NAME> folders (skips SavedVariables at that level)."""
-    base = (flavor_dir or wow_dir()) / "WTF" / "Account"
+    base = ci_path(flavor_dir or wow_dir(), "WTF", "Account")
     try:
         return sorted(p for p in base.iterdir() if p.is_dir() and p.name != "SavedVariables")
     except OSError:
@@ -209,7 +232,7 @@ def accounts(flavor_dir: Path | None = None) -> list[Path]:
 
 def describe() -> dict:
     d = find_wow()
-    addons = d / "Interface" / "AddOns" if d else None
+    addons = addons_dir(d) if d else None
     return {
         "os": system(),
         "os_version": platform.platform(terse=True),
