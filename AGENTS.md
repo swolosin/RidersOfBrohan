@@ -160,6 +160,9 @@ the spirit and the short ground rules.
 - Before committing: `uv run --directory mcp python ../tests/run_all.py` must say "All checks passed."
   CI runs the same file on Windows, macOS and Linux. Text files are LF (`.gitattributes`); the lint
   rejects CRLF, a byte-order mark, or TOCs with different Interface numbers.
+- A feature that reacts to events, windows or commands also gets a step in `tests/run_e2e.py`, the
+  end-to-end session (a fresh character from first login, every command in `/rob help`, `/reload`s):
+  no errors, no repeated lines, silence while `/rob off`. `--transcript` shows what a new player sees.
 - New logic gets a pure function and a test (`tests/run_tests.py` for the guide, `run_db_tests.py`
   for API.lua, `run_mcp_tests.py` for the Python side). Anything that needs the real client gets a
   line in `docs/QA/IN_GAME_TEST_PLAN.md` with what the tester should see.
