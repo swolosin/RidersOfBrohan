@@ -43,8 +43,21 @@ ns.GatherZones = {
 
 -- Profession skill names (enUS) and gathering spell names
 ns.GatherSkill = { herb = "Herbalism", mine = "Mining" }
+-- The gathering casts by spell ID (locale-proof): one per rank (Apprentice, Journeyman, Expert, Artisan).
+-- Classic's IDs; UNCONFIRMED that Forever casts exactly these on a node (2366 is confirmed to exist:
+-- selftest 2026-12-05). /rob selftest lists which of them the character knows.
+ns.GatherSpellID = {
+	[2366] = "herb", [2368] = "herb", [3570] = "herb", [11993] = "herb",
+	[2575] = "mine", [2576] = "mine", [3564] = "mine", [10248] = "mine",
+}
+-- Fallback for a rank whose ID isn't above: the spell's English name. Only works on English clients.
 -- Forever names the herb-picking spell (2366) "Herbalism" (selftest 2026-12-05)
 ns.GatherSpell = { ["Herb Gathering"] = "herb", ["Herbalism"] = "herb", ["Mining"] = "mine" }
+
+-- "herb" / "mine" / nil for a spell the player cast. name = the client's spell name (fallback only).
+function ns.GatherKind(spellID, name)
+	return ns.GatherSpellID[spellID] or ns.GatherSpell[name or ""]
+end
 
 function ns.GatherBracket(kind, skill)
 	local list = ns.GatherZones[kind]

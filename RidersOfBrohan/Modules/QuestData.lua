@@ -124,7 +124,7 @@ function QD.Find(query)
 end
 
 -- /rob recipes <profession>: what to craft next to level it, with reagents and where to learn it.
--- Recipes you know come first (C_SpellBook.IsSpellKnown on the recipe's spell), and each line says how
+-- Recipes you know come first (the profession window's list, QD.KnownRecipes), and each line says how
 -- many of each reagent you carry and how many you can make now.
 
 -- "2x Peacebloom (have 5), 1x Empty Vial (have 0) - can make 0" (pure: names and counts are functions)
@@ -145,21 +145,94 @@ function QD.ItemCount(id)
 	return ok and n or 0
 end
 
--- set of recipe spell IDs you know in this profession (nil if the client can't tell us)
+-- Recipes the profession window lists as learned, per English profession, in ns.char.recipes
+-- ({ [prof] = { [recipeID] = true } }). On the retail engine recipes live in C_TradeSkillUI, which only
+-- answers while that profession's window is open, so we keep what we saw. The profession comes from the
+-- skill line ID (State.SKILL_IDS), never its localized name.
+-- UNCONFIRMED: that Forever's C_TradeSkillUI recipe IDs equal our data's recipe spell IDs (they do on
+-- retail and Classic); /rob recipes and the snapshot show what we matched.
+QD.TRADE_EXTRA = { [40] = "Poisons" } -- skill lines that aren't in State.SKILL_IDS (UNCONFIRMED for Forever)
+local function ProfKey(info)
+	if type(info) ~= "table" then return nil end
+	local ids = ns.State.SKILL_IDS
+	for _, id in ipairs({ info.professionID, info.parentProfessionID }) do
+		local key = id and (ids[id] or QD.TRADE_EXTRA[id])
+		if key then return key end
+	end
+	return nil
+end
+QD.ProfKey = ProfKey
+
+-- Read the open profession window: returns the English profession and how many recipes it knows.
+function QD.ScanTradeSkill()
+	local T = C_TradeSkillUI
+	if not (T and T.GetAllRecipeIDs and T.GetRecipeInfo and T.GetBaseProfessionInfo) then return nil end
+	local ok, info = pcall(T.GetBaseProfessionInfo)
+	local key = ok and ProfKey(info)
+	if not key then return nil end
+	local ok2, ids = pcall(T.GetAllRecipeIDs)
+	if not (ok2 and type(ids) == "table") then return nil end
+	local set, n = {}, 0
+	for _, id in ipairs(ids) do
+		local ok3, r = pcall(T.GetRecipeInfo, id)
+		if ok3 and type(r) == "table" and r.learned then set[id] = true n = n + 1 end
+	end
+	if n == 0 then return nil end -- the list is still loading; TRADE_SKILL_LIST_UPDATE comes back
+	ns.char.recipes = ns.char.recipes or {}
+	ns.char.recipes[key] = set
+	return key, n
+end
+
+local scanPending = false
+local function ScanSoon()
+	if scanPending or not C_Timer then return end
+	scanPending = true
+	C_Timer.After(0.5, function() scanPending = false ns.Safe("recipes", QD.ScanTradeSkill) end)
+end
+ns:On("TRADE_SKILL_SHOW", ScanSoon)
+ns:On("TRADE_SKILL_LIST_UPDATE", ScanSoon)
+ns:On("NEW_RECIPE_LEARNED", function(_, id)
+	local T = C_TradeSkillUI
+	if not (id and ns.char and T and T.GetProfessionInfoByRecipeID) then return end
+	local ok, info = pcall(T.GetProfessionInfoByRecipeID, id)
+	local key = ok and ProfKey(info)
+	if key and ns.char.recipes and ns.char.recipes[key] then ns.char.recipes[key][id] = true end
+end)
+
+-- set of recipe IDs you know in this profession: what the profession window showed (ns.char.recipes)
+-- plus C_SpellBook.IsSpellKnown on our data's recipe spells. nil if neither source can tell us.
 function QD.KnownRecipes(prof)
+	local seen = ns.char and ns.char.recipes and ns.char.recipes[prof]
 	local SB = C_SpellBook
-	if not (SB and SB.IsSpellKnown and QD.Ready()) then return nil end
+	local canAsk = SB and SB.IsSpellKnown and QD.Ready()
+	if not (seen or canAsk) then return nil end
 	local out = {}
-	for id in pairs(QD.db.recipes and QD.db.recipes[prof] or {}) do
-		local ok, known = pcall(SB.IsSpellKnown, id)
-		if ok and known then out[id] = true end
+	for id in pairs(seen or {}) do out[id] = true end
+	if canAsk then
+		for id in pairs(QD.db.recipes and QD.db.recipes[prof] or {}) do
+			local ok, known = pcall(SB.IsSpellKnown, id)
+			if ok and known then out[id] = true end
+		end
+	end
+	return out
+end
+
+-- for the snapshot: { [prof] = sorted recipe IDs the profession window showed as learned }
+function QD.RecipesProfile()
+	local out = {}
+	for prof, set in pairs(ns.char and ns.char.recipes or {}) do
+		local ids = {}
+		for id in pairs(set) do ids[#ids + 1] = id end
+		table.sort(ids)
+		out[prof] = ids
 	end
 	return out
 end
 local PROFS = { "Alchemy", "Blacksmithing", "Cooking", "Enchanting", "Engineering", "Leatherworking", "Tailoring", "First Aid", "Mining", "Poisons" }
 
 function QD.ProfessionName(text)
-	text = tostring(text or ""):lower()
+	text = strtrim(tostring(text or "")):lower()
+	if text == "" then return nil end -- ("alchemy"):find("") is 1: every profession would match
 	for _, p in ipairs(PROFS) do
 		if p:lower() == text or p:lower():find(text, 1, true) == 1 then return p end
 	end
@@ -181,6 +254,9 @@ function QD.Recipes(text)
 	local DB = QD.db.DB
 	local list = DB.LevelingRecipes(prof, skill or 1, QD.KnownRecipes(prof), 4)
 	ns.Print(("%s %s: craft these to level up"):format(prof, skill and (skill .. "/" .. (maxSkill or "?")) or "(not learned)"))
+	if skill and not (ns.char.recipes and ns.char.recipes[prof]) then
+		ns.Print(("  Open your %s window once so I know your recipes."):format(prof))
+	end
 	if #list == 0 then ns.Print("  Nothing orange or yellow at this skill - check the trainer for new ranks.") return end
 	for _, r in ipairs(list) do
 		local line = QD.RecipeLine(r, DB.ItemName, QD.ItemCount)

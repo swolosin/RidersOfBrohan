@@ -130,6 +130,30 @@ function ns.Safe(where, fn, ...)
 	return ok
 end
 
+-- ns.Safe for one argument without building a closure and a table each call: for OnUpdate scripts,
+-- which run every frame. Re-entrant: call1 reads sf/sa before fn runs.
+local sf, sa
+local function call1() return sf(sa) end
+function ns.Safe1(where, fn, a)
+	sf, sa = fn, a
+	local ok, err = xpcall(call1, Traceback)
+	sf, sa = nil, nil
+	if not ok then ns.Error(where, err) end
+	return ok
+end
+
+-- A frame whose OnUpdate calls fn(elapsed) under ns.Safe1. Returns the frame.
+function ns.OnTick(where, fn)
+	local f = CreateFrame("Frame")
+	f:SetScript("OnUpdate", function(_, e) ns.Safe1(where, fn, e) end)
+	return f
+end
+
+-- fn wrapped for C_Timer callbacks and script handlers: errors are recorded under `where`.
+function ns.Guard(where, fn)
+	return function(...) return ns.Safe(where, fn, ...) end
+end
+
 function ns:Fire(event, ...)
 	local list = handlers[event]
 	if not list then return end

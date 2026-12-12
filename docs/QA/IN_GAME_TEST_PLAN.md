@@ -62,6 +62,7 @@ Forever may have retuned some. Target each mob and compare its level with the ad
 | R7 | Fill your quest log to 2 slots from full, with one gray quest in it. Accept one more. | One line: "Quest log N/M. Worth dropping: <the gray quest> (...)". `/rob log` lists more, gray first. Nothing is abandoned for you. Write down M (the log size the client reports). |
 | R8 | Walk within about 250 yards of a flight master you've never talked to (a new character's first town). | One line: "Flight master <name> is N yd <direction> and you don't have this flight path yet". Talk to them, open the map, walk off and back: no second line. `/rob flights` counts it. |
 | R9 | On a character that already knows several flight paths (made before this version), open any flight map, then `/rob flights`. | The count includes the paths you already had, not only the one you're standing at. If it doesn't, the flight map's node states differ from retail's (0/1/2): write down what `/rob flights` says. |
+| R10 | A character that has never opened a flight map since this version: walk past a flight master, then `/rob flights`. Then open any flight map and walk past one you really don't have. | No flight-master line before the map was opened; `/rob flights` says "Open any flight map once". After opening one: the line comes only for a path you don't have. Unreachable paths (no route from here) still count as known. `/rob selftest` "quest log and flight paths" shows the log size: write it down (UNCONFIRMED: Forever's cap or the engine's 35). |
 
 ## 3b. Quest prerequisites (data spot-check, 2026-12-12)
 
@@ -116,6 +117,8 @@ confirms them. P9 is the one most likely to differ.
 | P7 | Get a skill point that reaches a cap. | One chat line, once per cap. |
 | P8 | `/rob selftest`, "professions" line. | Says which API the client has (`GetSkillLineInfo` or `GetProfessions`) and lists your skills with rank/max. Write the API name in the results: it decides how the coach reads skills. |
 | P9 | A gatherer at level 10-19 near Herbalism, Mining or Skinning 125+, then at 25-34 near 200+. Visit that trainer. | The trainer offers Expert from level 10 and Artisan from level 25 (the coach says the same). If the trainer asks for 20 or 35, write it down: that's the Classic rule and the data needs changing. |
+| P10 | Open each crafting profession's window once, then `/rob recipes <profession>` and `/rob sync`. | Before opening: "Open your <profession> window once so I know your recipes". After: recipes you know say "you know it" (UNCONFIRMED: the window's recipe IDs equal our data's spell IDs; if a recipe you know isn't marked, write its name). |
+| P11 | Herbalism or Mining: `/rob selftest`, line "gathering spells known", then gather a node. | It lists the gathering spell IDs you know (one per rank). If it says none is known, write down the spell name the game shows in your spellbook: Forever's IDs differ. The node shows up in `/rob herb` / `/rob mine` afterwards. |
 
 ## 7. Class quests and pacing
 
@@ -166,6 +169,8 @@ line "text to speech" says whether this client has it and which call works: writ
 | V7 | `/rob story` after accepting a chain quest. | The chain line, the goal, "How you got here:" with the earlier quests and a line of their text. The window's "Quest story" section shows the same. |
 | V8 | With Forever TTS (VoiceOver) or SpeakStone also enabled: open and accept a quest. | You hear the quest text once (theirs), then our chain lines. Write down the folder name of the voice addon you have (`/rob selftest` line "text to speech" names it if we noticed it). |
 | V9 | `/rob voice off`. | Silence. The journal still fills (`/rob story` still works). |
+| V10 | Voice on: open a quest, and while it reads, open another quest (or close and reopen). | The new quest is read from its title; no line of it is skipped. |
+| V11 | Voice on, ideally on a laggy connection: open a quest and accept it at once. | The reading carries on after the window closes; declining a quest still stops it (within about 1.5 s). |
 
 ## 8. Companion and AI (on the machine)
 
@@ -191,6 +196,7 @@ Run S1-S3 and M1/M4 on each system you have. Note anything specific:
 | X2 release | macOS (Apple silicon or Intel). | M1-M4 and S1-S3 pass; launchers open after right-click > Open. |
 | X3 | Linux with Wine, Lutris, Steam/Proton or Bottles. | The installer finds WoW inside the prefix. |
 | X4 | A non-English client (if you have one). | No errors. Profession and camping tips stay quiet (they read English skill names); routing still works. |
+| X5 | A non-English client with Herbalism or Mining: gather a few nodes, finish a kill objective of a quest. | Nodes are recorded (gathering spells match by ID), and the map pins and arrow drop a kill objective once it's done. |
 
 ## Reporting
 

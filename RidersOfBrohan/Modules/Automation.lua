@@ -144,8 +144,11 @@ local function Repair()
 	end
 end
 
+local sellRun = 0 -- each vendor visit's sell chain; a reopened vendor starts a new one and ends the old
 ns:On("MERCHANT_SHOW", function()
 	merchantOpen = true
+	sellRun = sellRun + 1
+	local run = sellRun
 	if Manual() then return end
 	if not On("autoSell") then Repair() return end
 	local list, kept = Auto.SellList()
@@ -159,6 +162,10 @@ ns:On("MERCHANT_SHOW", function()
 	end
 	local function Next()
 		i = i + 1
+		if run ~= sellRun then -- the vendor was closed and opened again: that visit sells the rest
+			if total > 0 then ns.Print(("Sold %d item(s) for %s."):format(i - 1, ns.Money(total))) end
+			return
+		end
 		local e = list[i]
 		if not e or not merchantOpen then
 			if total > 0 then ns.Print(("Sold %d item(s) for %s."):format(i - 1, ns.Money(total))) end

@@ -234,6 +234,17 @@ def main():
         WOW.time = WOW.time + 700
     """)
     check("node recorded", lua.eval("#RidersOfBrohanDB.nodes.herb[1436]") == 1)
+    check("gather spell by ID on any client language", ns.GatherKind(2575, "Bergbau") == "mine" and ns.GatherKind(11993, None) == "herb"
+          and ns.GatherKind(99999, "Mining") == "mine" and ns.GatherKind(99999, "Bergbau") is None)
+    lua.execute("""
+        WOW.spells = { [2368] = 'Kräutersammeln' }
+        WOW.px, WOW.py = 0.70, 0.70
+        RidersOfBrohan:Fire('UNIT_SPELLCAST_SENT', 'player', 'Wilddornrose', 'guid2', 2368)
+        RidersOfBrohan:Fire('UNIT_SPELLCAST_SUCCEEDED', 'player', 'guid2', 2368)
+        WOW.px, WOW.py = 0.50, 0.50
+    """)
+    check("node recorded from a German herb cast (by spell ID)", lua.eval("#RidersOfBrohanDB.nodes.herb[1436]") == 2)
+    lua.execute("table.remove(RidersOfBrohanDB.nodes.herb[1436], 2)")
     ns.Guide.Recompute(ns.Guide)
     check("leads to recorded node", ns.Guide.current.title.startswith("Briarthorn"), ns.Guide.current.title)
 
@@ -366,6 +377,33 @@ def main():
         lua.execute("WOW.quests[1].done = false")
         near = L.NearestForQuest(56)
         check("nearest objective is a skeleton camp in Duskwood", near is not None and near.mapID == 1431 and "Skeletal" in (near.npc or ""), near and near.npc)
+        # objectives done by the quest's own numbers, not the (localized) objective text; read once per frame
+        lua.execute("""WOW.realObjectives = C_QuestLog.GetQuestObjectives WOW.objCalls = 0
+            C_QuestLog.GetQuestObjectives = function(id) WOW.objCalls = WOW.objCalls + 1
+                return { { text = 'Skelettkrieger getötet: 8/8', type = 'monster', finished = true, numFulfilled = 8, numRequired = 8 },
+                         { text = 'Skelettmagier getötet: 2/6', type = 'monster', finished = false, numFulfilled = 2, numRequired = 6 } } end
+            GetLocale = function() return 'deDE' end""")
+        ns.Pins.ResetProgress()
+        pins = list(ns.Pins.Collect(1431).values())
+        check("pins: a finished kill objective (by type and count) loses its camps", not any(p.kind == "objective" and p.npc == 48 for p in pins)
+              and any(p.kind == "objective" and p.npc == 203 for p in pins))
+        lua.execute("WOW.objCalls = 0")
+        near = L.NearestForQuest(56)
+        L.ObjectiveSpots(56)
+        check("arrow skips the finished kill objective on a German client", near is not None and near.npc == "Skeletal Mage", near and near.npc)
+        check("quest objectives read once per quest per frame", lua.eval("WOW.objCalls") == 0, lua.eval("WOW.objCalls"))
+        lua.execute("C_QuestLog.GetQuestObjectives = WOW.realObjectives GetLocale = nil")
+        ns.Pins.ResetProgress()
+        DF = ns.Pins.DoneFrom
+        want = lua.eval("{ kills = { { 48, 8, 'Skeletal Warrior' }, { 203, 6, 'Skeletal Mage' } }, items = { { 900, 5, 'Bone Dust' } } }")
+        cnt = lua.eval("function(id) return id == 900 and 5 or 0 end")
+        r = DF(want, lua.eval("{ { type = 'monster', numFulfilled = 3, numRequired = 8 }, { type = 'monster', numFulfilled = 6, numRequired = 6 } }"), cnt, False)
+        check("done: kills matched in order by count, items by what you carry", r.kills[1] is False and r.kills[2] is True and r["items"][900] is True)
+        objs = lua.eval("{ { text = 'Skeletal Mage slain: 6/6', finished = true }, { text = 'Bone Dust: 1/5', finished = false } }")
+        r = DF(want, objs, lua.eval("function() return 0 end"), True)
+        check("done: no objective types -> English text match as a last resort", r.kills[2] is True and r.kills[1] is False and r["items"][900] is False)
+        r = DF(want, objs, lua.eval("function() return 0 end"), False)
+        check("done: no text matching on other languages", r.kills[2] is False)
         # level-aware camps: Westfall Stew's meat drops from 10-32 mobs; a level 13 goes to an at-level one
         lua.execute("WOW.level = 13 WOW.zoneMap = 1436 WOW.px = 0.56 WOW.py = 0.47 WOW.quests = { { title = 'Westfall Stew', questID = 38, level = 13, isHeader = false, done = false } }")
         ns.QuestData.Invalidate()
@@ -443,8 +481,30 @@ def main():
         check("/rob recipes marks a recipe you know", "you know it" in out, out[:300])
         lua.execute("WOW.knownSpells = nil")
         lua.execute("WOW.printed = {}")
+        ns.QuestData.Recipes("alch")
+        check("/rob recipes asks to open the profession window once", "Open your Alchemy window once" in lua.eval("table.concat(WOW.printed, ' ')"))
+        # the profession window's list (C_TradeSkillUI) is cached per profession by skill line, not name
+        lua.execute(f"""C_TradeSkillUI = {{
+            GetBaseProfessionInfo = function() return {{ professionID = 2823, parentProfessionID = 171, professionName = 'Alquimia' }} end,
+            GetAllRecipeIDs = function() return {{ {first.id}, 99999 }} end,
+            GetRecipeInfo = function(id) return {{ recipeID = id, learned = id == {first.id} }} end }}
+            RidersOfBrohan.char.recipes = nil
+            RidersOfBrohan:Fire('TRADE_SKILL_SHOW') WOW.RunTimers() WOW.printed = {{}}""")
+        rec = ns.char.recipes
+        check("profession window: learned recipes cached under the English profession", rec is not None and rec.Alchemy is not None
+              and rec.Alchemy[first.id] is True and rec.Alchemy[99999] is None)
+        ns.QuestData.Recipes("alch")
+        out = lua.eval("table.concat(WOW.printed, '\\n')")
+        check("/rob recipes knows recipes from the profession window", "you know it" in out and "Open your" not in out, out[:300])
+        check("snapshot lists the window's recipes for the AI", ns.State.Profile().recipes.Alchemy[1] == first.id)
+        lua.execute("C_TradeSkillUI = nil RidersOfBrohan.char.recipes = nil WOW.printed = {}")
+        check("profession name: empty text is no profession", ns.QuestData.ProfessionName("") is None and ns.QuestData.ProfessionName("  ") is None
+              and ns.QuestData.ProfessionName("tail") == "Tailoring")
+        # only Tailoring learned: the no-argument form must show Tailoring, not the first name in the list
+        ns.State.Skill = lua.eval("function(n) if n == 'Tailoring' then return 60, 75 end end")
         ns.QuestData.Recipes("")
-        check("/rob recipes with no arg uses your professions", "Alchemy 60/75" in lua.eval("table.concat(WOW.printed, ' ')"))
+        out = lua.eval("table.concat(WOW.printed, ' ')")
+        check("/rob recipes with no arg uses your professions", "Tailoring 60/75" in out and "Alchemy" not in out, out[:200])
         ns.State.Skill = realSkill
         # /rob find
         lua.execute("WOW.printed = {}")
@@ -783,6 +843,50 @@ def main():
         ns.db.flightNudge = True
         prof = ns.State.Profile()
         check("snapshot has logistics for the AI", prof.logistics is not None and prof.logistics.flightMasters[1] == 352)
+        # flight map node states: isUndiscovered wins; state 2 (unreachable) is a path you know
+        NK = LG.NodeKnown
+        check("flight node known: isUndiscovered first, state 0-2 all known", NK(lua.eval("{ isUndiscovered = true, state = 1 }")) is False
+              and NK(lua.eval("{ isUndiscovered = false, state = 2 }")) is True and NK(lua.eval("{ state = 2 }")) is True and NK(lua.eval("{}")) is True)
+        check("log room: free slots above the warning margin", LG.Room(5, 7) == 0 and LG.Room(3, 25) == 20 and LG.Room(9, 7) == 0)
+        # L.Tick for real: no reminder until a flight map has been opened once
+        fm = None
+        for hit in ns.QuestData.db.DB.FindService("flight master", "A").values():
+            c = hit.npc.c
+            if c and c[1] in (1429, 1436, 1433):
+                fm = (hit.id, c[1], c[2], c[3], hit.npc.n)
+                break
+        check("a flight master on the test maps", fm is not None)
+        if fm:
+            lua.execute(f"""WOW.saidLines = {{}} WOW.realSay = RidersOfBrohan.Say
+                RidersOfBrohan.Say = function(m) table.insert(WOW.saidLines, m) end
+                RidersOfBrohan.char.flights = {{}} RidersOfBrohan.char.flightsSeeded = nil
+                WOW.zoneMap = {fm[1]} WOW.px = {fm[2] / 100} WOW.py = {fm[3] / 100}""")
+            LG.Tick(LG.EVERY)
+            check("flight reminder: silent before any flight map was opened", lua.eval("#WOW.saidLines") == 0, lua.eval("WOW.saidLines[1]"))
+            lua.execute("WOW.printed = {} SlashCmdList.RIDERSOFBROHAN('flights')")
+            check("/rob flights asks to open a flight map once", "Open any flight map once" in lua.eval("table.concat(WOW.printed, ' ')"))
+            ns.char.flightsSeeded = True
+            LG.Tick(LG.EVERY)
+            said = lua.eval("WOW.saidLines[1]") or ""
+            check("flight reminder once seeded: names the master you don't have", fm[4] in said and "don't have this flight path" in said, said)
+            LG.Tick(LG.EVERY)
+            check("flight reminder: said once", lua.eval("#WOW.saidLines") == 1)
+            lua.execute("RidersOfBrohan.Say = WOW.realSay WOW.printed = WOW._kl")
+        # O.Tick once: runs end to end; extras are capped to the log's room, most XP first
+        Op = ns.Opportunity
+        lua.execute("WOW.extraFound = 0 RidersOfBrohan.char.extraQuests = {}")
+        Op.Tick(Op.EVERY)
+        check("extras tick runs without a plan and adds nothing", len(list(ns.char.extraQuests.keys())) == 0)
+        realFind = Op.Find
+        Op.Find = lua.eval("""function() return { { id = 9001, q = { n = 'Small', l = 24, xp = 100 } },
+            { id = 9002, q = { n = 'Big', l = 24, xp = 900 } }, { id = 9003, q = { n = 'Mid', l = 24, xp = 500 } } } end""")
+        lua.execute("""C_QuestLog.GetMaxNumQuestsCanAccept = function() return 5 end
+            WOW.quests = { { questID = 1, title = 'A', level = 24 }, { questID = 2, title = 'B', level = 24 } }""")
+        Op.Tick(Op.EVERY)
+        added = sorted(ns.char.extraQuests.keys())
+        check("extras: only as many as the log has room for, the most XP first", added == [9002], added)
+        Op.Find = realFind
+        lua.execute("C_QuestLog.GetMaxNumQuestsCanAccept = nil WOW.quests = {} RidersOfBrohan.char.extraQuests = {} WOW.zoneMap = 1436 WOW.px, WOW.py = 0.5, 0.5")
         # --- quest narration and the journal (Narrator.lua) ---
         N = ns.Narrator
         check("narrator: clean game text", N.Clean("|cffff0000Red|r text|nnext\n line") == "Red text next line")
@@ -880,6 +984,41 @@ def main():
         ns.db.voice.volume = 80
         check("speaks with the Forever signature (voice, text, rate, volume, overlap)",
               N.SpeakNow("hi") is True and N.api == "plain" and lua.eval("C_VoiceChat.last.volume") == 80, N.apiError)
+        # a stopped line's PLAYBACK_FINISHED must not skip the line that replaced it
+        lua.execute("""local N = RidersOfBrohan.Narrator
+            N.Stop() C_VoiceChat.said = {} WOW.time = WOW.time + 10
+            N.Say({ 'old one', 'old two' })
+            RidersOfBrohan:Fire('VOICE_CHAT_TTS_PLAYBACK_STARTED', 1, 11)
+            WOW.time = WOW.time + 1
+            N.Say({ 'new one', 'new two' }, true)
+            WOW.time = WOW.time + 1
+            RidersOfBrohan:Fire('VOICE_CHAT_TTS_PLAYBACK_FINISHED', 1, 11)""")
+        said = list(lua.eval("C_VoiceChat.said").values())
+        check("tts: the interrupted line's FINISHED doesn't skip the new line", said[-1] == "new one", said)
+        lua.execute("""RidersOfBrohan:Fire('VOICE_CHAT_TTS_PLAYBACK_STARTED', 1, 12)
+            RidersOfBrohan:Fire('VOICE_CHAT_TTS_PLAYBACK_FINISHED', 1, 11)""")
+        check("tts: a FINISHED for another utterance is ignored", list(lua.eval("C_VoiceChat.said").values())[-1] == "new one")
+        lua.execute("RidersOfBrohan:Fire('VOICE_CHAT_TTS_PLAYBACK_FINISHED', 1, 12)")
+        check("tts: our line's FINISHED starts the next", list(lua.eval("C_VoiceChat.said").values())[-1] == "new two")
+        lua.execute("""local N = RidersOfBrohan.Narrator
+            N.Stop() N.sawStarted = nil C_VoiceChat.said = {} WOW.time = WOW.time + 10
+            N.Say({ 'a', 'b' }) WOW.time = WOW.time + 1
+            N.Say({ 'c', 'd' }, true)
+            RidersOfBrohan:Fire('VOICE_CHAT_TTS_PLAYBACK_FINISHED')""")
+        check("tts without STARTED events: a FINISHED right after a stop is the old line's", list(lua.eval("C_VoiceChat.said").values())[-1] == "c")
+        lua.execute("RidersOfBrohan:Fire('VOICE_CHAT_TTS_PLAYBACK_FINISHED')")
+        check("tts without STARTED events: the next FINISHED moves on", list(lua.eval("C_VoiceChat.said").values())[-1] == "d")
+        lua.execute("RidersOfBrohan.Narrator.Stop() WOW.time = WOW.time + 10")
+        # closing the quest window: accepted (already in the log) keeps reading; declined stops it
+        lua.execute("""WOW.questDialog = { id = 57, title = 'The Night Watch', text = 'Darkshire is under siege.' }
+            RidersOfBrohan:Fire('QUEST_DETAIL') C_VoiceChat.stopped = nil
+            WOW.quests = { { title = 'The Night Watch', questID = 57, level = 24, isHeader = false } }
+            RidersOfBrohan:Fire('QUEST_FINISHED') WOW.RunTimers()""")
+        check("closing an accepted quest doesn't cut the reading (slow QUEST_ACCEPTED)", lua.eval("C_VoiceChat.stopped") is None)
+        lua.execute("""WOW.quests = {} RidersOfBrohan:Fire('QUEST_DETAIL') C_VoiceChat.stopped = nil
+            RidersOfBrohan:Fire('QUEST_FINISHED') WOW.RunTimers()""")
+        check("declining a quest stops the reading", lua.eval("C_VoiceChat.stopped") is True)
+        lua.execute("RidersOfBrohan.Narrator.Stop() WOW.questDialog = {}")
         lua.execute("WOW.realIsLoaded = C_AddOns.IsAddOnLoaded C_AddOns.IsAddOnLoaded = function(n) return n == 'VoiceOver' end C_VoiceChat.said = {}")
         N.Stop()
         lua.execute("RidersOfBrohan:Fire('QUEST_DETAIL')")
@@ -900,6 +1039,7 @@ def main():
     results, passed, failed = ns.SelfTest.Run()
     names = {r.name: r for r in results.values()}
     check("selftest ran", passed > 5 and "zone names" in names and ns.char.selftest.results is not None, f"{passed}/{failed}")
+    check("selftest lists known gathering spell IDs", "gathering spells known" in names, list(names)[:5])
     check("selftest no internal errors", not any((r.detail or "").startswith("ERROR") for r in names.values()),
           [ (n, r.detail) for n, r in names.items() if (r.detail or "").startswith("ERROR")])
 
@@ -943,6 +1083,29 @@ def main():
     """)
     sold = sorted(lua.eval(f"WOW.sold[{i}]") for i in range(1, lua.eval("#WOW.sold") + 1))
     check("auto-sell greys + plan vendor items only", sold == ["0:1", "1:4"], sold)
+    # reopening the vendor mid-sale: one sell chain, every item sold once
+    lua.execute("""
+        WOW.items[4] = { name = 'Torn Pelt', quality = 0, sellPrice = 3 }
+        WOW.bag = { ['0:1'] = { id = 1 }, ['0:2'] = { id = 4 }, ['0:3'] = { id = 1 } }
+        WOW.sold = {} WOW.timers = {}
+        RidersOfBrohan:Fire('MERCHANT_SHOW')
+        RidersOfBrohan:Fire('MERCHANT_CLOSED')
+        RidersOfBrohan:Fire('MERCHANT_SHOW')
+        for _ = 1, 6 do WOW.RunTimers() end
+    """)
+    sold = [lua.eval(f"WOW.sold[{i}]") for i in range(1, lua.eval("#WOW.sold") + 1)]
+    check("auto-sell: a reopened vendor doesn't run two sell chains", sorted(sold) == ["0:1", "0:2", "0:3"], sold)
+    # the grey-items reminder stays quiet while auto-sell is selling them
+    lua.execute("""WOW.saidLines = {} WOW.realSay = RidersOfBrohan.Say
+        RidersOfBrohan.Say = function(m) table.insert(WOW.saidLines, m) end
+        WOW.bag = { ['0:1'] = { id = 1, count = 2 } } WOW.sold = {}
+        RidersOfBrohan:Fire('MERCHANT_SHOW') WOW.RunTimers() RidersOfBrohan:Fire('MERCHANT_CLOSED')""")
+    check("no 'sell your greys' line while auto-sell runs", not any("grey items" in (lua.eval(f"WOW.saidLines[{i}]") or "") for i in range(1, lua.eval("#WOW.saidLines") + 1)))
+    lua.execute("""RidersOfBrohan.db.autoSell = false WOW.bag = { ['0:1'] = { id = 1, count = 2 } }
+        RidersOfBrohan:Fire('MERCHANT_SHOW') WOW.RunTimers() RidersOfBrohan:Fire('MERCHANT_CLOSED')
+        RidersOfBrohan.db.autoSell = true RidersOfBrohan.Say = WOW.realSay""")
+    check("auto-sell off: the grey-items reminder", any("grey items" in (lua.eval(f"WOW.saidLines[{i}]") or "") for i in range(1, lua.eval("#WOW.saidLines") + 1)))
+    lua.execute("WOW.bag = {} WOW.sold = {}")
 
     # turn-ins: only quests in your log; a repeatable hand-in (not in the log) is left to you
     lua.execute("WOW.quests = { { title = 'Kept', questID = 4242, isHeader = false } } WOW.questDialog = { id = 4242, title = 'Kept' } RidersOfBrohan:Fire('QUEST_PROGRESS')")
@@ -1070,6 +1233,14 @@ def main():
     lua.execute("RidersOfBrohan:On('CG_TEST', function() error('boom') end) RidersOfBrohan:Fire('CG_TEST')")
     errs_saved = [e for e in ns.char.errors.values() if "boom" in e.msg]
     check("errors captured for Claude", len(errs_saved) == 1)
+    lua.execute("for k, v in pairs(RidersOfBrohan.char.errors) do if v.msg:find('boom') then RidersOfBrohan.char.errors[k] = nil end end")
+    # OnUpdate and timer callbacks are guarded too: an error is recorded once, never thrown every frame
+    lua.execute("""WOW.tickF = RidersOfBrohan.OnTick('tick test', function(e) if e > 1 then error('tickboom') end WOW.ticked = e end)
+        WOW.tickF._script_OnUpdate(WOW.tickF, 0.5) WOW.tickF._script_OnUpdate(WOW.tickF, 2)
+        RidersOfBrohan.Guard('guard test', function(a) error('guardboom ' .. a) end)('x')""")
+    errs_saved = {e.where: e.msg for e in ns.char.errors.values() if "boom" in e.msg}
+    check("OnTick passes elapsed and records errors", lua.eval("WOW.ticked") == 0.5 and "tickboom" in errs_saved.get("tick test", ""), errs_saved)
+    check("Guard records errors with arguments", "guardboom x" in errs_saved.get("guard test", ""), errs_saved)
     lua.execute("for k, v in pairs(RidersOfBrohan.char.errors) do if v.msg:find('boom') then RidersOfBrohan.char.errors[k] = nil end end")
 
     out = "\n".join(lua.eval("table.concat(WOW.printed, '\\n')").split("\n"))

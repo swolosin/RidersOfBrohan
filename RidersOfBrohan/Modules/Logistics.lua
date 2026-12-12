@@ -5,7 +5,7 @@
 --   * Flight paths: we learn which flight masters you know from the flight map you open, and when you
 --     walk past one you don't know yet we say so once ("take every flight path the first time").
 --   * Hearthstone: where it's set, for the AI and for /rob flights.
--- Pure parts (tested): L.LogAdvice, L.MatchNodes, L.Unlearned. Game parts below them.
+-- Pure parts (tested): L.LogAdvice, L.Room, L.NodeKnown, L.MatchNodes, L.Unlearned. Game parts below them.
 local _, ns = ...
 local L = {}
 ns.Logistics = L
@@ -83,9 +83,20 @@ function L.Unlearned(masters, learned, said, dist)
 	return best, bestD
 end
 
+-- Is a node from C_TaxiMap.GetAllTaxiNodes one you know? isUndiscovered when the client sends it;
+-- otherwise state, retail's Enum.FlightPathState: 0 current, 1 reachable, 2 unreachable (known, but no
+-- route from here) are all known. The Forever enum dump doesn't list the members: UNCONFIRMED.
+function L.NodeKnown(n)
+	if n.isUndiscovered ~= nil then return not n.isUndiscovered end
+	return n.state == nil or (n.state >= 0 and n.state <= 2)
+end
+
 -- Game side -----------------------------------------------------------------------------------
 local QD = function() return ns.QuestData end
 
+-- The log's size as the client reports it. UNCONFIRMED: on the retail engine
+-- GetMaxNumQuestsCanAccept may answer the engine's 35 rather than Forever's own cap (one source says
+-- 40); /rob selftest shows the number and in-game test R7 records the real one.
 function L.LogMax()
 	local Q = C_QuestLog
 	for _, f in ipairs({ "GetMaxNumQuestsCanAccept", "GetMaxNumQuests" }) do
@@ -115,12 +126,17 @@ function L.Log()
 	return L.LogAdvice(quests, L.LogMax(), UnitLevel("player"), Kinds(quests))
 end
 
--- Is there room to add a quest to the route? (Opportunity asks before it adds extras.)
-function L.HasRoom()
-	local max = L.LogMax()
-	if not max then return true end
-	return #ns.State.Quests() < max - 1
+-- Free slots above the warning margin (L.WARN_FREE, the same line LogAdvice calls "full"):
+-- how many extras Opportunity may still add. math.huge when the client doesn't give the size.
+function L.Room(used, max)
+	max = max or L.LogMax()
+	if not max then return math.huge end
+	used = used or #ns.State.Quests()
+	return math.max(0, max - used - L.WARN_FREE)
 end
+
+-- Is there room to add a quest to the route? (Opportunity asks before it adds extras.)
+function L.HasRoom() return L.Room() > 0 end
 
 local warnedAt
 local function LogNudge()
@@ -173,16 +189,15 @@ ns:On("TAXIMAP_OPENED", function()
 	local mapID = GetTaxiMapID()
 	local ok, list = pcall(C_TaxiMap.GetAllTaxiNodes, mapID)
 	if not (ok and type(list) == "table" and mapID) then return end
-	-- node.state: 0 here, 1 reachable (known), 2 unreachable (unknown). Retail's FlightPathState values;
-	-- the Forever enum dump doesn't list the members, so UNCONFIRMED (the NPC you talk to counts either way).
-	local unreachable = 2
 	local nodes = {}
 	for _, n in ipairs(list) do
 		local p = n.position
 		local x, y = p and (p.x or (p.GetXY and p:GetXY())), p and (p.y or (p.GetXY and select(2, p:GetXY())))
-		if x and y then nodes[#nodes + 1] = { x = x, y = y, known = n.state ~= unreachable } end
+		if x and y then nodes[#nodes + 1] = { x = x, y = y, known = L.NodeKnown(n) } end
 	end
 	for mid in pairs(L.MatchNodes(nodes, mapID, Masters(), ns.Map.World)) do learned[mid] = true end
+	-- from now on "you don't have this flight path" means it: the map showed every path you had
+	ns.char.flightsSeeded = true
 end)
 
 local said, acc = {}, 0
@@ -191,6 +206,9 @@ function L.Tick(elapsed)
 	if acc < L.EVERY then return end
 	acc = 0
 	if not ns.Active() or ns.db.flightNudge == false or InCombatLockdown() or UnitIsDeadOrGhost("player") then return end
+	-- until a flight map has been opened we only know the masters we talked to since this version:
+	-- reminding then would tell an old character to learn paths it already has
+	if not ns.char.flightsSeeded then return end
 	if UnitOnTaxi and UnitOnTaxi("player") then return end
 	local m, d = L.Unlearned(Masters(), Learned(), said, function(x) return (ns.Map.FromPlayer(x.c[1], x.c[2] / 100, x.c[3] / 100)) end)
 	if not m then return end
@@ -204,6 +222,9 @@ function L.FlightsReport()
 	local learned, list, have = Learned(), Masters(), 0
 	for _, m in ipairs(list) do if learned[m.id] then have = have + 1 end end
 	ns.Print(("Flight paths: %d of %d flight masters known (open any flight map to update this)."):format(have, #list))
+	if not ns.char.flightsSeeded then
+		ns.Print("  Open any flight map once so I know your paths; until then I won't remind you about flight masters.")
+	end
 	local here = ns.Map.PlayerPos()
 	local zone = here and ns.Map.ZoneOf(here)
 	for _, m in ipairs(list) do
@@ -221,11 +242,8 @@ function L.Profile()
 	local known = {}
 	for id in pairs(Learned()) do known[#known + 1] = id end
 	table.sort(known)
-	return { logMax = a.max, logFree = a.free, logDrop = a.drop, flightMasters = known }
+	return { logMax = a.max, logFree = a.free, logDrop = a.drop, flightMasters = known, flightsSeeded = ns.char.flightsSeeded or false }
 end
 
 ns:On("QUEST_ACCEPTED", function() C_Timer.After(1, function() ns.Safe("quest log", LogNudge) end) end)
-ns:On("CG_READY", function()
-	local f = CreateFrame("Frame")
-	f:SetScript("OnUpdate", function(_, e) ns.Safe("flights", L.Tick, e) end)
-end)
+ns:On("CG_READY", function() ns.OnTick("flights", L.Tick) end)

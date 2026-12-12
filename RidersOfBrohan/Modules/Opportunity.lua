@@ -142,11 +142,17 @@ end
 
 function O.Add(list)
 	if #list == 0 then return end
-	-- a nearly full quest log: extras would crowd out the plan's own quests
-	if ns.Logistics and not ns.Logistics.HasRoom() then return end
+	-- a nearly full quest log: extras would crowd out the plan's own quests. Add only as many as fit
+	-- above the log warning margin (Logistics.Room), the most XP first.
+	local room = ns.Logistics and ns.Logistics.Room() or math.huge
+	if room <= 0 then return end
+	if #list > room then
+		table.sort(list, function(a, b) return (a.q.xp or 0) > (b.q.xp or 0) end)
+	end
 	ns.char.extraQuests = ns.char.extraQuests or {}
 	local names = {}
-	for _, e in ipairs(list) do
+	for i, e in ipairs(list) do
+		if i > room then break end
 		ns.char.extraQuests[e.id] = true
 		names[#names + 1] = e.q.n or "?"
 		local _, reason = O.Judge(e.q, O.Context(e.q, true))
@@ -215,7 +221,4 @@ function O.Tick(elapsed)
 	O.Add(O.Find())
 end
 
-ns:On("CG_READY", function()
-	local f = CreateFrame("Frame")
-	f:SetScript("OnUpdate", function(_, e) O.Tick(e) end)
-end)
+ns:On("CG_READY", function() ns.OnTick("extras", O.Tick) end)

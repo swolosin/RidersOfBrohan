@@ -31,7 +31,7 @@ read_globals = {
 	-- C_ namespaces
 	"C_ActionBar", "C_AddOns", "C_AssistedCombat", "C_AuctionHouse", "C_ClassTalents", "C_Container",
 	"C_GossipInfo", "C_Item", "C_Map", "C_QuestLog", "C_Reputation", "C_SkillInfo", "C_Spell",
-	"C_SpellBook", "C_SuperTrack", "C_TTSSettings", "C_Texture", "C_Timer", "C_Traits", "C_UI",
+	"C_SpellBook", "C_SuperTrack", "C_TTSSettings", "C_Texture", "C_Timer", "C_TradeSkillUI", "C_Traits", "C_UI",
 	"C_VoiceChat",
 
 	-- Plain API functions
@@ -42,7 +42,7 @@ read_globals = {
 	"UnitRace", "UnitXP", "UnitXPMax", "GetXPExhaustion", "GetMoney", "GetRealmName", "GetBindLocation", "GetTaxiMapID", "UnitOnTaxi", "C_TaxiMap",
 	"GetZoneText", "GetSubZoneText", "GetPlayerFacing", "GetInventoryItemLink", "GetInventoryItemDurability",
 	-- quest dialogs (the windows the player opens)
-	"AcceptQuest", "CompleteQuest", "IsQuestCompletable", "GetQuestID", "GetTitleText", "GetQuestText",
+	"AcceptQuest", "CompleteQuest", "IsQuestCompletable", "GetQuestID", "GetLocale", "GetTitleText", "GetQuestText",
 	"GetObjectiveText", "GetProgressText", "GetRewardText", "GetRewardXP", "GetQuestReward", "GetQuestItemLink",
 	"GetNumQuestChoices", "GetNumActiveQuests", "GetActiveTitle", "SelectActiveQuest", "GetNumAvailableQuests",
 	"GetAvailableQuestInfo", "SelectAvailableQuest", "GetQuestLogRewardXP",
