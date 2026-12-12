@@ -21,6 +21,7 @@ from mcp.server.mcpserver import Image, MCPServer
 from mcp.types import ToolAnnotations
 
 from . import bnet, clients, coach, db, everlook, game, wowpaths
+from . import lookup as lk  # the module; `lookup` is the tool below
 
 ROOT = Path(__file__).resolve().parents[2]          # repo / package root (has docs/, tools/)
 RESEARCH = ROOT / "docs" / "research"
@@ -39,6 +40,13 @@ You are coaching a World of Warcraft: Forever player through the RidersOfBrohan 
 WoW: Forever is Blizzard's 2026 re-release (client 1.60.x, interface 16001): Classic-era content and
 quests with Forever-only changes (new quests, recipes, items, mechanics) on a modern retail engine.
 NEVER answer from Classic or retail memory - quest XP, NPC spots, recipe levels and items differ.
+FASTEST PATH (offline, one call each, small answers):
+  answer_context = start here: who and where, plan status, quest log with where to go for each,
+  quests to pick up nearby, nearest inn / flight master / repair, best zones, alerts.
+  lookup(name or question) = any quest, NPC, item, recipe, zone, dungeon or service ("nearest
+  innkeeper", "horde flight master ashenvale"), typos and partial names fine; best = the winner's facts.
+  item_info (drops, nodes, uses, keep or sell), zone_info (quests for a level, flight masters, inns),
+  quest_details takes quest names too. Every answer's `next` names the tool for more.
 Looking things up (call how_to_research for the full playbook: sources, order, citing):
   search_forever_db finds any quest, NPC, item, recipe or zone by name in our offline Forever data
   and gives its id; then the offline tools below. Online: everlook_search / everlook_query
@@ -340,17 +348,16 @@ def available_quests(zone: str | None = None, character: str | None = None, abov
 
 
 @mcp.tool(annotations=READ)
-def quest_details(quest_ids: list[int], character: str | None = None) -> dict:
+def quest_details(quest_ids: list[int | str], character: str | None = None) -> dict:
     """Baked quest data (offline, instant): giver/turn-in with map positions, objectives (with mob
     levels), XP, chain, kind (dungeon / group / kill / collect / delivery / talk). For a synced
     character also best_spot (the objective camp that suits their level, not just the nearest) and
     next_part_returns_here (follow-ups done at the same place). start / end carry reported_wrong and
-    wrong_spot_reports lists the player's /rob wrong reports when they marked this quest's spots."""
-    try:
-        w = _who(character)
-    except ValueError:
-        w = None
-    return {str(q): db.quest_summary(int(q), w) for q in quest_ids}
+    wrong_spot_reports lists the player's /rob wrong reports when they marked this quest's spots.
+    quest_ids takes ids or quest names (typos are fine): a name gives the copy in the player's log,
+    else every same-name quest for their faction (chain parts share names)."""
+    w = _maybe_who(character)   # also before the first /rob sync (no saved file yet)
+    return _quest_details(quest_ids, w, character)
 
 
 @mcp.tool(annotations=READ)
@@ -550,6 +557,9 @@ def search_forever_db(query: str, kind: str | None = None, limit: int = 25) -> d
     if kind and kind not in db.KINDS:
         raise ValueError(f"kind must be one of {', '.join(db.KINDS)}")
     hits = db.search(query, kind, max(1, min(limit, 100)))
+    if not hits:   # no name has all the words: allow typos ("linnen", "hoggers", "thunderbluff")
+        hits = [{"kind": h["kind"], "id": h["id"], "fuzzy": True, **{f: v for f, v in h["facts"].items() if v not in (None, [], {})}}
+                for h in lk.match(query, kind, None, max(1, min(limit, 100))) if h["score"] >= 70]
     note = None if hits else ("Nothing by that name in our Forever data. Try fewer words, everlook_search "
                               "(EverlookDB also has spells and enchants), or a web search with 'WoW Forever'.")
     return {"matches": hits, "note": note, "faction_codes": "A = Alliance, H = Horde, none = both"}
@@ -705,6 +715,116 @@ def read_research(name: str, max_chars: int = 40000) -> str:
     if not p.exists():
         raise FileNotFoundError(f"No note '{name}'. Use list_research.")
     return p.read_text(encoding="utf-8")[:max_chars]
+
+
+def _quest_details(quest_ids: list, w: dict | None, character: str | None) -> dict:
+    """quest_details' answer: names resolved to ids, unknown ones say what to try next."""
+    log = {}
+    if w and any(isinstance(q, str) and not q.strip().isdigit() for q in quest_ids):
+        with contextlib.suppress(Exception):
+            log = lk.log_by_id(game.load_character(character).get("snapshot") or {})
+    out: dict = {}
+    for q in quest_ids:
+        if isinstance(q, int) or str(q).strip().isdigit():
+            got = db.quest_summary(int(q), w)
+            out[str(q)] = got if got is not None else {"error": f"no quest {q} in our Forever data",
+                                                       "next": "lookup(name) or blizzard_quests([id]) to check the id"}
+            continue
+        ids = lk.resolve_quests([str(q)], w, log)[str(q)]
+        if not ids:
+            out[str(q)] = {"error": f"no quest named {q!r} in our Forever data, even allowing typos",
+                           "next": "lookup(words from the name), or everlook_search(name, kind='quest')"}
+            continue
+        for i in ids:
+            out[str(i)] = db.quest_summary(i, w) | {"matched_name": str(q)}
+        if len(ids) > 1:
+            out[str(q)] = {"note": f"{len(ids)} quests share this name (chain parts or faction copies): {ids}. "
+                                   "Pick by level, faction and giver."}
+    return out
+
+
+# ---------------------------------------------------------------------------------- fastest paths
+def _maybe_who(character: str | None) -> dict | None:
+    try:
+        return _who(character)
+    except (ValueError, FileNotFoundError):
+        return None
+
+
+@mcp.tool(annotations=READ)
+def lookup(query: str, kind: str | None = None, zone: str | None = None, faction: str | None = None,
+           limit: int = 5, character: str | None = None) -> dict:
+    """START HERE for any name or "where is / who drops / what level" question: one offline call over our
+    Forever data. Finds quests, NPCs and mobs, items, recipes, zones and dungeons by name with typos,
+    partial words, any order, any case, with or without apostrophes ("linnen cloth", "hoggers",
+    "morladim", "thunderbluff", "sfk"). Service questions work too: "nearest innkeeper", "horde flight
+    master ashenvale", "herbalism trainer stormwind" (nearest first; both factions unless one is named
+    or a character is synced). Answer: hits [{kind, id, name, level, at: {zone, x, y}}] and, when one
+    clearly wins, best = its facts (quest: giver, turn-in, goal, XP, drops for its items, best camp and
+    progress for the player; NPC: level, camps, quests it gives, drops; item: where it drops or grows,
+    what uses it, keep or sell; zone: quest levels, top quests, flight masters, inns; dungeon: entrance
+    zone and its quests). ambiguous = several fit: pick from hits. next = the tool to call for more.
+    kind = quest | npc | item | recipe | zone | dungeon narrows it; zone / faction filter."""
+    if kind and kind not in (*db.KINDS, "dungeon", "service"):
+        raise ValueError(f"kind must be one of {', '.join((*db.KINDS, 'dungeon', 'service'))}")
+    w = _maybe_who(character)
+    log = {}
+    if w:
+        with contextlib.suppress(Exception):
+            log = lk.log_by_id(game.load_character(character).get("snapshot") or {})
+    return lk.lookup(query, kind, zone, faction, max(1, min(limit, 20)), w, log)
+
+
+@mcp.tool(annotations=READ)
+def item_info(items: list[int | str], character: str | None = None) -> dict:
+    """Items by id or name (typos fine), offline: which mobs drop them (chance, level, camp), herb or ore
+    nodes by zone, objects, the recipe that makes them, quests that need them, recipes that use them,
+    and for a synced character keep or sell advice (the same rule the addon's auto-sell uses: quest items
+    and reagents within 100 skill are kept) plus the TSM auction price when TSM is installed. For
+    "where do I get X", "what is X for", "should I sell X". Vendors and full drop tables: item_sources (online)."""
+    w = _maybe_who(character)
+    out = {}
+    for it in items[:10]:
+        iid = int(it) if isinstance(it, int) or str(it).strip().isdigit() else None
+        if iid is None:
+            hits = [h for h in lk.match(str(it), "item", w, 3) if h["score"] >= 70]
+            iid = hits[0]["id"] if hits else None
+        got = lk.item_brief(iid, w) if iid is not None else None
+        out[str(it)] = got or {"error": f"no item {it!r} in our Forever data",
+                               "next": "everlook_search(name, kind='item') (EverlookDB has every item), then item_sources([id])"}
+    return out
+
+
+@mcp.tool(annotations=READ)
+def zone_info(zone: str, level: int | None = None, faction: str | None = None, character: str | None = None,
+              limit: int = 10) -> dict:
+    """A zone at a glance, offline (typos fine): its quest levels, the best quests to take there by XP
+    (for a level: within 3 levels of it; a synced character also drops done, in-log and not-for-them
+    quests), flight masters and innkeepers (with faction when none is given) and dungeons whose entrance
+    is there. level and faction default to the synced character; faction = Alliance | Horde. For "what
+    can I do at 23 in Wetlands", "flight paths in Ashenvale", "is Duskwood right for me"."""
+    mid = lk.resolve_zone(zone)
+    if mid is None:
+        raise ValueError(f"No zone {zone!r} in our Forever data. Zone names: Westfall, The Barrens... "
+                         "(dungeons: lookup(name, kind='dungeon')).")
+    w = _maybe_who(character)
+    fac = db.FACTION.get((faction or "").title()) or db.FACTION.get(faction or "") or (w or {}).get("faction")
+    lvl = level if level is not None else (w or {}).get("level")
+    return lk.zone_brief(mid, lvl, fac, w if level is None or level == (w or {}).get("level") else None,
+                             max(1, min(limit, 30)))
+
+
+@mcp.tool(annotations=READ)
+def answer_context(character: str | None = None, limit: int = 6) -> dict:
+    """ONE CALL TO START a conversation or a session: the character (level, XP and rested %, zone and x, y,
+    money, bag space, minutes since /rob sync), plan status, the quest log with what's left and where to go
+    for each (the camp that fits their level, or the turn-in), quests to pick up nearby, the nearest
+    innkeeper / flight master / repair, the best zones for their level, and alerts (stale sync, plan
+    finished, addon errors, full bags or log, spots marked wrong). Much smaller than get_character;
+    use get_character only for bags, spells, bars, events or the full profile."""
+    char = game.load_character(character)
+    w = _who(character)
+    return lk.context(char, w, max(1, min(limit, 15)))
 
 
 @mcp.prompt()

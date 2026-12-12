@@ -523,6 +523,131 @@ try:
 except ValueError:
     check("search tool: rejects an unknown kind", True)
 
+# ---------------------------------------------------------------- fastest paths: lookup, item_info, zone_info, answer_context
+from copy import deepcopy  # noqa: E402
+
+from wowguide_mcp import lookup as lk  # noqa: E402
+
+check("fuzzy: one typo in a word", lk.token_sim("linnen", "linen") > 0.7 and lk.token_sim("xyzw", "this") == 0.0)
+check("fuzzy: swapped letters count once", lk.edit_distance("nigth", "night") == 1)
+check("fuzzy: partial word and plural", lk.token_sim("gnarl", "gnarlpine") > 0.85 and lk.token_sim("hoggers", "hogger") == 0.9)
+check("fuzzy: apostrophes and accents vanish", lk.norm("Mor'Ladim’s Skúll") == "morladims skull")
+
+
+def top(q, **kw):
+    got = lk.match(q, **kw)
+    return (got[0]["kind"], got[0]["id"]) if got else None
+
+
+check("lookup: typo 'linnen cloth' -> Linen Cloth", top("linnen cloth") == ("item", 2589))
+check("lookup: case and word order", top("CLOTH LINEN") == ("item", 2589))
+check("lookup: plural typo 'hoggers' -> Hogger", top("hoggers") == ("npc", 448))
+check("lookup: no apostrophe 'morladim' -> Mor'Ladim", top("morladim", kind="npc") == ("npc", 522))
+check("lookup: joined words 'thunderbluff' -> the zone", top("thunderbluff") == ("zone", 1456))
+check("lookup: partial words 'gnarl ambush'", top("gnarl ambush") == ("npc", 2152))
+check("lookup: question words ignored", top("where do i get silverleaf") == ("item", 765))
+check("lookup: transposed letters 'the nigth watch'", top("the nigth watch", kind="quest") == ("quest", 56))
+check("lookup: dungeons by name and short name", top("shadowfang keep") == ("dungeon", 33) and top("sfk") == ("dungeon", 33))
+check("lookup: nonsense finds nothing", lk.match("zzqqxx vvbb") == [])
+
+W23 = {"class": "PRIEST", "race": "Human", "faction": "A", "level": 23, "mapID": 1431, "x": 74, "y": 45, "completed": [],
+       "in_log": [56], "professions": {}, "wrong_spots": []}
+LOG = {56: {"id": 56, "complete": False, "objectives": [{"text": "Skeletal Warrior slain: 3/8", "done": False}]}}
+r = lk.lookup("the night watch", w=W23, log_by_id=LOG)
+check("lookup: same-name quests -> the one in the log, with progress and best camp",
+      r.get("best", {}).get("id") == 56 and r["best"].get("left") == ["Skeletal Warrior slain: 3/8"] and r["best"].get("best_spot"), r.get("best"))
+r = lk.lookup("westfall stew quest")
+check("lookup: ambiguous chain parts give no best, list both with levels",
+      r.get("ambiguous") and "best" not in r and {h["id"] for h in r["hits"][:2]} == {36, 38} and all("level" in h for h in r["hits"][:2]), r)
+check("lookup: ...and a short brief of each, with who drops their items",
+      [e["id"] for e in r["each"]] == [36, 38] and r["each"][1]["collect"][0]["dropped_by"], r.get("each"))
+r = lk.lookup("linen cloth")
+check("lookup: item best says who drops it, with camp and chance",
+      r["best"]["dropped_by"][0]["chance_pct"] > 10 and r["best"]["dropped_by"][0]["at"]["zone"], r["best"].get("dropped_by"))
+check("lookup: bake-artefact container spots are left out, real ones kept",
+      [o["what"] for o in r["best"].get("objects", [])] == ["Hidden Strongbox"], r["best"].get("objects"))
+r = lk.lookup("mankrik")
+check("lookup: NPC best lists the quests it gives", r["best"]["id"] == 3432 and r["best"].get("gives_quests"), r["best"])
+r = lk.lookup("silverleaf")
+check("lookup: herbs point at herb node zones", r["best"]["gather"]["profession"] == "Herbalism" and r["best"]["gather"]["zones"], r["best"])
+check("lookup: ores map to their veins", lk.gather_zones("Copper Ore")["profession"] == "Mining")
+r = lk.lookup("shadowfang keep")
+check("lookup: dungeon has entrance zone marked UNCONFIRMED and no coordinates",
+      r["best"]["entrance_zone"] == "Silverpine Forest" and "UNCONFIRMED" in r["best"]["entrance_zone_source"] and "x" not in r["best"], r["best"])
+r = lk.lookup("horde flight master ashenvale")
+check("lookup: service + faction + zone in one question", r.get("services") and all(s["at"]["zone"] == "Ashenvale" for s in r["services"])
+      and {s["npc"] for s in r["services"]} & {11901, 12616}, r)
+r = lk.lookup("nearest innkeeper", w=W23)
+check("lookup: nearest innkeeper from the player's spot", r["services"][0]["at"]["zone"] == "Duskwood" and r["services"][0]["distance_map_pct"] < 5, r)
+r = lk.lookup("innkeeper westfall")
+check("lookup: no faction known -> both factions, labelled", r.get("services") and all("faction" in s for s in r["services"]), r)
+check("lookup: empty answer says what to try", lk.lookup("zzqqxx vvbb")["note"])
+check("lookup: hits carry zone + x, y", all(set(h["at"]) == {"zone", "x", "y"} for h in lk.lookup("defias")["hits"] if "at" in h))
+check("lookup: zone named inside a question", lk.zone_in_query("flight master in ashenvale")[0] == 1440
+      and lk.zone_in_query("westfall")[0] == 1436 and lk.resolve_zone("wetlnds") == 1437)
+check("db: find_service with a zone and no position puts that zone first",
+      db.find_service("flight master", "H", "Ashenvale")[0]["at"]["zone"] == "Ashenvale")
+check("lookup: resolve quest names", lk.resolve_quests(["westfal stew"], W23)["westfal stew"] == [36, 38]
+      and lk.resolve_quests(["The Night Watch"], W23, LOG)["The Night Watch"] == [56])
+ib = lk.item_brief(730, dict(W23, professions={"Alchemy": {"rank": 1}}))
+check("item_info: quests that need it, recipes that use it, keep advice", ib["quests_need_it"] and ib["recipes_use_it"]
+      and ib["sell_advice"].startswith("keep"), ib)
+check("item_info: no profession or quest -> sell advice", lk.item_brief(2589, dict(W23, faction="A"))["sell_advice"])
+zb = lk.zone_brief(1437, 23, "A")
+check("zone_info: Wetlands at 23 has quests near 23, flight master, dungeon list",
+      all(abs(q["level"] - 23) <= 3 for q in zb["quests_for_level_23"]) and zb.get("flight_masters"), zb)
+check("zone_info: Horde gets no Alliance quests", all(q.get("faction") != "A" for q in lk.zone_brief(1413, 15, "H")["quests_for_level_15"]))
+
+CTX = {"character": "Test", "synced_minutes_ago": 300, "errors": [{"msg": "x"}], "selftest": {}, "wrong_spots": [],
+       "snapshot": {"class": "PRIEST", "race": "Human", "faction": "Alliance", "level": 23, "mapID": 1431, "x": 74, "y": 45, "xp": 9000,
+                    "xpMax": 29400, "rested": 3000, "money": 123456, "bagsFree": 1, "profile": {"completed": []}, "professions": {},
+                    "planStatus": {"status": "finished", "step": 5, "total": 5},
+                    "quests": [{"id": 56, "title": "The Night Watch", "level": 24, "complete": False,
+                                "objectives": [{"text": "Skeletal Warrior slain: 3/8", "done": False}]},
+                               {"id": 165, "title": "The Hermit", "complete": True}]}}
+with mock.patch.object(game, "load_character", side_effect=lambda *a, **k: deepcopy(CTX)), \
+     mock.patch.object(game, "tsm_prices", return_value=({}, {})):
+    ctx = server.answer_context()
+    full = server.get_character()
+    check("answer_context: who, where, xp %", ctx["you"]["zone"] == "Duskwood" and ctx["you"]["xp_pct"] == 30.6, ctx["you"])
+    check("answer_context: log says where to go (turn-in first for a done quest)",
+          ctx["quest_log"][0]["id"] == 165 and "turn in" in ctx["quest_log"][0]["go"]["what"]
+          and ctx["quest_log"][1]["go"]["fit"] and ctx["quest_log"][1]["left"], ctx["quest_log"])
+    check("answer_context: nearby quests and the nearest inn", ctx["pick_up_nearby"] and ctx["nearest"]["innkeeper"]["at"]["zone"] == "Duskwood", ctx)
+    check("answer_context: alerts for stale sync, finished plan, errors, full bags",
+          len(ctx["alerts"]) >= 4 and any("/rob sync" in a for a in ctx["alerts"]) and any("set_plan" in a for a in ctx["alerts"]), ctx["alerts"])
+    check("answer_context: smaller than get_character", len(json.dumps(ctx)) < 4000, len(json.dumps(ctx)))
+    qd = server.quest_details(["the nigth watch", 999999, "zzqq xxvv"])
+    check("quest_details: a name resolves to the quest in the log", "56" in qd and qd["56"]["matched_name"] == "the nigth watch", list(qd))
+    check("quest_details: unknown id and name say what to call next", qd["999999"]["next"] and "lookup" in qd["zzqq xxvv"]["next"], qd)
+    qd = server.quest_details(["Westfall Stew"])
+    check("quest_details: two quests share a name -> both, with a note", {"36", "38"} <= set(qd) and "note" in qd["Westfall Stew"], list(qd))
+    lr = server.lookup("hoggers")
+    check("lookup tool: answers with the best hit and the next tool", lr["best"]["id"] == 448 and lr["next"], lr)
+    check("lookup tool: character's faction picks the services", all("faction" not in s for s in server.lookup("innkeeper")["services"]))
+    ii = server.item_info(["murloc eye", 999999999, "zzqq"])
+    check("item_info tool: by name, unknown ones explain", ii["murloc eye"]["id"] == 730 and ii["zzqq"]["next"], ii)
+    check("item_info tool: keep advice for the character", "sell_advice" in ii["murloc eye"])
+    zi = server.zone_info("wetlnds", level=23)
+    check("zone_info tool: typo in the zone, level given", zi["zone"] == "Wetlands" and zi["faction"] == "Alliance", zi)
+    try:
+        server.zone_info("Narnia")
+        check("zone_info tool: unknown zone raises with a hint", False)
+    except ValueError as e:
+        check("zone_info tool: unknown zone raises with a hint", "lookup" in str(e))
+    check("search tool: falls back to typo matching", server.search_forever_db("linnen cloth")["matches"][0]["id"] == 2589)
+    check("find_npc_service: a zone without position puts that zone first",
+          server.find_npc_service("flight master", zone="Ashenvale")[0]["at"]["zone"] == "Ashenvale")
+try:
+    server.lookup("x", kind="spaceship")
+    check("lookup tool: rejects an unknown kind", False)
+except ValueError:
+    check("lookup tool: rejects an unknown kind", True)
+with mock.patch.object(game, "load_character", side_effect=FileNotFoundError("no data")):
+    check("lookup tool: works with no synced character", server.lookup("linen cloth")["best"]["id"] == 2589)
+    check("zone_info tool: works with no synced character", server.zone_info("Westfall", level=12, faction="Alliance")["quests_for_level_12"])
+    check("quest_details tool: works before the first /rob sync", server.quest_details(["westfal stew", 56])["56"]["name"] == "The Night Watch")
+
 with mock.patch.object(everlook, "_cached", return_value={"results": [
         {"id": 2589, "kind": "item", "name": "Linen Cloth", "detail": "common", "url": "/item/2589/linen-cloth"},
         "junk", {"id": 2963, "kind": "spell", "name": "Bolt of Linen Cloth", "nested": {"x": 1}}]}):
