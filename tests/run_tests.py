@@ -676,6 +676,69 @@ def main():
         check("/rob map ai -> default (nearby without a plan)", F.Mode() == "nearby")
         ns.Plan = keepNotes
         lua.execute("WOW.level = 24")
+        # --- quest narration and the journal (Narrator.lua) ---
+        N = ns.Narrator
+        check("narrator: clean game text", N.Clean("|cffff0000Red|r text|nnext\n line") == "Red text next line")
+        long = "The Night Watch has fallen. " * 30
+        pieces = list(N.Pieces(long).values())
+        check("narrator: long text split under the limit", len(pieces) > 1 and all(len(p) <= 260 for p in pieces)
+              and " ".join(pieces) == N.Clean(long), [len(p) for p in pieces])
+        j = lua.eval("{}")
+        for i, t in enumerate((10, 20, 30, 40)):
+            N.Record(j, 100 + i, lua.eval("{ t = 'q' }"), t, 3)
+        check("narrator: journal keeps the newest", len(list(j.keys())) == 3 and j[100] is None and j[103] is not None)
+        lua.execute("""
+            C_VoiceChat = { said = {},
+                GetTtsVoices = function() return { { voiceID = 7, name = 'Voice A' }, { voiceID = 9, name = 'Voice B' } } end,
+                SpeakText = function(v, text, rate, volume, overlap)
+                    if type(overlap) == 'number' then error('bad argument #5') end
+                    table.insert(C_VoiceChat.said, text)
+                end,
+                StopSpeakingText = function() C_VoiceChat.stopped = true end }
+            WOW.questDialog = { id = 57, title = 'The Night Watch',
+                text = 'Darkshire is under siege. Commander Althea Ebonlocke needs your help with the walking dead.',
+                obj = 'Kill 8 Skeletal Warriors and 8 Skeletal Mages.' }
+            RidersOfBrohan.char.journal = {}
+            RidersOfBrohan:Fire('QUEST_DETAIL')
+        """)
+        je = ns.char.journal[57]
+        check("journal: quest text kept when you open a quest", je is not None and je.t == "The Night Watch" and "Darkshire" in je.x and je.g == "Tester")
+        check("voice off by default: nothing said", len(list(lua.eval("C_VoiceChat.said").values())) == 0)
+        ns.db.voice.on = True
+        lua.execute("RidersOfBrohan:Fire('QUEST_DETAIL')")
+        said = list(lua.eval("C_VoiceChat.said").values())
+        check("voice reads the title first", said[:1] == ["The Night Watch."], said)
+        check("signature without destination kept", N.api == "plain", N.api)
+        lua.execute("RidersOfBrohan:Fire('VOICE_CHAT_TTS_PLAYBACK_FINISHED') RidersOfBrohan:Fire('QUEST_ACCEPTED', 3, 57) WOW.RunTimers()")
+        for _ in range(8):
+            lua.execute("RidersOfBrohan:Fire('VOICE_CHAT_TTS_PLAYBACK_FINISHED')")
+        said = list(lua.eval("C_VoiceChat.said").values())
+        check("voice reads the quest text", any("Darkshire is under siege" in x for x in said), said)
+        check("on accept: task, chain and turn-in", any(x.startswith("Your task: Kill 8") for x in said)
+              and any("part 2 of 3" in x and "The Night Watch" in x for x in said) and any(x.startswith("Hand it in to") for x in said), said)
+        check("journal marks accepted", ns.char.journal[57].a is not None)
+        story = list(N.StoryLines(57)[0].values())
+        check("/rob story: chain and how you got here", any("part 2 of 3" in x for x in story) and "How you got here:" in story, story)
+        check("story is the current quest when it's in your log", N.Current(ns.char.journal, lua.eval("{ [57] = {} }")) == 57)
+        ctx = lua.eval("{ feed = {}, story = { 'The Night Watch (level 24)' } }")
+        check("window shows a quest story section", any(s.key == "story" for s in ns.Panel.Sections(ctx).values()))
+        lua.execute("C_VoiceChat.said = {} N_api = nil")
+        N.api = None
+        lua.execute("Enum.VoiceTtsDestination = { LocalPlayback = 1 }")
+        check("tries the destination signature, falls back to the plain one", N.SpeakNow("hi") is True and N.api == "plain", N.apiError)
+        lua.execute("C_AddOns.IsAddOnLoaded = function(n) return n == 'VoiceOver' end C_VoiceChat.said = {}")
+        N.Stop()
+        lua.execute("RidersOfBrohan:Fire('QUEST_DETAIL')")
+        check("another narration addon reads the quest, not us", len(list(lua.eval("C_VoiceChat.said").values())) == 0 and N.OtherVoice() == "VoiceOver")
+        lua.execute("C_AddOns.IsAddOnLoaded = nil C_VoiceChat = nil Enum.VoiceTtsDestination = nil")
+        N.api = None
+        check("no TTS in the client: no error", N.SpeakNow("hi") is False and N.Status().find("TTS: none") is not None)
+        lua.execute("WOW._kept = WOW.printed WOW.printed = {} SlashCmdList.RIDERSOFBROHAN('voice off')")
+        check("/rob voice off", ns.db.voice.on is False and "Voice off" in lua.eval("table.concat(WOW.printed, ' ')"))
+        lua.execute("WOW.printed = {} SlashCmdList.RIDERSOFBROHAN('story 57')")
+        check("/rob story 57 prints the chain", "part 2 of 3" in lua.eval("table.concat(WOW.printed, ' ')"))
+        lua.execute("for _, l in ipairs(WOW.printed) do table.insert(WOW._kept, l) end WOW.printed = WOW._kept")
+        lua.execute("WOW.questDialog = {} RidersOfBrohan.char.journal = {}")
         lua.execute("WOW.quests = {} ROBDB = nil")
         ns.QuestData.db = None
 

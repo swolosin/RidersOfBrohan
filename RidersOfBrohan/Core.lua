@@ -33,6 +33,9 @@ ns.defaults = {
 	-- the companion window (/rob panel): guide lines, lore, bag notes, next upgrades. While it's shown
 	-- the guide's lines go there instead of chat (chatToo = true prints them in chat as well).
 	panel         = { shown = true, point = "RIGHT", x = -30, y = 120, width = 300, chatToo = false, closed = {} },
+	-- quest narration with the game's text-to-speech (/rob voice). read = "detail" (when you open a
+	-- quest) or "accept"; voice = index into C_VoiceChat.GetTtsVoices(); rate -10..10; volume 0..100.
+	voice         = { on = false, rate = 0, volume = 100, read = "detail", chain = true, progress = true, turnin = true },
 	questTooltips = true,      -- quest progress lines on mob and item tooltips
 	completionist = true,      -- do every at-level quest in the area you're in (/rob completionist off)
 	nodes         = { herb = {}, mine = {} }, -- account-wide gathered node memory
@@ -48,6 +51,7 @@ ns.charDefaults = {
 	seenNotes = nil,      -- Plan.updated value already shown
 	errors   = {},        -- captured addon errors for Claude Code
 	selftest = {},        -- last /rob selftest report
+	journal  = {},        -- [questID] = quests you opened/accepted/handed in, with their text (Narrator.lua)
 }
 
 -- Guidance is live only when the addon is on AND questing mode is on

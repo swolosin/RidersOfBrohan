@@ -154,6 +154,17 @@ check("all-of prerequisites still all-of (Melding of Influences)", not (DB.Prere
 c101 = ns.quests[96658]
 check("Camping 101 takes any Great Outdoors", c101.pre is None and len(list(c101.preAny.values())) == 7
       and DB.PrereqsDone(c101, lua.eval("{ [96604] = true }")) is True)
+# quest chains for the narrator and quest_story (DB.Chain)
+c = DB.Chain(57, human_priest, None)
+check("chain: Night Watch part 2 of 3", c.pos == 2 and c.total == 3 and list(c.before.values()) == [56] and list(c.after.values()) == [58])
+c = DB.Chain(7, human_priest, None)
+check("chain: Kobold Camp Cleanup after A Threat Within, priest skips class follow-ups", list(c.before.values()) == [783]
+      and all(DB.Quest(i).c is None or "PRIEST" in list(DB.Quest(i).c.values()) for i in c.after.values()), list(c.after.values()))
+c = DB.Chain(93464, human_priest, None)
+check("chain: The Visiting Mage follows Draenethyst Crystals", list(c.before.values())[-1:] == [1389])
+c = DB.Chain(6383, tauren, lua.eval("{ [742] = true }"))
+check("chain: any-one-of picks the one you did", list(c.before.values())[-1:] == [742], list(c.before.values()))
+check("chain: a lone quest is 1 of 1", DB.Chain(9, human_priest, None).total == 1)
 print(f"meta: {dict(ns.meta)}")
 print("All DB tests passed." if not fails else f"{len(fails)} failed")
 sys.exit(1 if fails else 0)

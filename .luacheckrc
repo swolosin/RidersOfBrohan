@@ -82,7 +82,7 @@ read_globals = (function(t)
 		"GetInventoryItemCount",
 		"GetInventoryItemDurability",
 		"GetInventoryItemID",
-		"GetInventoryItemLink", "GetWatchedFactionInfo", "GetQuestText", "GetObjectiveText", "GetRewardText", "GetProgressText", "GetTitleText", "GetQuestID",
+		"GetInventoryItemLink", "GetWatchedFactionInfo", "GetQuestText", "GetObjectiveText", "GetRewardText", "GetProgressText", "GetTitleText", "GetQuestID", "C_VoiceChat", "C_TTSSettings",
 		"GetMaxPlayerLevel",
 		"GetMinimapZoneText",
 		"GetMoneyString",

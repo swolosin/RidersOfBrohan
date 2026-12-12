@@ -131,6 +131,36 @@ Druid Cat Form at 20 comes from "The Great Cat Spirit" in Forever, not the train
 | K6 | Any of the three Forever-only class quests above, and a Druid's Cat Form chain at 20. | Write down what it rewards; it feeds `Data/ClassMilestones.lua`. |
 | K7 | A Mage at 20: `/rob class`. | The pace line says Teleport trains at 20. Check at your trainer. |
 
+## 7b. Companion window
+
+| Id | Do | Expect |
+|---|---|---|
+| W1 release | Log in. | The Riders of Brohan window is on the right of the screen. Guide lines appear there, not in chat. |
+| W2 | Drag its title bar somewhere else, `/reload`. | It stays where you put it. `/rob panel reset` then `/reload` puts it back. |
+| W3 | Click a section title (Now, Here, Quest story, Bags, Upgrades). | The section folds and stays folded after `/reload`. |
+| W4 | `/rob panel` twice. | Hidden (guide lines go back to chat), then shown. `/rob panel chat on`: lines in both. |
+| W5 | Walk into Loch Modan's Stonewrought Dam, or any capital. | "Here" shows a line of lore about the place. Write down any that read wrong. |
+| W6 | Loot a Small Egg or a spider part with no Cooking. | "Bags" says what it's for (a quest, or "learn Cooking: cooked food gives 5% more kill XP"). |
+| W7 | A priest, mage or warlock around level 13 with a starter wand. | "Upgrades" names a better wand, where it comes from, and whether going out of your way for it pays. A warrior sees no wand advice. |
+| W8 | Track a faction in the reputation window. | "Here" shows your standing and how far to the next one. |
+
+## 7c. Quest voice and journal
+
+The voice uses the game's text-to-speech (the voices Windows or macOS gives the client). `/rob selftest`
+line "text to speech" says whether this client has it and which call works: write that line in the results.
+
+| Id | Do | Expect |
+|---|---|---|
+| V1 release | `/rob voice test`. | You hear a short line. If not, `/rob selftest` and copy the "text to speech" line. On Windows, check Settings > Time & language > Speech has a voice. |
+| V2 release | `/rob voice on`, talk to a quest giver and open a quest. | It reads the quest's title, then its text. Close the window without accepting: it stops. |
+| V3 release | Open a quest that's part of a chain (The Night Watch in Duskwood, the Northshire chain) and accept it. | After the text, as you walk off: "Your task: ...", "This is part N of M in its chain. Before this ...", "Hand it in to ...". Check the part numbers against Wowhead. |
+| V4 | Finish a quest's objectives. | One line: "<quest> is done. Take it back to <NPC>." |
+| V5 | Hand in a quest. | It reads the completion text. |
+| V6 | `/rob voice voices`, `/rob voice voice 2`, `/rob voice speed 3`, `/rob voice volume 50`. | The voice, speed and volume change. `/rob voice stop` stops it at once. |
+| V7 | `/rob story` after accepting a chain quest. | The chain line, the goal, "How you got here:" with the earlier quests and a line of their text. The window's "Quest story" section shows the same. |
+| V8 | With Forever TTS (VoiceOver) or SpeakStone also enabled: open and accept a quest. | You hear the quest text once (theirs), then our chain lines. Write down the folder name of the voice addon you have (`/rob selftest` line "text to speech" names it if we noticed it). |
+| V9 | `/rob voice off`. | Silence. The journal still fills (`/rob story` still works). |
+
 ## 8. Companion and AI (on the machine)
 
 | Id | Do | Expect |
@@ -138,6 +168,7 @@ Druid Cat Form at 20 comes from "The Great Cat Spirit" in Forever, not the train
 | A1 release | `/rob plan`, wait for the companion's notice, `/reload`. | A new plan; the arrow follows it. No quest in it is 4+ levels above you, a dungeon or an elite group quest (unless you asked). |
 | A2 | Ask your AI app (with the MCP server connected) "where should I do Westfall Stew at level 13?" | It calls `quest_spots` and names an at-level camp with the mob's level. |
 | A3 | Ask "which zones should I quest in?" | It calls `recommend_zones`; the zones fit your faction and level. |
+| A5 | Accept a few quests of one chain, `/rob sync`, then ask your AI "why am I on this quest chain, how did we get here?" (or `/rob ask` the same). | It calls `quest_story` and tells the chain as a story, using the quest text you read in game. |
 | A4 | A local model (Ollama or llama.cpp) as the companion's AI: `--test-ai`, then `/rob plan`. | A plan that groups quests done at the same place. |
 
 ## 9. Every platform

@@ -7,7 +7,8 @@ the AI is the deep brain (reasons on synced state, writes plans/settings the pla
 RidersOfBrohan/        the guide (always on)               -> junctioned into the game's AddOns
   Core.lua            namespace, events (ns:On), saved vars, error capture, ns.Log (events for the AI)
   Data/               AI-written plan (Plan.lua), companion status, static tables;
-                      Camping.lua, Professions.lua, ClassMilestones.lua: the facts the coaches use (with sources)
+                      Camping.lua, Professions.lua, ClassMilestones.lua: the facts the coaches use (with sources);
+                      Lore.lua (zone and town lore, our own words), Upgrades.lua (wands, free bag and gear upgrades)
   Modules/
     Map, State        position/zone maths; everything about the character (snapshot for the AI)
     QuestData         bridge to RidersOfBrohan_Data (loads it, caches Available/InLog/Completed)
@@ -23,6 +24,10 @@ RidersOfBrohan/        the guide (always on)               -> junctioned into th
     Professions       profession coach (/rob prof): rank caps, training due, gathering behind level
     ClassCoach        class coach (/rob class): pet, totem, stance and form quests, class pacing notes
     Gathering, Auction, Ranks, Bars, Automation   herb/ore, AH prices + form filling, spell ranks, bar layout, chores
+    Panel             the companion window (/rob panel): guide lines (ns.Say goes here while it's shown),
+                      lore, bag notes (DB.KeepReason/ItemUses), next wand, free upgrades, rep, quest story
+    Narrator          quest journal (ns.char.journal: text, giver, zone, times) and quest narration with
+                      the game's TTS (C_VoiceChat.SpeakText, both signatures probed); chain lines from DB.Chain
     QuestieBridge     optional: reads Questie if installed, TomTom stand-in
     SelfTest, Commands
 RidersOfBrohan_Data/      baked data, load-on-demand (generated - never hand-edit except API.lua and Fixes.lua)
@@ -36,7 +41,8 @@ RidersOfBrohan_Data/      baked data, load-on-demand (generated - never hand-edi
   API.lua             pure lookups (Eligible, Available, FindService, LevelingRecipes...) and the
                       routing core: MobLevel, LevelFit, Camps, ObjectiveSpots, BestSpot (the camp
                       that fits your level), SpotLevel/AreaLevel (estimates), QuestKind, WorkableAt,
-                      ReturnsHere, ZoneOverview/ZoneFactor (where to quest), CampingQuests, NamedQuests
+                      ReturnsHere, ZoneOverview/ZoneFactor (where to quest), CampingQuests, NamedQuests,
+                      Chain (a quest's chain as this character plays it: narrator, quest_story)
 mcp/wowguide_mcp/   MCP server + companion app
   server.py           tools (list in INSTRUCTIONS); game.py SavedVariables + plan file;
   db.py               baked data via the addon's own API.lua;

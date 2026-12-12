@@ -62,6 +62,10 @@ Fast offline data (the same baked Forever data the addon uses - try these before
   faction), profession_plan (what to craft next, reagents, where to learn it), gathering_spots
   (herb/ore hotspots for their skill), coach_advice (camping and profession tips the addon gives:
   unlock quest, campfire and camp objects, rested XP, when to train the next profession rank).
+Quest story: the addon keeps a quest journal (the quest text the player read, giver, zone, level, when
+  accepted and handed in). For "why am I on this chain / how did we get here", call quest_story (the
+  chain, part N of M, with each step's text) or quest_history (recent quests), and tell it in your own
+  words with the lore.
 Shape the experience: set_focus (map = focus | nearby | all, gathering layer, and the XP
   threshold for quests the addon adds on its own). We don't do interface addons: players keep ElvUI etc.
 Setup / install trouble: call system_info first (Windows / macOS / Linux+Wine, the WoW folder it found,
@@ -75,7 +79,8 @@ Playbooks (how to reason; read the matching one first): list_research shows them
 In-game commands you can tell the player about: /rob (help), /rob sync, /rob quests (log ranked by XP),
 /rob map focus|nearby|all, /rob map herbs on|off, /rob extras on|off, /rob find <service>, /rob recipes,
 /rob cleanup [yes] (abandon quests not on the plan), /rob ranks (newest spell ranks on bars),
-/rob auto on|off (quest accept/turn-in, vendor sell/repair), /rob ah (what to post; at the AH it fills in Blizzard's sell form, the player presses Create Auction), /rob skip, /rob next.
+/rob auto on|off (quest accept/turn-in, vendor sell/repair), /rob panel (companion window),
+/rob voice on|off|test (reads quests aloud with the game's text-to-speech), /rob story (the quest's chain), /rob ah (what to post; at the AH it fills in Blizzard's sell form, the player presses Create Auction), /rob skip, /rob next.
 The addon accepts/turns in quests and sells junk only after the player opens the NPC window, and
 never posts auctions, moves, targets or casts. Don't suggest botting or input automation.
 Prefer: quests at or below the player's level, short travel, chains that are already started,
@@ -124,6 +129,7 @@ def get_character(character: str | None = None, include_bags: bool = False, incl
     c["selftest"] = {"date": st.get("date"), "pass": st.get("pass"), "fail": st.get("fail"),
                      "failed": [r for r in (st.get("results") or []) if not r.get("ok")]}
     c["snapshot"] = snap
+    c["journal_quests"] = len(c.pop("journal", None) or {})  # the text is in quest_story / quest_history
     return c
 
 
@@ -292,6 +298,50 @@ def quest_details(quest_ids: list[int], character: str | None = None) -> dict:
     except ValueError:
         w = None
     return {str(q): db.quest_summary(int(q), w) for q in quest_ids}
+
+
+@mcp.tool()
+def quest_story(quest_id: int | None = None, character: str | None = None) -> dict:
+    """Answer "why am I on this quest chain, how did we get here": the quest's chain as this character
+    plays it (part N of M, every quest before and after it) with what the player's quest journal kept
+    for each step: the quest text they read in game, objective, giver, zone, their level, when they
+    accepted and handed it in. quest_id defaults to the newest quest they accepted that's still in
+    their log. Tell it as a story in your own words, with lore; don't read the fields out."""
+    c = game.load_character(character)
+    journal = c.get("journal") or {}
+    try:
+        w = _who(character)
+    except ValueError:
+        w = None
+    if quest_id is None:
+        in_log = set((w or {}).get("in_log") or [])
+        open_q = [(e.get("a") or 0, int(k)) for k, e in journal.items()
+                  if isinstance(e, dict) and e.get("a") and not e.get("d") and (not in_log or int(k) in in_log)]
+        if not open_q:
+            raise ValueError("No accepted quest in the journal yet. Give a quest_id, or have the player accept a quest and /rob sync.")
+        quest_id = max(open_q)[1]
+    got = db.quest_story(int(quest_id), w, journal)
+    if got is None:
+        raise ValueError(f"No quest {quest_id} in the data or the journal.")
+    return got
+
+
+@mcp.tool()
+def quest_history(limit: int = 25, character: str | None = None, zone: str | None = None) -> list[dict]:
+    """The player's quest journal, newest first: every quest they opened, accepted or handed in since
+    the journal started (title, zone, level, giver, accepted/handed-in times, whether they read its
+    text). zone narrows it. Use quest_story for one quest's chain and text."""
+    journal = game.load_character(character).get("journal") or {}
+    rows = []
+    for k, e in journal.items():
+        if not isinstance(e, dict) or (zone and (e.get("z") or "").lower() != zone.lower()):
+            continue
+        rows.append({"id": int(k), "name": e.get("t"), "zone": e.get("z"), "giver": e.get("g"), "player_level": e.get("lv"),
+                     "accepted": e.get("a"), "handed_in": e.get("d"), "read_in_game": bool(e.get("x")), "_seen": e.get("s") or 0})
+    rows.sort(key=lambda r: r["_seen"], reverse=True)
+    for r in rows:
+        r.pop("_seen")
+    return rows[:max(1, limit)]
 
 
 @mcp.tool()

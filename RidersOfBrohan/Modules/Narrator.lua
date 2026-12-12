@@ -1,0 +1,419 @@
+-- RidersOfBrohan: quest narration and the quest journal.
+--   Journal: every quest you open, accept and hand in is kept (title, quest text, objective, the
+--            NPC, zone, your level, when). /rob sync saves it, so your AI can answer "why am I on
+--            this chain, how did we get here" (MCP tool quest_story), and /rob story shows it here.
+--   Voice:   reads the quest aloud with the game's own text-to-speech (C_VoiceChat.SpeakText, the
+--            voices Windows or macOS gives the client). When you open a quest: its title and text.
+--            When you accept and walk off: your task, where it sits in its chain ("part 3 of 5,
+--            before this you did ..."), and who takes it back. When the objectives are done: where
+--            to hand it in. Off by default: /rob voice on. Reads nothing you didn't open; never
+--            presses anything.
+-- If another narration addon is loaded (Forever TTS / VoiceOver, SpeakStone) it reads the quest
+-- text and we only add the chain lines, so you don't hear it twice. Their folder names here are
+-- UNCONFIRMED (docs/research/2026-12-12_quest_narration.md).
+local _, ns = ...
+local N = {}
+ns.Narrator = N
+
+N.JOURNAL_MAX = 400       -- quests kept per character
+N.TEXT_MAX = 1200         -- characters of quest text kept per quest
+N.CHUNK = 260             -- longest piece handed to the voice at once
+N.OTHER_VOICE_ADDONS = { "VoiceOver", "AI_VoiceOver", "ForeverTTS", "Forever_TTS", "ForeverTTSVoice", "SpeakStone", "SpeakStoneForever" }
+
+-- Pure helpers (tested in tests/run_tests.py) --------------------------------------------------
+
+-- Game text to plain speech: no colour codes, no line breaks, single spaces.
+function N.Clean(s)
+	if type(s) ~= "string" then return "" end
+	s = s:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("|n", " "):gsub("|T.-|t", "")
+	s = s:gsub("[\r\n]+", " "):gsub("%s+", " ")
+	return (s:gsub("^%s+", ""):gsub("%s+$", ""))
+end
+
+-- Split text into pieces of at most max characters, at sentence ends where possible.
+function N.Pieces(s, max)
+	max = max or N.CHUNK
+	s = N.Clean(s)
+	local sentences, pos = {}, 1
+	while pos <= #s do
+		local a, b = s:find("[%.%!%?]+[\"']?%s", pos)
+		if not a then sentences[#sentences + 1] = s:sub(pos) break end
+		sentences[#sentences + 1] = s:sub(pos, b - 1)
+		pos = b + 1
+	end
+	local out, cur = {}, ""
+	local function flush() if cur ~= "" then out[#out + 1] = cur cur = "" end end
+	for _, sen in ipairs(sentences) do
+		sen = N.Clean(sen)
+		while #sen > max do
+			flush()
+			local at = sen:sub(1, max):match(".*()%s") or max
+			if at < 2 then at = max end
+			out[#out + 1] = N.Clean(sen:sub(1, at))
+			sen = N.Clean(sen:sub(at + 1))
+		end
+		if sen ~= "" then
+			if cur ~= "" and #cur + 1 + #sen > max then flush() end
+			cur = cur == "" and sen or (cur .. " " .. sen)
+		end
+	end
+	flush()
+	return out
+end
+
+local function FirstSentence(s)
+	s = N.Clean(s)
+	return s:match("^(.-[%.%!%?])%s") or s
+end
+
+-- Keep (or update) one quest in the journal. fields: t title, x text, o objective, p progress text,
+-- r reward text, g giver, z zone, lv level, a accepted (time), d done (time). Trims long text and
+-- drops the oldest entries past max.
+function N.Record(journal, id, fields, now, max)
+	if not (journal and id) then return end
+	local e = journal[id] or {}
+	for k, v in pairs(fields) do
+		if type(v) == "string" then
+			v = N.Clean(v)
+			if #v > N.TEXT_MAX then v = v:sub(1, N.TEXT_MAX) end
+			if v ~= "" then e[k] = v end
+		elseif v ~= nil then
+			e[k] = v
+		end
+	end
+	e.s = now or e.s or 0
+	journal[id] = e
+	max = max or N.JOURNAL_MAX
+	local n, oldest, oldID = 0, nil, nil
+	for qid, x in pairs(journal) do
+		n = n + 1
+		if not oldest or (x.s or 0) < oldest then oldest, oldID = x.s or 0, qid end
+	end
+	if n > max and oldID ~= id then journal[oldID] = nil end
+	return e
+end
+
+local function QName(DB, id, journal)
+	local q = DB and DB.Quest(id)
+	return (journal and journal[id] and journal[id].t) or (q and q.n) or ("quest " .. tostring(id))
+end
+
+-- "This is part 3 of 5 in its chain. Before this: A, then B. Next comes C." (nil when it stands alone)
+function N.ChainLine(DB, qid, who, completed, journal)
+	if not (DB and DB.Chain and DB.Quest(qid)) then return nil end
+	local c = DB.Chain(qid, who, completed)
+	if c.total <= 1 then return nil end
+	local parts = { ("This is part %d of %d in its chain."):format(c.pos, c.total) }
+	local b = c.before
+	if #b == 1 then
+		parts[#parts + 1] = ("Before this you did %s."):format(QName(DB, b[1], journal))
+	elseif #b >= 2 then
+		parts[#parts + 1] = ("Before this: %s, then %s."):format(QName(DB, b[#b - 1], journal), QName(DB, b[#b], journal))
+	end
+	if c.after[1] then
+		parts[#parts + 1] = (#c.after == 1 and "It ends with %s." or "Next comes %s."):format(QName(DB, c.after[1], journal))
+	else
+		parts[#parts + 1] = "It's the last part."
+	end
+	return table.concat(parts, " ")
+end
+
+local function EnderName(DB, q)
+	local npc = q and q.e and DB.NPC and DB.NPC(q.e)
+	return npc and npc.n
+end
+
+-- What the voice says when you open a quest: its title, then its text.
+function N.DetailScript(entry)
+	local out = {}
+	if entry.t then out[1] = entry.t .. "." end
+	for _, p in ipairs(N.Pieces(entry.x or "")) do out[#out + 1] = p end
+	return out
+end
+
+-- What it says once you accept and walk off: your task, the chain, who takes it back.
+function N.AcceptScript(entry, chainLine, ender)
+	local out = {}
+	local task = entry.o or entry.goal
+	if task then for _, p in ipairs(N.Pieces("Your task: " .. task)) do out[#out + 1] = p end end
+	if chainLine then out[#out + 1] = chainLine end
+	if ender then out[#out + 1] = ("Hand it in to %s."):format(ender) end
+	return out
+end
+
+-- The story of one quest as lines for chat or the window (and the voice, on /rob story).
+function N.Story(DB, qid, who, completed, journal)
+	local q = DB and DB.Quest(qid)
+	local e = journal and journal[qid] or {}
+	if not (q or e.t) then return { ("I have nothing on quest %s yet."):format(tostring(qid)) } end
+	local lines = { ("%s%s"):format(QName(DB, qid, journal), q and q.l and (" (level " .. q.l .. ")") or "") }
+	local cl = N.ChainLine(DB, qid, who, completed, journal)
+	if cl then lines[#lines + 1] = cl end
+	local goal = e.o or (q and q.g)
+	if goal then lines[#lines + 1] = "Goal: " .. N.Clean(goal) end
+	local c = DB and DB.Chain and q and DB.Chain(qid, who, completed)
+	if c and #c.before > 0 then
+		lines[#lines + 1] = "How you got here:"
+		for i = math.max(1, #c.before - 2), #c.before do
+			local id = c.before[i]
+			local je = journal and journal[id]
+			local said = je and je.x and FirstSentence(je.x)
+			lines[#lines + 1] = ("- %s%s"):format(QName(DB, id, journal), said and (": " .. said) or "")
+		end
+	end
+	if e.x then lines[#lines + 1] = "The story: " .. FirstSentence(e.x) end
+	local ender = EnderName(DB, q)
+	if ender then lines[#lines + 1] = ("Hand it in to %s."):format(ender) end
+	return lines
+end
+
+-- The quest the window's story section is about: the newest quest you accepted and haven't
+-- handed in that's still in your log.
+function N.Current(journal, inLog)
+	local best, bestT
+	for id, e in pairs(journal or {}) do
+		if e.a and not e.d and (not inLog or inLog[id]) and (not bestT or e.a > bestT) then best, bestT = id, e.a end
+	end
+	return best
+end
+
+-- Game side -------------------------------------------------------------------------------------
+
+local function Cfg() return ns.db.voice end
+local function Journal()
+	if not ns.char then return nil end
+	ns.char.journal = ns.char.journal or {}
+	return ns.char.journal
+end
+local function DB()
+	local QD = ns.QuestData
+	return QD and QD.Ready() and QD.db and QD.db.DB
+end
+local function Who() return ns.QuestData and ns.QuestData.Who() end
+local function Completed() return ns.QuestData and ns.QuestData.Completed() or {} end
+local function Now() return (time and time()) or 0 end
+
+local function AddonLoaded(name)
+	local f = (C_AddOns and C_AddOns.IsAddOnLoaded) or IsAddOnLoaded
+	if not f then return false end
+	local ok, loaded = pcall(f, name)
+	return ok and loaded and true or false
+end
+
+function N.OtherVoice()
+	for _, name in ipairs(N.OTHER_VOICE_ADDONS) do if AddonLoaded(name) then return name end end
+	return nil
+end
+
+-- Text to speech: which call this client takes. Classic Era style passes a destination
+-- (SpeakText(voiceID, text, destination, rate, volume)); retail 12.0 dropped it
+-- (SpeakText(voiceID, text, rate, volume, overlap)). We try the one the client looks like first,
+-- and keep the one that works.
+N.api = nil       -- "dest" | "plain" | nil (no TTS in this client)
+N.apiError = nil
+
+function N.Voices()
+	if not (C_VoiceChat and C_VoiceChat.GetTtsVoices) then return {} end
+	local ok, list = pcall(C_VoiceChat.GetTtsVoices)
+	return (ok and type(list) == "table") and list or {}
+end
+
+local function VoiceID()
+	local voices, want = N.Voices(), Cfg().voice
+	if want and voices[want] then return voices[want].voiceID end
+	if C_TTSSettings and C_TTSSettings.GetVoiceOptionID and Enum and Enum.TtsVoiceType then
+		local ok, id = pcall(C_TTSSettings.GetVoiceOptionID, Enum.TtsVoiceType.Standard)
+		if ok and id then return id end
+	end
+	return voices[1] and voices[1].voiceID or 0
+end
+
+local function Dest()
+	local d = Enum and Enum.VoiceTtsDestination
+	return d and (d.LocalPlayback or d.QueuedLocalPlayback) or 1
+end
+
+local function CallSpeak(kind, text)
+	local c = Cfg()
+	if kind == "dest" then
+		return pcall(C_VoiceChat.SpeakText, VoiceID(), text, Dest(), c.rate or 0, c.volume or 100)
+	end
+	return pcall(C_VoiceChat.SpeakText, VoiceID(), text, c.rate or 0, c.volume or 100)
+end
+
+function N.SpeakNow(text)
+	if not (C_VoiceChat and C_VoiceChat.SpeakText) then N.apiError = "C_VoiceChat.SpeakText missing" return false end
+	local order = N.api and { N.api } or ((Enum and Enum.VoiceTtsDestination) and { "dest", "plain" } or { "plain", "dest" })
+	for _, kind in ipairs(order) do
+		local ok, err = CallSpeak(kind, text)
+		if ok then N.api, N.apiError = kind, nil return true end
+		N.apiError = tostring(err)
+	end
+	return false
+end
+
+function N.Stop()
+	N.queue, N.seq, N.speaking = {}, (N.seq or 0) + 1, false
+	if C_VoiceChat and C_VoiceChat.StopSpeakingText then pcall(C_VoiceChat.StopSpeakingText) end
+end
+
+-- Queue: the next line starts when the client says the last one finished; a timer covers clients
+-- that don't send that event (about 2.6 words a second at normal speed, plus slack).
+N.queue, N.seq = {}, 0
+local function Seconds(text, rate)
+	local words = select(2, text:gsub("%S+", "")) or 1
+	local speed = 1 + (rate or 0) * 0.08
+	return words / (2.6 * math.max(speed, 0.3))
+end
+
+local function Next()
+	local text = table.remove(N.queue, 1)
+	if not text then N.speaking = false return end
+	N.seq = N.seq + 1
+	local mine = N.seq
+	if not N.SpeakNow(text) then N.queue, N.speaking = {}, false return end
+	local wait = Seconds(text, Cfg().rate) * (N.sawFinished and 3 or 1.4) + (N.sawFinished and 5 or 2)
+	if C_Timer then C_Timer.After(wait, function() if N.seq == mine then Next() end end) end
+end
+
+-- Speak lines now (replace = drop what was queued) or after what's playing.
+function N.Say(lines, replace)
+	if not (Cfg().on and lines and lines[1]) then return end
+	local idle = #N.queue == 0 and not N.speaking
+	if replace then N.Stop() idle = true end
+	for _, l in ipairs(lines) do N.queue[#N.queue + 1] = l end
+	if idle then N.speaking = true Next() end
+end
+
+ns:On("VOICE_CHAT_TTS_PLAYBACK_FINISHED", function()
+	N.sawFinished = true
+	if #N.queue > 0 then Next() else N.speaking = false end
+end)
+
+-- Events: build the journal, speak -------------------------------------------------------------
+local detail = nil  -- the quest window that's open: { id=, entry= }
+
+local function Zone() return GetZoneText and GetZoneText() or nil end
+local function NpcName() return UnitName and UnitName("npc") or nil end
+local function Level() return UnitLevel and UnitLevel("player") or nil end
+
+ns:On("QUEST_DETAIL", function()
+	local id = GetQuestID and GetQuestID()
+	if not id or id == 0 then return end
+	local entry = N.Record(Journal(), id, {
+		t = GetTitleText and GetTitleText(), x = GetQuestText and GetQuestText(),
+		o = GetObjectiveText and GetObjectiveText(), g = NpcName(), z = Zone(), lv = Level(),
+	}, Now())
+	detail = { id = id, entry = entry }
+	local c = Cfg()
+	if c.on and c.read ~= "accept" and not N.OtherVoice() then N.Say(N.DetailScript(entry or {}), true) end
+end)
+
+ns:On("QUEST_ACCEPTED", function(_, a, b)
+	local id = b or a
+	if not id or id == 0 then return end
+	local je = Journal()
+	local entry = N.Record(je, id, { a = Now() }, Now())
+	if not entry then return end
+	if not entry.t and C_QuestLog and C_QuestLog.GetTitleForQuestID then entry.t = C_QuestLog.GetTitleForQuestID(id) end
+	local wasOpen = detail and detail.id == id
+	detail = nil
+	local c = Cfg()
+	if not c.on then return end
+	local db = DB()
+	local q = db and db.Quest(id)
+	if not entry.o and q then entry.goal = q.g end
+	local lines = {}
+	if c.read == "accept" and not N.OtherVoice() then
+		for _, l in ipairs(N.DetailScript(entry)) do lines[#lines + 1] = l end
+	end
+	for _, l in ipairs(N.AcceptScript(entry, c.chain ~= false and N.ChainLine(db, id, Who(), Completed(), je) or nil, EnderName(db, q))) do
+		lines[#lines + 1] = l
+	end
+	entry.goal = nil
+	-- after the quest text (if it's still being read), as you walk away
+	if wasOpen and C_Timer then C_Timer.After(1.5, function() N.Say(lines) end) else N.Say(lines) end
+end)
+
+-- Closed the quest window without accepting: stop reading it.
+ns:On("QUEST_FINISHED", function()
+	local open = detail
+	if not open or not C_Timer then return end
+	C_Timer.After(0.5, function()
+		if detail == open then detail = nil if Cfg().on then N.Stop() end end
+	end)
+end)
+
+ns:On("QUEST_PROGRESS", function()
+	local id = GetQuestID and GetQuestID()
+	if id and id ~= 0 then N.Record(Journal(), id, { p = GetProgressText and GetProgressText() }, Now()) end
+end)
+
+ns:On("QUEST_COMPLETE", function()
+	local id = GetQuestID and GetQuestID()
+	if not id or id == 0 then return end
+	local entry = N.Record(Journal(), id, { r = GetRewardText and GetRewardText() }, Now())
+	local c = Cfg()
+	if c.on and c.turnin ~= false and entry and entry.r and not N.OtherVoice() then N.Say(N.Pieces(entry.r), true) end
+end)
+
+ns:On("QUEST_TURNED_IN", function(_, id)
+	if id then N.Record(Journal(), id, { d = Now() }, Now()) end
+end)
+
+-- Objectives done: say where to hand it in (once per quest).
+local wasDone = nil
+local function CheckDone()
+	local now = {}
+	for _, q in ipairs(ns.State and ns.State.Quests() or {}) do
+		if q.id then now[q.id] = (q.complete or q.done) and true or false end
+	end
+	if wasDone and Cfg().on and Cfg().progress ~= false then
+		local db = DB()
+		for id, done in pairs(now) do
+			if done and wasDone[id] == false then
+				local q = db and db.Quest(id)
+				local ender = EnderName(db, q)
+				local name = QName(db, id, Journal())
+				N.Say({ ender and ("%s is done. Take it back to %s."):format(name, ender) or ("%s is done. Time to hand it in."):format(name) })
+			end
+		end
+	end
+	wasDone = now
+end
+local pending = false
+ns:On("QUEST_LOG_UPDATE", function()
+	if pending or not C_Timer then return end
+	pending = true
+	C_Timer.After(1, function() pending = false ns.Safe("narrator", CheckDone) end)
+end)
+ns:On("CG_READY", function()
+	if C_Timer then C_Timer.After(4, function() ns.Safe("narrator", CheckDone) end) end
+end)
+
+-- For the companion window and /rob story ------------------------------------------------------
+function N.StoryLines(id)
+	local db = DB()
+	id = id or N.Current(Journal(), ns.QuestData and ns.QuestData.InLog())
+	if not id then return nil end
+	return N.Story(db, id, Who(), Completed(), Journal()), id
+end
+
+function N.PanelStory()
+	local lines = N.StoryLines()
+	if not lines then return nil end
+	local out = {}
+	for i, l in ipairs(lines) do if i <= 6 then out[#out + 1] = l end end
+	return out
+end
+
+function N.Status()
+	local c = Cfg()
+	local api = (C_VoiceChat and C_VoiceChat.SpeakText) and (N.api or "untested") or "none"
+	local voices = N.Voices()
+	local vname = voices[c.voice or 1] and voices[c.voice or 1].name
+	return ("Voice %s. TTS: %s. Voice %s (%d available), speed %s, volume %s, reads on %s.%s"):format(
+		c.on and "on" or "off", api, vname or "default", #voices, tostring(c.rate or 0), tostring(c.volume or 100),
+		c.read == "accept" and "accept" or "opening the quest",
+		N.OtherVoice() and (" " .. N.OtherVoice() .. " is loaded, so it reads the quest text and I add the chain.") or "")
+end

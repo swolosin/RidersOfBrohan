@@ -23,13 +23,20 @@ def check(name, cond, detail=""):
 # tools registered and exposed to the companion
 tools = {t.name for t in asyncio.run(server.mcp.list_tools())}
 for t in ("available_quests", "quest_details", "quest_spots", "recommend_zones", "coach_advice", "find_npc_service", "profession_plan", "gathering_spots", "set_focus",
-          "get_character", "set_plan"):
+          "get_character", "set_plan", "quest_story", "quest_history"):
     check(f"tool {t} registered", t in tools)
 from wowguide_mcp import companion  # noqa: E402
 check("every companion tool exists on the server",
       all(t in tools for t in companion.PLAN_TOOLS), [t for t in companion.PLAN_TOOLS if t not in tools])
 
 # data lookups
+# quest_story: chain from the data plus what the journal kept
+hp = {"class": "PRIEST", "race": "Human", "faction": "A", "level": 24, "completed": [56]}
+st = db.quest_story(57, hp, {"57": {"t": "The Night Watch", "x": "Darkshire is under siege.", "a": 100}, 56: {"x": "The dead walk."}})
+check("quest_story: part 2 of 3 with journal text", st and st["part"] == 2 and st["of"] == 3
+      and st["quest"]["quest_text"] == "Darkshire is under siege." and st["before"][0]["quest_text"] == "The dead walk."
+      and st["before"][0]["done"] and st["after"][0]["id"] == 58, st)
+check("quest_story: unknown quest", db.quest_story(999999, hp, {}) is None)
 check("zone names", db.zone_name(1431) == "Duskwood" and db.zone_id("duskwood") == 1431)
 inn = db.find_service("innkeeper", "A", "Duskwood", 73.0, 45.0)
 check("nearest Duskwood innkeeper", inn and inn[0]["at"]["zone"] == "Duskwood", inn[:1])

@@ -362,3 +362,33 @@ def sell_plan_conflicts(sell_plan: dict, w: dict | None) -> list[str]:
         if r:
             out.append(f"item {k} is marked vendor but the addon keeps it ({r[1]}). Use keep or post instead.")
     return out
+
+
+def quest_story(qid: int, w: dict | None = None, journal: dict | None = None) -> dict | None:
+    """A quest's chain as this character plays it (the addon's DB.Chain: part N of M, the quests
+    before it, the ones after) plus what the player's quest journal kept for each step: the quest
+    text they read in game, the objective, who gave it, where, at what level, when they accepted
+    and handed it in. journal = RidersOfBrohanCharDB.journal from the last /rob sync."""
+    lua, ns = _ns()
+    q = ns.quests[qid]
+    journal = journal or {}
+    jget = lambda i: journal.get(i) or journal.get(str(i)) or {}  # noqa: E731
+    if q is None and not jget(qid):
+        return None
+    done = {int(i): True for i in (w or {}).get("completed") or [] if i}
+    chain = ns.DB.Chain(qid, _who_t(lua, w) if w else None, lua.table_from(done)) if q is not None else None
+
+    def step(i):
+        qq = ns.quests[i]
+        e = jget(i)
+        return {"id": i, "name": e.get("t") or (qq.n if qq is not None else None), "level": qq.l if qq is not None else None,
+                "goal": e.get("o") or (qq.g if qq is not None else None), "quest_text": e.get("x"),
+                "completion_text": e.get("r"), "giver": e.get("g"), "zone": e.get("z"), "player_level": e.get("lv"),
+                "accepted": e.get("a"), "handed_in": e.get("d"),
+                "done": (i in done) or bool(e.get("d")), "read_in_game": bool(e.get("x"))}
+    before = [step(i) for i in _py(chain.before) or []] if chain is not None else []
+    after = [step(i) for i in _py(chain.after) or []] if chain is not None else []
+    return {"quest": step(qid), "part": chain.pos if chain is not None else 1, "of": chain.total if chain is not None else 1,
+            "before": before, "after": after,
+            "note": "quest_text is what the player read in game; steps without it were done before the journal existed "
+                    "or by another character. Tell the story in your own words."}

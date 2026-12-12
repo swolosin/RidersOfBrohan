@@ -664,3 +664,58 @@ function DB.CampingQuests(who, completed, map, x, y)
 	end
 	return out
 end
+
+-- The chain a quest belongs to, as this character would play it. Backward: the quest's `pre`
+-- (first one that fits who), else the `preAny` you did (or the first that fits). Forward: the
+-- follow-up in `nx` that fits who, preferring one that names this quest as a prerequisite.
+-- Stops on loops and after 30 steps. Returns { before = {oldest..newest}, after = {...},
+-- pos = n, total = n }. Used by the narrator ("part 3 of 5") and the AI's quest_story tool.
+local CHAIN_MAX = 30
+local function Fits(q, who) return q ~= nil and (not who or DB.Eligible(q, who) == true) end
+local function Names(q, id)
+	for _, p in ipairs(q.pre or {}) do if p == id then return true end end
+	for _, p in ipairs(q.preAny or {}) do if p == id then return true end end
+	return false
+end
+function DB.Chain(qid, who, completed)
+	local seen, before, after = { [qid] = true }, {}, {}
+	local cur = DB.Quest(qid)
+	while cur and #before < CHAIN_MAX do
+		local pick
+		for _, p in ipairs(cur.pre or {}) do
+			if not seen[p] and Fits(DB.Quest(p), who) then pick = p break end
+		end
+		if not pick then
+			local first
+			for _, p in ipairs(cur.preAny or {}) do
+				if not seen[p] and Fits(DB.Quest(p), who) then
+					first = first or p
+					if completed and completed[p] then pick = p break end
+				end
+			end
+			pick = pick or first
+		end
+		if not pick then break end
+		seen[pick] = true
+		table.insert(before, 1, pick)
+		cur = DB.Quest(pick)
+	end
+	local id
+	cur, id = DB.Quest(qid), qid
+	while cur and cur.nx and #after < CHAIN_MAX do
+		local pick, loose
+		for _, n in ipairs(cur.nx) do
+			local f = DB.Quest(n)
+			if not seen[n] and Fits(f, who) then
+				if Names(f, id) then pick = n break end
+				loose = loose or n
+			end
+		end
+		pick = pick or loose
+		if not pick then break end
+		seen[pick] = true
+		after[#after + 1] = pick
+		cur, id = DB.Quest(pick), pick
+	end
+	return { before = before, after = after, pos = #before + 1, total = #before + 1 + #after }
+end

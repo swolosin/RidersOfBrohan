@@ -32,6 +32,9 @@ Works on **Windows, macOS and Linux**.
 | **Camping, Forever's new system** | `/rob camp`: how to unlock camping, your campfire, the camp object your profession can build and its buff, and when a Camp Tent tops up your rested XP. |
 | **Profession coach** | `/rob prof`: when to train the next rank, when a gathering skill has fallen behind your level, free profession slots. |
 | **Class coach** | `/rob class`: the class quests worth the trip (your pet, totems, stances, forms, mounts), where they start, and short class pacing tips. |
+| **Companion window** | A small window you can drag anywhere: the guide's notes (instead of chat), lore for the zone or town you're in, what the things in your bags are for ("keep it, a quest needs it", "learn Cooking: cooked food gives 5% more kill XP"), your next wand and when the detour for a better one pays, and free upgrades like bigger bags. `/rob panel`. |
+| **Quests read aloud** | `/rob voice on`: when you open a quest, the game's own text-to-speech reads it. When you accept and walk off, it tells you your task, where the quest sits in its chain ("part 2 of 3, before this you did The Night Watch") and who takes it back; when you're done, where to hand it in. Off by default. |
+| **A quest journal your AI can read** | Every quest you open, accept and hand in is kept with its text. `/rob story` shows the chain and how you got here; ask your AI "why am I doing this?" and it tells the story with the lore (`quest_story`). |
 | **No quest homework** | The plan already decided which quests are worth it. If it missed a good one on your way, it quietly joins the route. No pop-ups, no asking. |
 | **A map that isn't a mess** | Map modes: **focus** (only your plan), **nearby**, or **all**. Your AI can switch them for you. |
 | **The NPC is the truth** | If a quest giver turns out not to have the quest, the arrow says so once and moves on. Quests that start from a dropped item are never sent to an NPC. |
@@ -114,6 +117,9 @@ Blizzard's design, and it keeps your account safe.
 | `/rob class` | class quests worth the trip and where they start, class pacing tips |
 | `/rob completionist on\|off` | take every at-level quest in your area (on, the default) or only the best XP |
 | `/rob ah` | what's worth selling (at the auction house the list opens by itself) |
+| `/rob panel [on\|off\|chat on\|chat off\|reset]` | the companion window: show/hide, also print in chat, move it back |
+| `/rob voice on\|off\|test\|stop` | read quests aloud (`/rob voice voices`, `voice <n>`, `speed <-10..10>`, `volume <0..100>`, `read accept`) |
+| `/rob story [questID]` | the quest's chain and how you got here, from your quest journal |
 | `/rob selftest` | check everything works |
 
 ## Make it better

@@ -149,6 +149,7 @@ function P.Sections(ctx)
 	if ctx.lore then here[#here + 1] = (ctx.loreWhere and (ctx.loreWhere .. ": ") or "") .. ctx.lore end
 	if ctx.rep then here[#here + 1] = ctx.rep end
 	if #here > 0 then s[#s + 1] = { key = "here", title = "Here", lines = here } end
+	if ctx.story and #ctx.story > 0 then s[#s + 1] = { key = "story", title = "Quest story", lines = ctx.story } end
 	if ctx.bags and #ctx.bags > 0 then s[#s + 1] = { key = "bags", title = "Bags", lines = ctx.bags } end
 	local up = {}
 	for _, l in ipairs(ctx.wand or {}) do up[#up + 1] = l end
@@ -198,6 +199,7 @@ function P.Context()
 	local cur = link and link:match("%[(.-)%]")
 	ctx.wand = P.WandLines(P.NextWand(class, level, faction, cur))
 	ctx.free = P.Freebies(level)
+	if ns.Narrator and ns.Narrator.PanelStory then ctx.story = ns.Narrator.PanelStory() end
 	return ctx
 end
 
@@ -339,7 +341,7 @@ end
 
 ns:On("CG_READY", function() P.Render() end)
 for _, e in ipairs({ "ZONE_CHANGED", "ZONE_CHANGED_INDOORS", "ZONE_CHANGED_NEW_AREA", "BAG_UPDATE_DELAYED",
-	"PLAYER_EQUIPMENT_CHANGED", "UPDATE_FACTION", "PLAYER_LEVEL_UP", "QUEST_LOG_UPDATE", "SKILL_LINES_CHANGED" }) do
+	"PLAYER_EQUIPMENT_CHANGED", "UPDATE_FACTION", "PLAYER_LEVEL_UP", "QUEST_LOG_UPDATE", "QUEST_ACCEPTED", "SKILL_LINES_CHANGED" }) do
 	ns:On(e, function() if ns.db and Settings().shown then P.Soon() end end)
 end
 ns:On("CHAT_MSG_LOOT", function(_, msg) P.OnLoot(msg) end)

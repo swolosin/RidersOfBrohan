@@ -161,6 +161,10 @@ function InCombatLockdown() return WOW.combat end
 WOW.questDialog = {}
 function GetQuestID() return WOW.questDialog.id end
 function GetTitleText() return WOW.questDialog.title end
+function GetQuestText() return WOW.questDialog.text end
+function GetObjectiveText() return WOW.questDialog.obj end
+function GetProgressText() return WOW.questDialog.progress end
+function GetRewardText() return WOW.questDialog.reward end
 function GetRewardXP() return WOW.questDialog.xp or 0 end
 function AcceptQuest() WOW.questDialog.accepted = true end
 function IsQuestCompletable() return true end

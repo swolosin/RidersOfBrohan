@@ -26,11 +26,52 @@ local function Help()
 		"|cffffff00/rob class|r - class quests worth the trip (pet, totems, stances, forms) and class tips",
 		"|cffffff00/rob completionist on|off|r - take every at-level quest in your area (on) or only the best XP",
 		"|cffffff00/rob ah|r - what's worth selling; at the AH, click an item and the form is filled in",
+		"|cffffff00/rob voice on|off|test|voices|speed <n>|r - read quests aloud   |cffffff00/rob story|r - your quest's chain and how you got here",
 		"|cffffff00/rob sync|r - save your state for your AI (reloads UI)   |cffffff00/rob selftest|r - check everything works",
 		"|cffffff00/rob arrow lock|unlock|reset|hide|show|scale <n>|r",
 		"|cffffff00/rob chat on|off|r, |cffffff00/rob banner on|off|r, |cffffff00/rob pin on|off|r (Blizzard map pin), |cffffff00/rob on|off|r",
 	}
 	for _, l in ipairs(lines) do ns.Print(l) end
+end
+
+-- /rob voice [on|off|test|stop|voices|voice N|speed N|volume N|read open|read accept|chain on|off]
+local function Voice(rest)
+	local N, c = ns.Narrator, ns.db.voice
+	local r = rest:lower()
+	local word, n = r:match("^(%a+)%s*(%-?%d*)$")
+	n = tonumber(n)
+	if r == "on" or r == "off" then
+		c.on = (r == "on")
+		if c.on then N.Say({ "Quest voice on. I'll read quests when you open them." }, true) else N.Stop() end
+	elseif r == "test" then
+		local was = c.on
+		c.on = true
+		N.Say({ "This is how I'll read your quests. Type slash rob voice speed, or voice, to change me." }, true)
+		c.on = was
+		if not N.api then ns.Print("No speech from this client: " .. tostring(N.apiError or "no C_VoiceChat.SpeakText")) end
+	elseif r == "stop" or r == "skip" then N.Stop()
+	elseif r == "voices" then
+		for i, v in ipairs(N.Voices()) do ns.Print(("  %d: %s"):format(i, tostring(v.name))) end
+		if not N.Voices()[1] then ns.Print("The client lists no text-to-speech voices. On Windows, add a voice in Settings > Time & language > Speech.") end
+	elseif word == "voice" and n then c.voice = n
+	elseif (word == "speed" or word == "rate") and n then c.rate = math.max(-10, math.min(10, n))
+	elseif word == "volume" and n then c.volume = math.max(0, math.min(100, n))
+	elseif r == "read accept" or r == "read open" or r == "read detail" then c.read = (r == "read accept") and "accept" or "detail"
+	elseif r == "chain on" or r == "chain off" then c.chain = (r == "chain on")
+	elseif r == "done on" or r == "done off" then c.progress = (r == "done on")
+	elseif r ~= "" then ns.Print("Usage: /rob voice on|off|test|stop|voices|voice <n>|speed <-10..10>|volume <0..100>|read open|read accept|chain on|off|done on|off")
+	end
+	ns.Print(N.Status())
+end
+
+-- /rob story [questID]: what this quest is about and how you got here (from your quest journal)
+local function Story(rest)
+	local id = tonumber(rest:match("%d+") or "")
+	local lines, qid = ns.Narrator.StoryLines(id)
+	if not lines then ns.Print("No quest to tell yet: accept one, or give its ID (/rob story 1234).") return end
+	for _, l in ipairs(lines) do ns.Print(l) end
+	if ns.db.voice.on then ns.Narrator.Say(lines, true) end
+	ns.Log("story", "asked for the story of quest " .. tostring(qid))
 end
 
 local function OnOff(v) return v == "on" or v == "1" or v == "true" end
@@ -295,6 +336,8 @@ Handle = function(msg)
 		ns.Panel.Render()
 		ns.Print("Companion window: " .. (cfg.shown and "|cff00ff00shown|r (drag the title to move it; click a section title to fold it)" or "hidden, guide lines go to chat")
 			.. (cfg.chatToo and "; lines also in chat" or ""))
+	elseif cmd == "voice" then Voice(rest)
+	elseif cmd == "story" then Story(rest)
 	elseif cmd == "tracker" then
 		if rest == "on" or rest == "off" then ns.Tracker.Set(rest == "on") end
 		ns.Print("Quest tracker: " .. (db.trackerOn and "|cff00ff00ours|r (Shift-drag to move)" or "Blizzard's"))

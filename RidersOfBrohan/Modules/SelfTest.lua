@@ -165,6 +165,21 @@ function T.Run()
 		return true, ("%d talent(s) read"):format(#t)
 	end)
 
+	-- quest narration (C_VoiceChat text-to-speech) and the journal; achievements are a probe only
+	try("text to speech", function()
+		local N = ns.Narrator
+		local has = C_VoiceChat and C_VoiceChat.SpeakText
+		local dest = Enum and Enum.VoiceTtsDestination and "has VoiceTtsDestination" or "no VoiceTtsDestination"
+		return has and true or false, ("SpeakText=%s, %d voice(s), %s, signature %s%s%s"):format(tostring(has ~= nil),
+			#N.Voices(), dest, tostring(N.api or "not tried yet (/rob voice test)"),
+			N.apiError and (", last error: " .. N.apiError) or "", N.OtherVoice() and (", " .. N.OtherVoice() .. " loaded") or "")
+	end)
+	try("quest journal", function()
+		local n, withText = 0, 0
+		for _, e in pairs(ns.char.journal or {}) do n = n + 1 if e.x then withText = withText + 1 end end
+		return true, ("%d quest(s), %d with text"):format(n, withText)
+	end)
+	check("achievement api", true, ("GetAchievementInfo=%s C_AchievementInfo=%s"):format(tostring(_G.GetAchievementInfo ~= nil), tostring(_G.C_AchievementInfo ~= nil)))
 	check("auctionator api", _G.Auctionator and _G.Auctionator.API and _G.Auctionator.API.v1 and true or false)
 	check("tomtom", _G.TomTom ~= nil, _G.TomTom and (_G.TomTom._claudeGuide and "RidersOfBrohan stand-in" or "real TomTom") or "none")
 

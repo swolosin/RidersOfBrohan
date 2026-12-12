@@ -50,5 +50,6 @@ Modules\Camp.lua
 Modules\Professions.lua
 Modules\ClassCoach.lua
 Modules\Panel.lua
+Modules\Narrator.lua
 Modules\SelfTest.lua
 Modules\Commands.lua
