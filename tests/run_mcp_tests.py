@@ -22,7 +22,7 @@ def check(name, cond, detail=""):
 
 # tools registered and exposed to the companion
 tools = {t.name for t in asyncio.run(server.mcp.list_tools())}
-for t in ("available_quests", "quest_details", "find_npc_service", "profession_plan", "gathering_spots", "set_focus",
+for t in ("available_quests", "quest_details", "quest_spots", "recommend_zones", "find_npc_service", "profession_plan", "gathering_spots", "set_focus",
           "get_character", "set_plan"):
     check(f"tool {t} registered", t in tools)
 from wowguide_mcp import companion  # noqa: E402
@@ -47,6 +47,18 @@ check("available quests in Duskwood for a 23 human priest", any(x["id"] == 56 fo
 hq = db.available_quests(dict(w, faction="H", race="Orc", **{"class": "WARRIOR"}), "Duskwood")
 check("not for horde", not any(x["id"] == 56 for x in hq))
 
+# level-aware routing on the AI side: same answers as the arrow
+w13 = {"class": "WARRIOR", "race": "Human", "faction": "A", "level": 13, "completed": [], "in_log": []}
+sp = db.objective_spot(38, w13)
+check("AI: Westfall Stew spot fits a level 13", sp and sp["fit"] in ("even", "easy") and sp["zone"] == "Westfall", sp)
+check("AI: spots carry mob levels", sp and sp["mob_level"] and "-" in sp["mob_level"] or sp["mob_level"].isdigit())
+check("AI: quest kinds", db.quest_kind(56) == "kill" and db.quest_kind(38) == "collect")
+check("AI: kill objectives list mob levels", db.quest_summary(56)["kill"][0]["mob_level"] is not None)
+z = db.zone_overview(dict(w13, level=14))
+check("AI: zone picks at 14", z and z[0]["zone"] in ("Westfall", "Loch Modan", "Darkshore") and z[0]["solo_quests"] >= 3, z[:2])
+check("AI: follow-up returns to the same camp", 21 in db.returns_here(15, dict(w13, level=5)))
+groups = db.same_area_groups([q["id"] for q in db.available_quests(w13, "Westfall", 2, 200)], w13)
+check("AI: Westfall quests grouped by place", any(len(g) > 1 for g in groups), groups[:3])
 # every quest at a plan's stops must be decided: done by the plan or skipped
 darkshire = [{"title": "x", "zone": "Duskwood", "x": 73.6, "y": 46.9, "pickup": 56}]
 und = db.undecided_at_stops(w, darkshire, {})

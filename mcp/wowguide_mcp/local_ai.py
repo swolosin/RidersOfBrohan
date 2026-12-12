@@ -20,7 +20,7 @@ URLS = {"ollama": "http://localhost:11434", "llamacpp": "http://localhost:8080",
 NAMES = {"ollama": "Ollama", "llamacpp": "llama.cpp", "local": "local AI server"}
 CONTEXT = 8192      # tokens; fits 8 GB cards next to the game. Only Ollama takes it from us.
 MAX_OUT = 3000
-ASK_TOOLS = ["available_quests", "quest_details", "find_npc_service", "profession_plan", "gathering_spots", "get_prices"]
+ASK_TOOLS = ["recommend_zones", "available_quests", "quest_details", "quest_spots", "find_npc_service", "profession_plan", "gathering_spots", "get_prices"]
 
 
 class LocalAIError(RuntimeError):
@@ -162,9 +162,11 @@ def candidates(char: dict, per_zone: int = 12) -> dict[int, dict]:
     def add(q: dict | None, in_log: dict | None) -> bool:
         done = bool(in_log and in_log.get("complete"))
         if not q or not q["end"] or not q["end"]["zone"] or not done and (
-                q["id"] in skip or q["dungeon"] or (q["level"] or 0) > level + 2):
+                q["id"] in skip or q["kind"] in ("dungeon", "group") or (q["level"] or 0) > level + 2):
             return False
-        spot = None if done else db.objective_spot(q["id"])
+        spot = None if done else db.objective_spot(q["id"], w)
+        if spot and spot["fit"] == "deadly" and not in_log:   # only reachable through mobs far above them
+            return False
         work = bool(q["kill"] or q["items"])
         if work and not done and not spot:      # we don't know where: no arrow is better than a wrong one
             return False
@@ -191,6 +193,9 @@ def candidates(char: dict, per_zone: int = 12) -> dict[int, dict]:
             n += add(q, None)
             if n >= per_zone:
                 break
+    for qid, q in out.items():
+        if "do" in q["need"] or "turnin" in q["need"]:
+            q["returns_here"] = db.returns_here(qid, w)[:2]
     return out
 
 
@@ -205,9 +210,16 @@ def brief(char: dict, quests: dict[int, dict]) -> str:
              "", "QUESTS YOU MAY USE (positions are map percent, so close numbers in the same zone are close together):"]
     for q in quests.values():
         what = ", ".join([f"kill {k['count']} {k['name']}" for k in q["kill"]] + [f"get {i['count']} {i['name']}" for i in q["items"]])
+        spot = q.get("spot")
+        mob = f" (mobs level {spot['mob_level']})" if spot and spot.get("mob_level") else ""
         lines.append(f"- {q['id']} \"{q['name']}\" lvl {q['level']}, {q['xp'] or 0} XP. Steps left: {', '.join(q['need'])}."
                      + (f" pickup {_at(q['start'])}." if "pickup" in q["need"] else "")
-                     + (f" do: {what} at {_at(q['spot'])}." if "do" in q["need"] else "") + f" turnin {_at(q['end'])}.")
+                     + (f" do: {what} at {_at(spot)}{mob}." if "do" in q["need"] else "") + f" turnin {_at(q['end'])}."
+                     + (" Its next part is done at the same place." if q.get("returns_here") else ""))
+    groups = [g for g in db.same_area_groups([i for i, q in quests.items() if "do" in q["need"]], db.who(char.get("character"))) if len(g) > 1]
+    if groups:
+        lines += ["", "DONE AT THE SAME PLACE (pick these up together and do them in one trip):"]
+        lines += ["- " + ", ".join(str(i) for i in g) for g in groups[:6]]
     return "\n".join(lines)
 
 
@@ -226,6 +238,9 @@ Use ONLY the quests listed, by their number. Do not use anything you remember ab
 Good routes:
 - Hand in finished quests when the route passes their turn-in.
 - Pick up everything worth taking in one town, do the objectives in one loop ordered by distance, then hand everything in together.
+- Quests listed as done at the same place go together: pick them all up before leaving town, do them in one trip.
+- Most zones are best done nearly whole: take every listed quest in the area unless it is far from the rest.
+- A quest whose next part is done at the same place: plan the hand-in, then the next part's pickup and the trip back out.
 - Prefer high XP for short travel. Leave out quests that are far away from the rest. Aim for 6 to 14 steps.
 - For each quest, steps go pickup, then do, then turnin, and only the "Steps left" it has.
 note: one short, plain sentence for the player. Never put coordinates in it.
