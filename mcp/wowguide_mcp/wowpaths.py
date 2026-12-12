@@ -210,9 +210,13 @@ def ci_path(base: Path, *parts: str) -> Path:
     p = Path(base)
     for part in parts:
         exact = p / part
-        if not exact.exists() and p.is_dir():
+        if p.is_dir():
+            # the name as it is on disk: on Windows and macOS `exact.exists()` is true for any case, so
+            # look at the folder's real entries (an exact match wins over one that differs in case)
             with contextlib.suppress(OSError):
-                exact = next((c for c in p.iterdir() if c.name.lower() == part.lower()), exact)
+                names = [c.name for c in p.iterdir()]
+                if part not in names:
+                    exact = next((p / n for n in names if n.lower() == part.lower()), exact)
         p = exact
     return p
 
