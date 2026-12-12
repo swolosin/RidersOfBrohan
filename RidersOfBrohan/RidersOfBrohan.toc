@@ -65,6 +65,7 @@ Modules\Logistics.lua
 Modules\Camp.lua
 Modules\Professions.lua
 Modules\ClassCoach.lua
+Modules\Trainer.lua
 Modules\Party.lua
 Modules\Panel.lua
 Modules\Narrator.lua

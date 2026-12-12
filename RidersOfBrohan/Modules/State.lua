@@ -372,6 +372,8 @@ function State.Profile()
 		gear = State.Gear(),
 		reputation = State.Reputation(),
 		logistics = ns.Logistics and ns.Logistics.Profile() or nil,
+		-- class training: the trainer's list as last seen, what's due now and next, riding goal (Trainer.lua)
+		training = ns.Trainer and (function() local ok, t = pcall(ns.Trainer.Profile) return ok and t or nil end)() or nil,
 		-- recipe IDs each profession window listed as learned (UNCONFIRMED: equal to our data's spell IDs)
 		recipes = ns.QuestData and ns.QuestData.RecipesProfile() or nil,
 	}

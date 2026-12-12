@@ -48,6 +48,9 @@ read_globals = {
 	"GetAvailableQuestInfo", "SelectAvailableQuest", "GetQuestLogRewardXP",
 	-- merchant
 	"CanMerchantRepair", "GetRepairAllCost", "RepairAllItems",
+	-- class trainer window (read only: Trainer.lua never buys)
+	"GetNumTrainerServices", "GetTrainerServiceInfo", "GetTrainerServiceCost", "GetTrainerServiceLevelReq",
+	"GetTrainerServiceSkillLine", "GetTrainerServiceTypeFilter", "IsTradeskillTrainer", "C_Trainer", "C_CurrencyInfo",
 	-- action bars, macros, key bindings (out of combat only)
 	"GetActionInfo", "PlaceAction", "GetBindingKey", "GetNumMacros", "GetMacroInfo", "GetMacroIndexByName",
 	"CreateMacro", "EditMacro", "PickupMacro",

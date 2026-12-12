@@ -1158,6 +1158,24 @@ def main():
         check("wrong clear empties the list", len(list(ns.db.wrongSpots.values())) == 0 and "Cleared 1" in lua.eval("table.concat(WOW.printed, ' ')"))
         lua.execute("for _, l in ipairs(WOW.printed) do table.insert(WOW._kept, l) end WOW.printed = WOW._kept")
 
+
+        # class trainer with the data addon: a known NPC decides by its exact class; nearest trainer
+        lua.execute("""RidersOfBrohan.char.training = nil WOW.guids = { npc = 'Creature-0-1-0-1-375-0000' }
+            WOW.trainer = { services = { { name = 'Renew', kind = 'available', cost = 1200, level = 24 } } }
+            RidersOfBrohan:Fire('TRAINER_SHOW') WOW.RunTimers() RidersOfBrohan:Fire('TRAINER_CLOSED')""")
+        check("trainer: known priest trainer cached by its NPC id", ns.char.training is not None and ns.char.training.trainer.npc == 375)
+        lua.execute("""RidersOfBrohan.char.training = nil WOW.guids = { npc = 'Creature-0-1-0-1-198-0000' }
+            RidersOfBrohan:Fire('TRAINER_SHOW') WOW.RunTimers() RidersOfBrohan:Fire('TRAINER_CLOSED')""")
+        check("trainer: a mage trainer isn't a priest's class trainer", ns.char.training is None)
+        npc, dyd = ns.Trainer.Nearest("PRIEST")
+        check("trainer: nearest priest trainer is a friendly priest trainer", npc is not None and npc.tr == "Priest" and "A" in list(npc.f.values()) and dyd is not None,
+              npc and (npc.n, dyd))
+        lua.execute("WOW.trKept2, WOW.printed = WOW.printed, {} SlashCmdList.RIDERSOFBROHAN('train')")
+        out = lua.eval("table.concat(WOW.printed, '\\n')")
+        lua.execute("for _, l in ipairs(WOW.printed) do table.insert(WOW.trKept2, l) end WOW.printed = WOW.trKept2")
+        check("trainer: /rob train names the nearest class trainer, no visit -> rough guess", "Nearest Priest trainer" in out and "rough Classic guess" in out, out)
+        lua.execute("WOW.guids = nil WOW.trainer = nil RidersOfBrohan.char.training = nil")
+
         lua.execute("WOW.quests = {} ROBDB = nil")
         ns.QuestData.db = None
 
@@ -1542,6 +1560,117 @@ def main():
         RidersOfBrohan.db.enabled = true RidersOfBrohan.Say = WOW.realSay2""")
     check("party: no lines while the addon is switched off", lua.eval("WOW.partyLines") == 0)
     lua.execute("WOW.group = nil")
+
+
+    # --- class trainer budget (Modules/Trainer.lua; pure parts are also coach.py's) ---
+    TR = ns.Trainer
+    check("trainer: money text", [TR.FormatMoney(x) for x in (12345, 4567, 5, 0, 10000)] == ["1g 23s", "45s 67c", "5c", "0c", "1g"],
+          [TR.FormatMoney(x) for x in (12345, 4567, 5, 0, 10000)])
+    SVC = """{ { name = 'Holy', kind = 'header', level = 0 },
+        { name = 'Lesser Heal', sub = 'Rank 2', kind = 'used', cost = 100, level = 4 },
+        { name = 'Renew', sub = 'Rank 1', kind = 'available', cost = 1200, level = 14, skill = 'Holy' },
+        { name = 'Mind Blast', sub = 'Rank 2', kind = 'available', cost = 800, level = 14, skill = 'Shadow' },
+        { name = 'Heal', sub = 'Rank 1', kind = 'unavailable', cost = 1500, level = 16, skill = 'Holy' },
+        { name = 'Fade', sub = 'Rank 2', kind = 'unavailable', cost = 500, level = 16, skill = 'Shadow' } }"""
+    lv = TR.Parse(lua.eval(SVC))
+    rows = [(e.level, e.cost, e.count) for e in lv.values()]
+    check("trainer: parse groups by level, skips known spells and headers", rows == [(14, 2000, 2), (16, 2000, 2)], rows)
+    check("trainer: parse keeps names with rank", list(lv[1].names.values()) == ["Renew (Rank 1)", "Mind Blast (Rank 2)"], list(lv[1].names.values()))
+    lua.execute("WOW.trCache = { levels = RidersOfBrohan.Trainer.Parse(" + SVC + ") }")
+    cache = lua.eval("WOW.trCache")
+    b = TR.Budget(cache, 14)
+    check("trainer: budget now = everything up to your level", (b.now.cost, b.now.count, bool(b.now.estimate)) == (2000, 2, False))
+    nx = [(n.level, n.cost, bool(n.estimate)) for n in b.next.values()]
+    check("trainer: next levels from the cache, then the estimate past its last level", nx == [(16, 2000, False), (18, TR.ESTIMATE[18], True)], nx)
+    b = TR.Budget(cache, 16)
+    nx = [(n.level, n.cost, bool(n.estimate)) for n in b.next.values()]
+    check("trainer: past the cache -> estimate, flagged", (b.now.cost, b.now.count) == (4000, 4)
+          and nx == [(18, TR.ESTIMATE[18], True), (20, TR.ESTIMATE[20], True)], (b.now.cost, nx))
+    b = TR.Budget(None, 14)
+    nx = [(n.level, bool(n.estimate)) for n in b.next.values()]
+    check("trainer: no visit -> estimate for now and the next two even levels", b.now.estimate and b.now.cost == TR.ESTIMATE[14]
+          and nx == [(16, True), (18, True)] and not b.cached, nx)
+    check("trainer: estimate table covers every even level 2-60", all(TR.ESTIMATE[x] for x in range(2, 61, 2)))
+    lu = TR.LevelUpLine(cache, 16, 12345)
+    check("trainer: level-up line from the cache, gold covers it", lu is not None and "(4 spells)" in lu and "about 40s." in lu and "covers it" in lu, lu)
+    lu = TR.LevelUpLine(cache, 16, 1000)
+    check("trainer: level-up line says the shortfall", lu is not None and "30s short" in lu and "auction house" in lu, lu)
+    check("trainer: odd level with the cache seeing ahead -> quiet", TR.LevelUpLine(cache, 15, 12345) is None)
+    lu = TR.LevelUpLine(None, 16, 12345)
+    check("trainer: no visit, even level -> rough guess line", lu is not None and "rough Classic guess" in lu, lu)
+    check("trainer: no visit, odd level -> quiet", TR.LevelUpLine(None, 17, 12345) is None)
+    b = TR.Budget(cache, 14)
+    ah = TR.AHLine(b, 3000, 14)
+    check("trainer: AH note when money is tight", ah is not None and "Keep about 20s" in ah and "up to 10s" in ah, ah)
+    ah = TR.AHLine(b, 1000, 14)
+    check("trainer: AH note when money is short", ah is not None and "buy only what you need" in ah, ah)
+    check("trainer: no AH note with plenty of gold", TR.AHLine(b, 5000, 14) is None)
+    check("trainer: riding goal 40 first, paladins skip to 60, nothing once learned",
+          TR.Riding(None, "PRIEST").lvl == 40 and TR.Riding(0, "PALADIN").lvl == 60 and TR.Riding(75, "PRIEST").lvl == 60 and TR.Riding(150, "MAGE") is None)
+    adv = {a.key: a.text for a in TR.Advice(lua.table_from({"budget": TR.Budget(cache, 14), "money": 3000, "level": 14,
+                                                              "riding": TR.Riding(0, "PRIEST")})).values()}
+    check("trainer: advice has now, next, gold and riding", "2 spells, about 20s" in adv.get("now", "") and "next:16" in adv
+          and "Enough for now; 60s more" in adv.get("gold", "") and "save 100g on top" in adv.get("riding", "") and "Riding at 40: 100g" in adv.get("riding", "") and "90g at Honored" in adv["riding"], adv)
+    IS = TR.IsClassTrainer
+    tabs = lua.eval("{ 'Holy', 'Shadow' }")
+    check("trainer: class trainer test is locale-proof", not IS(True, None, "PRIEST", tabs, tabs)
+          and IS(False, lua.eval("{ tr = 'Priest' }"), "PRIEST") and not IS(False, lua.eval("{ tr = 'Riding' }"), "PRIEST")
+          and not IS(False, lua.eval("{ tr = 'Hunter, Rogue' }"), "HUNTER")
+          and IS(False, None, "PRIEST", lua.eval("{ 'Holy' }"), tabs) and not IS(False, None, "PRIEST", lua.eval("{ 'Alchemy' }"), tabs))
+    hits = lua.eval("""{ { id = 1, npc = { n = 'Weapon Master', tr = 'Warrior, Rogue', c = { 1, 1, 1 } }, dist = 1 },
+        { id = 2, npc = { n = 'Far', tr = 'Warrior', c = { 1, 50, 50 } }, dist = math.huge },
+        { id = 3, npc = { n = 'Near', tr = 'Warrior', c = { 1, 60, 60 } }, dist = math.huge } }""")
+    best, d = TR.PickTrainer(hits, "WARRIOR", lua.eval("function(n) return n.n == 'Near' and 100 or 900 end"))
+    check("trainer: nearest trainer of your class only", best.npc.n == "Near" and d == 100, (best and best.npc.n, d))
+    # the window: an unknown NPC counts only when a service is one of your spellbook tabs; profession trainers never
+    lua.execute("WOW.trKept, WOW.printed, WOW.trLevel, WOW.level = WOW.printed, {}, WOW.level, 14")
+    lua.execute("RidersOfBrohan.char.training = nil WOW.trainer = { services = " + SVC + " }")
+    lua.execute("RidersOfBrohan:Fire('TRAINER_SHOW') WOW.RunTimers() RidersOfBrohan:Fire('TRAINER_CLOSED')")
+    check("trainer: unknown NPC without a matching spellbook tab -> not cached", ns.char.training is None)
+    lua.execute("""WOW.realLines, WOW.realLine = C_SpellBook.GetNumSpellBookSkillLines, C_SpellBook.GetSpellBookSkillLineInfo
+        C_SpellBook.GetNumSpellBookSkillLines = function() return 3 end
+        C_SpellBook.GetSpellBookSkillLineInfo = function(i) return { name = ({ 'General', 'Holy', 'Shadow' })[i], itemIndexOffset = 0, numSpellBookItems = 0 } end
+        WOW.trainer.tradeskill = true RidersOfBrohan:Fire('TRAINER_SHOW') WOW.RunTimers() RidersOfBrohan:Fire('TRAINER_CLOSED')""")
+    check("trainer: profession trainer -> not cached", ns.char.training is None)
+    lua.execute("WOW.trainer.tradeskill = false WOW.trainer.type = 7 RidersOfBrohan:Fire('TRAINER_SHOW') WOW.RunTimers() RidersOfBrohan:Fire('TRAINER_CLOSED')")
+    t = ns.char.training
+    check("trainer: class trainer list cached (never bought)", t is not None and [(e.level, e.cost) for e in t.levels.values()] == [(14, 2000), (16, 2000)]
+          and t.seenLevel == 14 and t.trainerType == 7 and not t.hidesUnavailable and t.trainer.mapID == 1436, t and list(t.keys()))
+    check("trainer: the visit is logged for the AI", any(e.kind == "training" and "2 trainable for 20s" in e.text for e in ns.char.log.values()))
+    lua.execute("C_SpellBook.GetNumSpellBookSkillLines, C_SpellBook.GetSpellBookSkillLineInfo = WOW.realLines, WOW.realLine")
+    pr = ns.State.Profile().training
+    check("trainer: profile carries the budget and the cache", pr.nowCost == 2000 and pr.nowCount == 2 and pr.money == 12345 and pr.shortNow == 0
+          and pr.next[1].level == 16 and pr.riding.level == 40 and len(list(pr.levels.values())) == 2, pr and dict(pr))
+    # level-up reminder and the auction house note go through ns.Say, only while the guide is active
+    lua.execute("""WOW.trSaid = {} WOW.realSay3 = RidersOfBrohan.Say RidersOfBrohan.Say = function(m) table.insert(WOW.trSaid, m) end
+        WOW.timers = {} RidersOfBrohan:Fire('PLAYER_LEVEL_UP', 16) WOW.RunTimers()""")
+    said = list(lua.eval("WOW.trSaid").values())
+    check("trainer: level-up says the cost and that your gold covers it", any("New spells at your trainer (4 spells): about 40s" in m and "covers it" in m for m in said), said)
+    lua.execute("WOW.trSaid = {} RidersOfBrohan.db.enabled = false WOW.timers = {} RidersOfBrohan:Fire('PLAYER_LEVEL_UP', 16) WOW.RunTimers() RidersOfBrohan.db.enabled = true")
+    check("trainer: no level-up line while the addon is off", not any("New spells" in m for m in lua.eval("WOW.trSaid").values()))
+    lua.execute("""WOW.trSaid = {} WOW.money = 3000 WOW.timers = {} RidersOfBrohan:Fire('AUCTION_HOUSE_SHOW') WOW.RunTimers()
+        RidersOfBrohan:Fire('PLAYER_MONEY') RidersOfBrohan:Fire('AUCTION_HOUSE_CLOSED')""")
+    said = [m for m in lua.eval("WOW.trSaid").values() if "training" in m.lower()]
+    check("trainer: one gentle AH note per visit", len(said) == 1 and "Keep about 20s for training now" in said[0], said)
+    lua.execute("""WOW.trSaid = {} WOW.money = 5000 WOW.timers = {} RidersOfBrohan:Fire('AUCTION_HOUSE_SHOW') WOW.RunTimers()
+        WOW.money = 1500 RidersOfBrohan:Fire('PLAYER_MONEY') RidersOfBrohan:Fire('PLAYER_MONEY') RidersOfBrohan:Fire('AUCTION_HOUSE_CLOSED')""")
+    said = [m for m in lua.eval("WOW.trSaid").values() if "training" in m.lower()]
+    check("trainer: quiet with plenty of gold, one note when a purchase drops you below", len(said) == 1 and "buy only what you need" in said[0], list(lua.eval("WOW.trSaid").values()))
+    lua.execute("RidersOfBrohan.Say = WOW.realSay3 WOW.money = nil WOW.timers = {}")
+    lua.execute("WOW.printed = {} SlashCmdList.RIDERSOFBROHAN('train')")
+    out = lua.eval("table.concat(WOW.printed, '\\n')")
+    check("trainer: /rob train shows now, next, gold, riding and the last trainer", "Trainable now: 2 spells, about 20s" in out and "Level 16" in out
+          and "Gold: 1g 23s" in out and "Riding at 40" in out and "Your last class trainer: Westfall 50, 50" in out, out)
+    lua.execute("WOW.trainer.hideUnavailable = true WOW.trainer.services = { { name = 'Renew', kind = 'available', cost = 1200, level = 14 } }")
+    lua.execute("""C_SpellBook.GetNumSpellBookSkillLines = function() return 3 end
+        C_SpellBook.GetSpellBookSkillLineInfo = function(i) return { name = ({ 'General', 'Holy', 'Shadow' })[i], itemIndexOffset = 0, numSpellBookItems = 0 } end
+        WOW.trainer.services[1].skill = 'Holy' RidersOfBrohan:Fire('TRAINER_SHOW') WOW.RunTimers() RidersOfBrohan:Fire('TRAINER_CLOSED')
+        C_SpellBook.GetNumSpellBookSkillLines, C_SpellBook.GetSpellBookSkillLineInfo = WOW.realLines, WOW.realLine""")
+    b = TR.Budget(ns.char.training, 14)
+    check("trainer: filter hides future spells -> flagged, next levels estimated", ns.char.training.hidesUnavailable and all(n.estimate for n in b.next.values()))
+    lua.execute("WOW.printed = {} SlashCmdList.RIDERSOFBROHAN('train')")
+    check("trainer: /rob train says how to see later levels", "Unavailable" in lua.eval("table.concat(WOW.printed, '\\n')"))
+    lua.execute("WOW.trainer = nil RidersOfBrohan.char.training = nil WOW.printed, WOW.level = WOW.trKept, WOW.trLevel")
 
     # error capture: a failing handler is recorded, not thrown
     lua.execute("RidersOfBrohan:On('CG_TEST', function() error('boom') end) RidersOfBrohan:Fire('CG_TEST')")
