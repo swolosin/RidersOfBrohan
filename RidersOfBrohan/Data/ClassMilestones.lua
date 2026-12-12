@@ -18,7 +18,7 @@ ns.ClassMilestones = {
 		{ level = 30, quests = { "Seeking Strahad" }, reward = "your Felhunter",
 			why = "dispels and interrupts, best against casters" },
 		{ level = 40, quests = { "Summon Felsteed" }, reward = "your Felsteed mount",
-			why = "a free mount, and the quest teaches the riding skill too (Blizzard hotfix, Nov 9 2026)" },
+			why = "a free mount, and the quest teaches the riding skill too (Blizzard hotfixes Nov 9 and Dec 8 2026: if riding didn't stick, just mount up once)" },
 	},
 	DRUID = {
 		{ level = 10, quests = { "Heeding the Call", "The Great Ursera Spirit" }, reward = "Bear Form",
@@ -61,8 +61,10 @@ ns.ClassMilestones = {
 			why = "Alliance paladins: a step of the Verigan's Fist chain (from 20). Undead paladins get a Forever version at 25 in Ashenvale - check what it gives" },
 		{ level = 30, quests = { "A Strange Artifact" }, reward = "a class quest", forever = true,
 			why = "a Forever paladin quest - check what it gives" },
-		{ level = 40, quests = { "The Tome of Nobility" }, reward = "Summon Warhorse",
-			why = "a free mount instead of buying one" },
+		-- Alliance: The Tome of Nobility (Stormwind). Forsaken paladins: Report to Danitha -> A Paladin's Steed
+		-- (Bandarion Keep, Tirisfal), from the baked quest data (EverlookDB build 71309, 2026-12-11).
+		{ level = 40, quests = { "The Tome of Nobility", "Report to Danitha", "A Paladin's Steed" }, reward = "Summon Warhorse",
+			why = "a free mount, and it teaches Apprentice riding (Blizzard hotfix Dec 8 2026: if riding didn't stick, just mount up once)" },
 	},
 	ROGUE = {
 		{ level = 20, quests = { "Mathias and the Defias", "The Shattered Salute" }, reward = "Poisons",

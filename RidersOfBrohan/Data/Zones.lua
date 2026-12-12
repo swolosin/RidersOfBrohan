@@ -1,5 +1,6 @@
 -- RidersOfBrohan: zone data
--- min  = Warcraft Tavern "minimum recommended level" for WoW: Forever
+-- min  = Warcraft Tavern "minimum recommended level" for WoW: Forever (read 2026-12-12; Mount Hyjal
+--        is the one exception, see its line)
 -- max  = upper end of the ConquestCapped Forever route band for that zone
 -- hubs = main questing town per faction, x/y in map percent.
 --        Hub coordinates are the CLASSIC positions; Forever zones may have been
@@ -45,11 +46,13 @@ ns.Zones = {
 	["Badlands"]            = { min = 35, max = 45, hubs = { [H] = { "Kargath", 3.0, 47.0 } } },
 	["Dustwallow Marsh"]    = { min = 35, max = 45, hubs = { [A] = { "Theramore Isle", 66.0, 49.0 }, [H] = { "Brackenwall Village", 36.0, 31.0 } } },
 	["Feralas"]             = { min = 35, max = 50, hubs = { [A] = { "Feathermoon Stronghold", 31.0, 43.0 }, [H] = { "Camp Mojache", 75.0, 44.0 } } },
-	["Riverglades"]         = { min = 36, max = 44, new = true },
+	["Riverglades"]         = { min = 35, max = 44, new = true }, -- min: Warcraft Tavern leveling overview + Icy Veins zones-and-maps (21 Sep 2026, "35-45"), read 2026-12-12
 	["Swamp of Sorrows"]    = { min = 35, max = 45, hubs = { [H] = { "Stonard", 46.0, 55.0 } } },
 
 	-- 40-50
-	["Shen'dralas"]         = { min = 35, max = 45, new = true },
+	-- Shen'dralas min 40: Warcraft Tavern leveling overview (read 2026-12-12). Its quests can be
+	-- accepted at 35 but are mostly level 42-43 (baked quest data, EverlookDB build 71309).
+	["Shen'dralas"]         = { min = 40, max = 45, new = true },
 	["Tanaris"]             = { min = 40, max = 50, hubs = { [N] = { "Gadgetzan", 51.0, 28.0 } } },
 	["The Hinterlands"]     = { min = 40, max = 50, hubs = { [A] = { "Aerie Peak", 14.0, 46.0 }, [H] = { "Revantusk Village", 78.0, 81.0 } } },
 	["Searing Gorge"]       = { min = 43, max = 50, hubs = { [N] = { "Thorium Point", 38.0, 27.0 } } },
@@ -67,6 +70,10 @@ ns.Zones = {
 	["Winterspring"]        = { min = 53, max = 60, hubs = { [N] = { "Everlook", 61.0, 38.0 } } },
 	["Silithus"]            = { min = 55, max = 60, hubs = { [N] = { "Cenarion Hold", 51.0, 38.0 } } },
 	["Deadwind Pass"]       = { min = 55, max = 60 },
+	-- Mount Hyjal: Warcraft Tavern lists 60 and Icy Veins (21 Sep 2026) calls it "aimed at level 60",
+	-- but the game's own quest data (EverlookDB build 71309, baked 2026-12-11) opens its quests at
+	-- required level 54-57 with quest levels 56-60 (mostly 57-58). Kept at 55 so the guide doesn't
+	-- warn a level 57 player off quests made for them. UNCONFIRMED until seen in game.
 	["Mount Hyjal"]         = { min = 55, max = 60, new = true },
 }
 
@@ -74,6 +81,12 @@ ns.Zones = {
 ns.StartZones = {
 	Human = "Elwynn Forest", Dwarf = "Dun Morogh", Gnome = "Dun Morogh", NightElf = "Teldrassil",
 	Orc = "Durotar", Troll = "Durotar", Tauren = "Mulgore", Scourge = "Tirisfal Glades", Undead = "Tirisfal Glades",
+	-- Skyborne (High Order = Alliance, Windshaper = Horde) start on Zephras Isle, 1-12: Blizzard,
+	-- "WoW: Forever Meet the New Skyborne" (news 24302071, 22 Sep 2026). Their UnitRace tokens are
+	-- UNCONFIRMED (see Modules/State.lua RaceName), so both the likely token and the English name
+	-- the quest data uses are listed; a wrong key just falls back to the route's next zone.
+	HighOrderSkyborne = "Zephras Isle", WindshaperSkyborne = "Zephras Isle",
+	["High Order Skyborne"] = "Zephras Isle", ["Windshaper Skyborne"] = "Zephras Isle",
 }
 
 -- Returns name, x, y of the hub for a faction (faction-specific first, then neutral)
