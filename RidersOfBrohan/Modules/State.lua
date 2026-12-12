@@ -264,6 +264,7 @@ function State.Profile()
 		completed = State.CompletedQuests(),
 		gear = State.Gear(),
 		reputation = State.Reputation(),
+		logistics = ns.Logistics and ns.Logistics.Profile() or nil,
 	}
 end
 

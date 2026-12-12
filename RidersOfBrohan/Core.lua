@@ -18,6 +18,7 @@ ns.defaults = {
 	chat          = true,      -- coaching lines in chat
 	banner        = true,      -- big on-screen text when the goal changes
 	chatRepeat    = 45,        -- seconds before the same line may be printed again
+	flightNudge   = true,      -- say when you walk past a flight master whose path you don't have (/rob flights off)
 	blizzWaypoint = true,      -- also place the built-in map pin / super-track
 	tomtomShim    = true,      -- let Questie's "Set TomTom Target" drive our arrow
 	arrow = { shown = true, locked = false, point = "CENTER", x = 0, y = 280, scale = 1 }, -- above your head, out of the way

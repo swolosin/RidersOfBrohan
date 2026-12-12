@@ -135,7 +135,7 @@ def get_character(character: str | None = None, include_bags: bool = False, incl
     level-ups), addon self-test and errors. Bags, spell list and action bars (every slot with its
     spell/macro and keybinds, plus the player's macros) are large - ask for them when needed.
     include_profile adds gear (ilvl, durability), reputations, hearth and every completed quest ID
-    (the summary count is always there). Data is as of the last /rob sync (see synced_minutes_ago)."""
+    (the summary count and logistics, quest log space with what to drop and the flight masters known, are always there). Data is as of the last /rob sync (see synced_minutes_ago)."""
     c = game.load_character(character)
     snap = dict(c["snapshot"])
     if not include_bags:
@@ -149,7 +149,8 @@ def get_character(character: str | None = None, include_bags: bool = False, incl
     if not include_profile and prof:
         done = prof.get("completed") or []
         snap["profile"] = {"raceName": prof.get("raceName"), "hearth": prof.get("hearth"),
-                           "completed_count": len(done) if isinstance(done, list) else None}
+                           "completed_count": len(done) if isinstance(done, list) else None,
+                           "logistics": prof.get("logistics")}
     st = c["selftest"] or {}
     c["selftest"] = {"date": st.get("date"), "pass": st.get("pass"), "fail": st.get("fail"),
                      "failed": [r for r in (st.get("results") or []) if not r.get("ok")]}

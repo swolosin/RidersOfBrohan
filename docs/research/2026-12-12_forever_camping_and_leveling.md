@@ -91,3 +91,28 @@ What they say:
 
 - EverlookDB (blocked by the cloud machine's network proxy). Its NPC JSON layout comes from the
   existing `everlook.py` code and its cache format.
+
+## Addendum: leveling logistics (read 2026-12-12)
+
+Sources: foreverwow.com "Leveling to 60 in WoW Forever" (updated 14 Oct 2026), wowforeverleveling.com
+"18 habits" (affiliate site for RestedXP, numbers community-reported), gfinityesports.com "free
+RestedXP alternatives for Forever".
+
+* XP per level is the same as Classic. A September table claiming shorter bars was withdrawn.
+* Dungeon XP: 1 Oct, dungeon quests' bonus above a normal reward cut 50%; 8 Oct, dungeon kill XP up
+  about 20%; a hotfix on 8 Nov 2026 reportedly added 50% more to dungeon kill XP (one community source,
+  UNCONFIRMED). Blizzard's stated aim: a good dungeon group levels about as fast as the best questing.
+* Group XP (8 Oct): the XP penalty for gray mobs now uses each player's own level, but one member far
+  above the mobs still cancels XP for everyone. So a high-level friend can't boost you.
+* Rested XP doubles kill XP only, not quest turn-ins. Crafted food gives a small XP bonus (about 5%
+  kill XP for 15 minutes per Warcraft Tavern, lost on death: UNCONFIRMED). The Legacy perk Well Rested
+  raises the rested cap.
+* Forever routes are built around a full quest log (one source says 40 slots: UNCONFIRMED; the addon
+  reads the size from `C_QuestLog.GetMaxNumQuestsCanAccept` and test R7 records it). That's why the
+  addon now warns at 2 free slots and names gray / too-high / dungeon quests to drop (`/rob log`), and
+  Opportunity stops adding extras to a nearly full log.
+* "Take every flight path the first time you pass it" and "set your hearth to the hub you'll come back
+  to" are the most repeated time-savers. The addon learns your flight paths from the flight map and the
+  flight master you talk to, and says so when you pass one you don't have (`/rob flights`).
+* Free route addons players use instead of RestedXP: FlowUp, OpenXP, Alenya's Guides, Nutri (RestedXP
+  engine), Questie. The main complaint about RestedXP is the price and paywalls.

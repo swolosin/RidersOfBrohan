@@ -159,6 +159,13 @@ function T.Run()
 		local top = list[1]
 		return GetQuestLogRewardXP ~= nil, top and ("top: %s %d XP"):format(top.title or top.id, top.xp) or "log empty"
 	end)
+	try("quest log and flight paths", function()
+		local L, n = ns.Logistics, 0
+		for _ in pairs(ns.char.flights or {}) do n = n + 1 end
+		local max = L.LogMax()
+		return max ~= nil, ("log size %s, %d quests in it; %d flight master(s) known; taxi API %s"):format(
+			tostring(max), #ns.State.Quests(), n, tostring(C_TaxiMap ~= nil and C_TaxiMap.GetAllTaxiNodes ~= nil))
+	end)
 	try("talents (C_Traits)", function()
 		local t = ns.State.Talents()
 		return true, ("%d talent(s) read"):format(#t)

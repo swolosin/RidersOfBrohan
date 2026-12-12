@@ -20,6 +20,9 @@ RidersOfBrohan/        the guide (always on)               -> junctioned into th
                       quietly adds good on-route quests the plan missed; short detours
     Guide, Arrow      picks the next goal (AI plan > quest log > nearby quests) and points at it;
                       town batching (pick up same-camp quests before leaving), "next part returns here"
+    Logistics         quest log space (/rob log: what to drop, never abandons; Opportunity stops adding extras
+                      to a nearly full log), flight paths learned from the flight map + "you don't have
+                      this one" when you pass a flight master (/rob flights), hearthstone
     Camp              camping coach (/rob camp): unlock, campfire tier, profession objects, rested XP
     Professions       profession coach (/rob prof): rank caps, training due, gathering behind level
     ClassCoach        class coach (/rob class): pet, totem, stance and form quests, class pacing notes
@@ -27,7 +30,8 @@ RidersOfBrohan/        the guide (always on)               -> junctioned into th
     Panel             the companion window (/rob panel): guide lines (ns.Say goes here while it's shown),
                       lore, bag notes (DB.KeepReason/ItemUses), next wand, free upgrades, rep, quest story
     Narrator          quest journal (ns.char.journal: text, giver, zone, times) and quest narration with
-                      the game's TTS (C_VoiceChat.SpeakText, both signatures probed); chain lines from DB.Chain
+                      the game's TTS (C_VoiceChat.SpeakText, both signatures probed); chain lines from DB.Chain;
+                      quest givers' words in a voice matching UnitSex("npc"), the rest in the narrator voice
     QuestieBridge     optional: reads Questie if installed, TomTom stand-in
     SelfTest, Commands
 RidersOfBrohan_Data/      baked data, load-on-demand (generated - never hand-edit except API.lua and Fixes.lua)

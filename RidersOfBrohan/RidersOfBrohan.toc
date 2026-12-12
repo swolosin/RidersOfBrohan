@@ -58,6 +58,7 @@ Modules\Ranks.lua
 Modules\Bars.lua
 Modules\Automation.lua
 Modules\Guide.lua
+Modules\Logistics.lua
 Modules\Camp.lua
 Modules\Professions.lua
 Modules\ClassCoach.lua

@@ -142,6 +142,8 @@ end
 
 function O.Add(list)
 	if #list == 0 then return end
+	-- a nearly full quest log: extras would crowd out the plan's own quests
+	if ns.Logistics and not ns.Logistics.HasRoom() then return end
 	ns.char.extraQuests = ns.char.extraQuests or {}
 	local names = {}
 	for _, e in ipairs(list) do

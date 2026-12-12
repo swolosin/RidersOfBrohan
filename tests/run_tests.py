@@ -726,6 +726,51 @@ def main():
         check("/rob map ai -> default (nearby without a plan)", F.Mode() == "nearby")
         ns.Plan = keepNotes
         lua.execute("WOW.level = 24")
+        # --- logistics: quest log space, flight paths (Logistics.lua) ---
+        LG = ns.Logistics
+        qs = lua.eval("""{ { id = 1, title = 'Gray One', level = 14 }, { id = 2, title = 'Red One', level = 30 },
+            { id = 3, title = 'Deadmines Run', level = 22 }, { id = 4, title = 'Fine One', level = 23 },
+            { id = 5, title = 'Done Gray', level = 10, complete = true } }""")
+        a = LG.LogAdvice(qs, 7, 24, lua.eval("{ [3] = 'dungeon' }"))
+        drops = [d.title for d in a.drop.values()]
+        check("quest log: full when 2 or fewer slots are left", a.full is True and a.free == 2 and a.used == 5, (a.free, a.used))
+        check("quest log: drop gray first, then too high, then dungeon; never a finished one", drops == ["Gray One", "Red One", "Deadmines Run"], drops)
+        check("quest log: room left is not full", LG.LogAdvice(qs, 25, 24).full is False)
+        check("quest log: unknown size never full", LG.LogAdvice(qs, None, 24).full is False)
+        world = lua.eval("function(m, x, y) if m == 99 then return nil end return 1, x * 1000, y * 1000 end")
+        nodes = lua.eval("{ { x = 0.5, y = 0.5, known = true }, { x = 0.9, y = 0.9, known = false } }")
+        ms = lua.eval("{ { id = 10, c = { 5, 50.02, 50 } }, { id = 11, c = { 5, 90, 90 } }, { id = 12, c = { 99, 50, 50 } } }")
+        got = LG.MatchNodes(nodes, 1, ms, world)
+        check("flight paths: known node matches its flight master by position", got[10] is True and got[11] is None and got[12] is None)
+        d = lua.eval("function(m) return m.d end")
+        ms = lua.eval("{ { id = 1, d = 100 }, { id = 2, d = 40 }, { id = 3, d = 30 }, { id = 4, d = 900 } }")
+        m, dd = LG.Unlearned(ms, lua.eval("{ [3] = true }"), lua.eval("{}"), d)
+        check("flight paths: nearest one you don't know, within range", m.id == 2 and dd == 40)
+        check("flight paths: nothing when all known or far", LG.Unlearned(ms, lua.eval("{ [1] = true, [2] = true, [3] = true }"), lua.eval("{}"), d)[0] is None)
+        lua.execute("""
+            WOW.guids = { npc = 'Creature-0-1-0-1-352-0000' }
+            GetTaxiMapID = function() return 1429 end
+            C_TaxiMap = { GetAllTaxiNodes = function() return { { position = CreateVector2D(0.5, 0.5), state = 0 } } end }
+            RidersOfBrohan.char.flights = nil
+            RidersOfBrohan:Fire('TAXIMAP_OPENED')
+            WOW.guids = nil
+        """)
+        check("flight paths: opening a flight map records that flight master", ns.char.flights[352] is True)
+        lua.execute("""C_QuestLog.GetMaxNumQuestsCanAccept = function() return 3 end
+            WOW.quests = { { questID = 1, title = 'A', level = 10 }, { questID = 2, title = 'B', level = 24 } }""")
+        check("no room: extras aren't added to a nearly full log", LG.HasRoom() is False)
+        lua.execute("WOW._kl = WOW.printed WOW.printed = {} SlashCmdList.RIDERSOFBROHAN('log')")
+        out = lua.eval("table.concat(WOW.printed, ' ')")
+        check("/rob log names the gray quest", "2 of 3" in out and "A" in out and "gray" in out, out)
+        lua.execute("WOW.printed = {} SlashCmdList.RIDERSOFBROHAN('flights')")
+        check("/rob flights reports", "Flight paths:" in lua.eval("table.concat(WOW.printed, ' ')"))
+        lua.execute("""SlashCmdList.RIDERSOFBROHAN('flights off')
+            for _, l in ipairs(WOW.printed) do table.insert(WOW._kl, l) end WOW.printed = WOW._kl
+            C_QuestLog.GetMaxNumQuestsCanAccept = nil C_TaxiMap = nil GetTaxiMapID = nil WOW.quests = {}""")
+        check("/rob flights off", ns.db.flightNudge is False)
+        ns.db.flightNudge = True
+        prof = ns.State.Profile()
+        check("snapshot has logistics for the AI", prof.logistics is not None and prof.logistics.flightMasters[1] == 352)
         # --- quest narration and the journal (Narrator.lua) ---
         N = ns.Narrator
         check("narrator: clean game text", N.Clean("|cffff0000Red|r text|nnext\n line") == "Red text next line")

@@ -30,6 +30,7 @@ Works on **Windows, macOS and Linux**.
 | **The camp at your level** | Many quests' mobs live in several camps on the same map at different levels. The arrow picks the one that fits you (a level 13 on Westfall Stew gets the boars and vultures at its level, not the level 30 mobs that drop the same meat) and says the mob's level. |
 | **Fewer trips to town** | Before you walk out, it reminds you to pick up the other quests done at the same camp. At a turn-in, it tells you when the next part sends you straight back. |
 | **Knows a group quest when it sees one** | Elite and dungeon quests are called what they are and left for later ("come back at level 18") instead of getting you killed. |
+| **Quest log and flight paths** | When your quest log is nearly full it says so once and names the quests worth dropping (it never abandons anything). Walk past a flight master whose path you don't have and it tells you to grab it. `/rob log`, `/rob flights`. |
 | **Camping, Forever's new system** | `/rob camp`: how to unlock camping, your campfire, the camp object your profession can build and its buff, and when a Camp Tent tops up your rested XP. |
 | **Profession coach** | `/rob prof`: when to train the next rank, when a gathering skill has fallen behind your level, free profession slots. |
 | **Class coach** | `/rob class`: the class quests worth the trip (your pet, totems, stances, forms, mounts), where they start, and short class pacing tips. |
@@ -120,6 +121,8 @@ Blizzard's design, and it keeps your account safe.
 | `/rob ranks`, `/rob bars` | newest spell ranks on your bars, preview the AI's bar plan |
 | `/rob route`, `/rob dungeons` | leveling route and dungeons for your level |
 | `/rob camp` | camping: unlock quest, your campfire and camp objects, rested XP |
+| `/rob log` | quest log space and which quests are worth dropping (gray, too high, dungeon) |
+| `/rob flights [on\|off]` | flight masters you haven't talked to in this zone, hearthstone; on/off for the "you're passing one" reminder |
 | `/rob prof` | professions: training due, skills behind your level, free slots |
 | `/rob class` | class quests worth the trip and where they start, class pacing tips |
 | `/rob completionist on\|off` | take every at-level quest in your area (on, the default) or only the best XP |

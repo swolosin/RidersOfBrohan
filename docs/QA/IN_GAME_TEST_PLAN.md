@@ -59,6 +59,10 @@ Forever may have retuned some. Target each mob and compare its level with the ad
 | R5 | Have a dungeon quest in the log (any instance quest). | The guide calls it a group/dungeon quest and doesn't point at it. `/rob dungeons` lists the dungeon. |
 | R6 | Alliance level 14: ask your AI app (MCP connected) which zones to quest in; it uses `recommend_zones`. Horde level 14: same. | Alliance gets Westfall, Loch Modan or Darkshore near the top; Horde gets no Alliance zones. |
 
+| R7 | Fill your quest log to 2 slots from full, with one gray quest in it. Accept one more. | One line: "Quest log N/M. Worth dropping: <the gray quest> (...)". `/rob log` lists more, gray first. Nothing is abandoned for you. Write down M (the log size the client reports). |
+| R8 | Walk within about 250 yards of a flight master you've never talked to (a new character's first town). | One line: "Flight master <name> is N yd <direction> and you don't have this flight path yet". Talk to them, open the map, walk off and back: no second line. `/rob flights` counts it. |
+| R9 | On a character that already knows several flight paths (made before this version), open any flight map, then `/rob flights`. | The count includes the paths you already had, not only the one you're standing at. If it doesn't, the flight map's node states differ from retail's (0/1/2): write down what `/rob flights` says. |
+
 ## 3b. Quest prerequisites (data spot-check, 2026-12-12)
 
 | Id | Do | Expect |

@@ -134,6 +134,7 @@ C_QuestLog = {
 	IsComplete = function(id) for _, q in ipairs(WOW.quests) do if q.questID == id then return q.done end end end,
 	GetQuestObjectives = function() return { { text = "Defias Thug slain: 3/8", finished = false, numFulfilled = 3, numRequired = 8 } } end,
 	SetSelectedQuest = function(id) WOW.selectedQuest = id end,
+	GetMaxNumQuests = function() return 25 end,
 	GetLogIndexForQuestID = function(id)
 		for i, q in ipairs(WOW.quests) do if q.questID == id then return i end end
 	end,
