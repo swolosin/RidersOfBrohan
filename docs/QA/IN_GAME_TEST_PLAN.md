@@ -172,6 +172,8 @@ line "text to speech" says whether this client has it and which call works: writ
 | A4 | A local model (Ollama or llama.cpp) as the companion's AI: `--test-ai`, then `/rob plan`. | A plan that groups quests done at the same place. |
 | A6 | The installer with `--ai` (`Install.cmd --ai`, `./Install.command --ai`, `./install.sh --ai`), then `--connect <your app>` for each AI app you have; restart the app. | `--ai` lists your apps; after connecting, the app shows the `wow-forever-guide` tools and "check my Riders of Brohan setup" makes it call `system_info`, which lists the app as connected. The app's other settings are unchanged. |
 | A7 (UNCONFIRMED backends) | For each of Codex, Gemini CLI and Grok Build you're signed in to: `wow-forever-guide-companion --backend <codex/gemini/grok> --force --once`. | A new plan written and a notice, no API key asked for. If it fails, paste the companion window's last lines into `docs/QA/results/`. |
+| A8 | In your connected AI app ask: "where is Mankrik?", "what drops Linen Cloth in Forever?", "best rare trinkets I can use at 40?" and "any recent Forever hotfix to the Deadmines?" | First two: it calls `search_forever_db` (then `npc_info` / `item_sources`) and gives a spot with the source. Third: `everlook_query`. Fourth: its own web search, with Wowhead `/forever/` or a Forever news page as the source, not a Classic Era page. |
+| A9 | After `--connect`, look for the skill: Claude Code `/skills` (or `~/.claude/skills/wow-forever-guide`), Codex `~/.agents/skills`, Gemini `~/.gemini/skills`. Then ask a WoW Forever question without naming the addon. | The skill folder is there and the app uses it (it names WoW Forever and our tools). `--disconnect` removes it. |
 
 ## 9. Every platform
 

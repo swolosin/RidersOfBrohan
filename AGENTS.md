@@ -27,7 +27,9 @@ exact command to run themselves.
 - `docs/`: ARCHITECTURE.md (how the pieces fit), `docs/QA/` (the QA cycle, the in-game test plan,
   test results, the data coverage report and the 1-60 route simulation) and `docs/research/`, notes the AI can read with
   `list_research` (people can keep their own private notes there too; git ignores them).
-- `ai/`: playbooks the AI reads (leveling, events, camping, professions).
+- `ai/`: playbooks the AI reads (leveling, events, camping, professions, research: where to look things up).
+- `skills/wow-forever-guide/SKILL.md`: the short guide every connected AI app gets as a skill (Agent Skills
+  format). `--connect` copies it into the app's skills folder where the app has one.
 - Data reports: after a data re-bake run `tools/import_questie_drops.py`, `tools/import_questie_quests.py`,
   `tools/coverage_report.py`, `tools/spot_check.py` and `tools/route_sim.py` (about 2 minutes), and commit
   what they write. `RidersOfBrohan_Data/Fixes.lua` is hand-made: add a line only with a source and a date,
@@ -63,7 +65,10 @@ connect (or "all"), then:
 uv run --directory "<repo>/mcp" python "<repo>/tools/install.py" --connect <ids or all>
 ```
 It edits only our `wow-forever-guide` entry in each app's settings (keeps a `.bak`, never overwrites a
-file it can't parse) and uses `claude mcp add --scope user` for Claude Code. The user restarts the app.
+file it can't parse) and uses `claude mcp add --scope user` for Claude Code. It also copies our skill
+(`skills/wow-forever-guide`) into the app's skills folder: `~/.claude/skills` (Claude Code),
+`~/.agents/skills` (Codex), `~/.gemini/skills`, `~/.cursor/skills`, `$COPILOT_HOME/skills`. Claude Desktop
+and claude.ai take it as an upload: `--skill-zip` makes the zip. The user restarts the app.
 - Ids: `claude-desktop`, `claude-code`, `codex` (ChatGPT desktop app, Codex CLI and IDE extension
   share it), `gemini`, `grok`, `cursor` (also the Grok Build agents window), `copilot`, `lmstudio`.
 - **ChatGPT in a browser** only takes internet-hosted servers; use the ChatGPT desktop app or Codex.
@@ -112,13 +117,19 @@ Summarise what was installed, which AI the companion uses, and the in-game comma
 This project wants AI help: read anything, change anything, improve anything. CONTRIBUTING.md has
 the spirit and the short ground rules.
 - WoW: Forever is NOT Classic or retail. Verify quest XP, NPC locations and items against Forever
-  sources: the MCP tools (`get_quest_xp`, `best_xp_quests`, `quest_details`, `find_npc_service`) and
-  `docs/research/`. Say when something is unverified.
+  sources: the MCP tools (`search_forever_db` to find anything by name, `get_quest_xp`, `quest_details`,
+  `find_npc_service`, `everlook_search` / `everlook_query` online) and `docs/research/`. `ai/research.md`
+  (the `how_to_research` tool) is the source order and the check that a page is about Forever. Say when
+  something is unverified.
+- Wowhead: link to its Forever pages (`source_links`) and let the AI app read them with its own web
+  tool. Our code doesn't fetch or scrape Wowhead (the owner's decision, `docs/ROADMAP.md`).
 - Never add features that press keys, move, target, cast, or post or buy on the auction house for the
   player. That's botting and risks their account. Filling in a form the player then submits is fine
   (`Modules/Auction.lua` sets item, amount and price; only the player presses Create Auction).
 - Local models (`mcp/wowguide_mcp/local_ai.py`) get facts and a JSON schema, not the full tool set. Keep
-  it that way: the model picks and orders quests, our code supplies every zone and coordinate.
+  it that way: the model picks and orders quests, our code supplies every zone and coordinate. For
+  questions (`/rob ask`) they get a few read-only lookups (`ASK_TOOLS`), including `search_forever_db`
+  and `everlook_search`, since they have no web search of their own.
 - The "giver" of a quest that starts from a looted item is only its turn-in: check `starts_from_item`.
 - Per-player files are never committed: `RidersOfBrohan/Data/Plan.lua`, `Data/Companion.lua`
   (empty values live in `Data/Defaults.lua`; the installer creates

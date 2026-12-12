@@ -11,6 +11,7 @@ tools, and prints the exact settings to connect an AI app on this machine.
     python tools/install.py --ai          list the AI apps on this computer and whether they're connected
     python tools/install.py --connect all add the guide to every AI app found (or name them: claude-desktop codex ...)
     python tools/install.py --disconnect all   take it out again
+    python tools/install.py --skill-zip   make wow-forever-guide-skill.zip to upload to Claude Desktop / claude.ai
 
 The launchers (Install.cmd, ./Install.command, ./install.sh) take the same options and find a
 Python 3.11+ for you. Standard library only. Close the game first (WoW only reads addons at startup).
@@ -116,7 +117,8 @@ def ask_for_wow() -> Path | None:
 def ai_status() -> None:
     say("\nAI apps on this computer (sign in with your normal subscription; no API key needed):")
     for row in clients.overview():
-        say(f"  {row['app']:<40} {row['status']:<22} ({row['id']})")
+        skill = f"  skill {row['skill']}" if "skill" in row else ""
+        say(f"  {row['app']:<40} {row['status']:<22} ({row['id']}){skill}")
     say(f"Connect them all:  {clients.installer('--connect all')}")
 
 
@@ -180,7 +182,12 @@ def main() -> int:
     ap.add_argument("--ai", action="store_true", help="list AI apps and whether the guide is connected")
     ap.add_argument("--connect", nargs="*", metavar="APP", help="connect the guide to AI apps ('all' or ids)")
     ap.add_argument("--disconnect", nargs="*", metavar="APP", help="remove the guide from AI apps")
+    ap.add_argument("--skill-zip", action="store_true", help="make the skill zip for the Claude apps' skill upload")
     a = ap.parse_args()
+    if a.skill_zip:
+        out = clients.skill_zip(ROOT / "wow-forever-guide-skill.zip")
+        say(f"Made {out}. Upload it in Claude Desktop or claude.ai: Settings > Capabilities > Skills.")
+        return 0
     if a.ai:
         ai_status()
         return 0

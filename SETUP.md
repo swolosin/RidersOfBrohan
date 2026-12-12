@@ -41,7 +41,11 @@ asks before it changes anything; you can also run it yourself any time from this
 | macOS (Terminal in this folder) | `./Install.command --ai` | `./Install.command --connect all` | `./Install.command --disconnect all` |
 | Linux | `./install.sh --ai` | `./install.sh --connect all` | `./install.sh --disconnect all` |
 
-Restart the app afterwards.
+Restart the app afterwards. Connecting also adds a short **skill** (`skills/wow-forever-guide`) to the
+apps that read skills (Claude Code, Codex, Gemini CLI, Cursor, Copilot): it tells the AI this is WoW
+Forever, where to look things up and how to tell a Forever page from a Classic one. For Claude Desktop or
+claude.ai, run the installer with `--skill-zip` and upload `wow-forever-guide-skill.zip` in Settings >
+Capabilities > Skills (menu name UNCONFIRMED; it may move).
 
 | App | id | Sign in with | Notes |
 |---|---|---|---|
@@ -141,3 +145,11 @@ screenshot key (Print Screen) and the AI reads the newest picture from the game'
 | `screenshot_game` | a picture of the WoW window only (Windows); on macOS/Linux the newest in-game screenshot |
 | `system_info` | which system this is, where WoW is, whether the addons are installed, which AI apps are connected |
 | `list_research`, `read_research` | saved Forever leveling routes, quest walkthroughs, class notes |
+| `search_forever_db` | find any quest, NPC, item, recipe or zone by name in the Forever data (offline) |
+| `everlook_search`, `everlook_query` | EverlookDB's Forever search and lists ("rare trinkets by item level") |
+| `quest_locations`, `npc_info`, `item_sources` | where quest NPCs, mobs and drops are (EverlookDB) |
+| `source_links` | the Wowhead Forever and EverlookDB pages for an id, to read or cite |
+| `how_to_research` | which sources to trust, when to search the web, how to tell a page is about Forever |
+
+The open web (Wowhead comments, guides, hotfix news) comes from your AI app's own web search: Claude,
+ChatGPT / Codex, Gemini and Grok have it. Local models don't, so they use the EverlookDB tools.

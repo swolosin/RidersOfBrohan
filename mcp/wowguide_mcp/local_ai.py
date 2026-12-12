@@ -20,7 +20,8 @@ URLS = {"ollama": "http://localhost:11434", "llamacpp": "http://localhost:8080",
 NAMES = {"ollama": "Ollama", "llamacpp": "llama.cpp", "local": "local AI server"}
 CONTEXT = 8192      # tokens; fits 8 GB cards next to the game. Only Ollama takes it from us.
 MAX_OUT = 3000
-ASK_TOOLS = ["recommend_zones", "coach_advice", "available_quests", "quest_details", "quest_spots", "find_npc_service", "profession_plan", "gathering_spots", "get_prices"]
+ASK_TOOLS = ["recommend_zones", "coach_advice", "available_quests", "quest_details", "quest_spots", "find_npc_service", "profession_plan", "gathering_spots", "get_prices",
+             "search_forever_db", "everlook_search"]
 
 
 class LocalAIError(RuntimeError):

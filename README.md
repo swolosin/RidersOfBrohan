@@ -44,6 +44,11 @@ Works on **Windows, macOS and Linux**.
 | **Your own quest database** | Every Forever quest, NPC, trainer, vendor, herb and ore spot and recipe, built in. No Questie needed. `/rob find innkeeper`, `/rob recipes`. |
 | **Chores, the allowed way** | Once *you* open the window: accept/turn in quests, sell junk, repair, swap new spell ranks onto your bars. It never sells what a quest in your log needs, an item that starts a quest, a reagent your professions will want in the next 100 skill points, or something the auction house pays more for, and it only hands in quests that are in your log (repeatable hand-ins are left to you). Hold Shift to do it yourself. |
 
+**Your AI can look things up.** It searches the Forever data by name (any quest, NPC, item, recipe or
+zone), asks EverlookDB and Blizzard's API, and uses your AI app's web search for Wowhead comments, guides
+and hotfix news. It checks a page is about Forever, not Classic or retail, and says where each fact came
+from.
+
 It never presses keys, moves you, targets, casts, or buys or posts on the auction house. It can fill in a
 form; the click is always yours. No botting, ever.
 

@@ -71,6 +71,7 @@ def main():
                    "local _, ns = ...\nns.Companion = { state = \"none\" }\n")
         add_tree(z, ROOT / "RidersOfBrohan_Data", "RidersOfBrohan_Data")
         add_tree(z, ROOT / "ai", "ai")
+        add_tree(z, ROOT / "skills", "skills")   # the skill file the installer copies into each AI app
         z.write(ROOT / "tests" / "wow_stub.lua", f"{TOP}/tests/wow_stub.lua")
         for name in LAUNCHERS:
             add_launcher(z, name)

@@ -392,3 +392,70 @@ def quest_story(qid: int, w: dict | None = None, journal: dict | None = None) ->
             "before": before, "after": after,
             "note": "quest_text is what the player read in game; steps without it were done before the journal existed "
                     "or by another character. Tell the story in your own words."}
+
+
+# ---------------------------------------------------------------------------------- name search
+KINDS = ("quest", "npc", "item", "recipe", "zone")
+
+
+def _index() -> list[tuple[str, str, int | str, dict]]:
+    """(lowercase name, kind, id, facts) for everything with a name, built once per bake."""
+    lua, ns = _ns()
+    if _cache.get("index_stamp") == _cache.get("stamp") and "index" in _cache:
+        return _cache["index"]
+    rows: list[tuple[str, str, int | str, dict]] = []
+
+    def each(t):
+        return list(t.items()) if t is not None else []
+
+    for qid, q in each(ns["quests"]):
+        if q.n:
+            rows.append((str(q.n).lower(), "quest", int(qid), {"name": q.n, "level": q.l, "min_level": q.min,
+                         "faction": q.f, "giver_at": _loc(q.sl), "dungeon": bool(q.im) or None}))
+    services = ns["services"]
+    for nid, n in each(ns["npcs"]):
+        if n.n:
+            s = services[nid] if services is not None else None
+            rows.append((str(n.n).lower(), "npc", int(nid), {"name": n.n, "at": _loc(n.c), "level": _mob_level(nid),
+                         "title": s.t if s else None, "services": _py(s.sv) if s else None}))
+    seen = set()
+    for nid, s in each(services):
+        if s.n and ns["npcs"][nid] is None:   # trainers and vendors with no spawn record
+            rows.append((str(s.n).lower(), "npc", int(nid), {"name": s.n, "at": _loc(s.c), "title": s.t,
+                         "services": _py(s.sv), "faction": _py(s.f)}))
+    for iid, it in each(ns["items"]):
+        if it.n:
+            seen.add(int(iid))
+            rows.append((str(it.n).lower(), "item", int(iid), {"name": it.n}))
+    for iid, name in each(ns["itemNames"]):
+        if int(iid) not in seen and name:
+            rows.append((str(name).lower(), "item", int(iid), {"name": name}))
+    for prof, recipes in each(ns["recipes"]):
+        for rid, r in each(recipes):
+            if r.n:
+                rows.append((str(r.n).lower(), "recipe", int(rid), {"name": r.n, "profession": prof,
+                             "skill": _py(r.s), "learn_from": r.src, "creates_item": r.cr}))
+    for mid, name in each(ns["zones"]):
+        rows.append((str(name).lower(), "zone", int(mid), {"name": name}))
+    _cache.update(index=rows, index_stamp=_cache.get("stamp"))
+    return rows
+
+
+def search(query: str, kind: str | None = None, limit: int = 25) -> list[dict]:
+    """Everything in the baked Forever data whose name has all the words of `query` (any order,
+    any case). Exact names first, then names that start with the query, then the rest."""
+    words = [w for w in query.lower().replace("'", " ").split() if w]
+    if not words:
+        return []
+    q = " ".join(words)
+    hits = []
+    for name, k, ident, facts in _index():
+        if kind and k != kind:
+            continue
+        flat = name.replace("'", " ")
+        if all(w in flat for w in words):
+            rank = 0 if flat == q else 1 if flat.startswith(q) else 2
+            hits.append((rank, len(name), name, k, ident, facts))
+    hits.sort(key=lambda h: h[:3])
+    return [{"kind": k, "id": ident, **{f: v for f, v in facts.items() if v not in (None, [], {})}}
+            for _, _, _, k, ident, facts in hits[:limit]]

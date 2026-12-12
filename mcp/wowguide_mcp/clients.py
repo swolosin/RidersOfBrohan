@@ -31,6 +31,8 @@ else:  # loaded by path from tools/install.py, which puts this folder on sys.pat
 
 NAME = "wow-forever-guide"
 MCP_DIR = Path(__file__).resolve().parents[1]          # the folder with pyproject.toml
+SKILLS = MCP_DIR.parent / "skills"                     # skills/<name>/SKILL.md (Agent Skills format)
+SKILL_MARK = "RidersOfBrohan"                          # in every SKILL.md we ship: a folder without it isn't ours
 
 
 def installer(args: str = "") -> str:
@@ -59,6 +61,16 @@ def _env() -> dict[str, str]:
     return {k: os.environ[k] for k in ("WOW_FOREVER_DIR", "CG_PLAN_FILE") if os.environ.get(k)}
 
 
+def _expand(raw: str | None) -> Path | None:
+    """"~", $CODEX_HOME / $COPILOT_HOME (with the apps' own defaults) and Windows-style %VAR%."""
+    if not raw:
+        return None
+    for var, default in (("CODEX_HOME", "~/.codex"), ("COPILOT_HOME", "~/.copilot")):
+        raw = raw.replace("$" + var, os.environ.get(var) or default)
+    raw = re.sub(r"%(\w+)%", lambda m: os.environ.get(m[1], m[0]), raw)
+    return Path(os.path.expanduser(raw))
+
+
 @dataclass
 class Client:
     id: str
@@ -72,15 +84,13 @@ class Client:
     exe: str | None = None            # its command-line program, if it has one
     covers: str = ""                  # other apps that share these settings
     note: str = ""
+    skills: str | None = None         # where the app reads personal skills (SKILL.md folders), if it does
 
     def path(self) -> Path | None:
-        raw = self.paths.get(wowpaths.system())
-        if not raw:
-            return None
-        for var, default in (("CODEX_HOME", "~/.codex"), ("COPILOT_HOME", "~/.copilot")):
-            raw = raw.replace("$" + var, os.environ.get(var) or default)
-        raw = re.sub(r"%(\w+)%", lambda m: os.environ.get(m[1], m[0]), raw)   # Windows-style %VAR%
-        return Path(os.path.expanduser(raw))
+        return _expand(self.paths.get(wowpaths.system()))
+
+    def skills_dir(self) -> Path | None:
+        return _expand(self.skills)
 
     def installed(self) -> bool:
         if wowpaths.system() not in self.systems:
@@ -102,26 +112,27 @@ CLIENTS: list[Client] = [
            note="Quit and reopen Claude Desktop after connecting."),
     Client("claude-code", "Claude Code", "Anthropic", "Claude subscription (Pro, Max, Team) or Console key",
            ALL, "cli", exe="claude",
-           covers="the Claude Code VS Code / JetBrains extensions"),
+           covers="the Claude Code VS Code / JetBrains extensions", skills="~/.claude/skills"),
     Client("codex", "ChatGPT desktop app / Codex", "OpenAI", "Sign in with ChatGPT (your ChatGPT plan)",
            ALL, "toml",
            dict.fromkeys(ALL, "$CODEX_HOME/config.toml"), exe="codex",
            covers="the ChatGPT desktop app, Codex CLI and the Codex IDE extension (one shared settings file)",
-           note="ChatGPT on the web can't reach programs on your computer; use the desktop app or Codex."),
+           note="ChatGPT on the web can't reach programs on your computer; use the desktop app or Codex.",
+           skills="~/.agents/skills"),
     Client("gemini", "Gemini CLI", "Google", "Sign in with Google (free tier, Google AI Pro / Ultra)",
            ALL, "json",
-           dict.fromkeys(ALL, "~/.gemini/settings.json"), entry="gemini", exe="gemini"),
+           dict.fromkeys(ALL, "~/.gemini/settings.json"), entry="gemini", exe="gemini", skills="~/.gemini/skills"),
     Client("grok", "Grok Build", "xAI", "Sign in with your Grok subscription",
            ALL, "toml",
            dict.fromkeys(ALL, "~/.grok/config.toml"), exe="grok",
            covers="the Grok Build terminal app"),
     Client("cursor", "Cursor / Grok Build agents window", "Cursor (xAI)", "Cursor or Grok subscription",
            ALL, "json",
-           dict.fromkeys(ALL, "~/.cursor/mcp.json"), entry="typed"),
+           dict.fromkeys(ALL, "~/.cursor/mcp.json"), entry="typed", skills="~/.cursor/skills"),
     Client("copilot", "GitHub Copilot (VS Code, Copilot CLI)", "GitHub / Microsoft", "GitHub Copilot plan",
            ALL, "json",
            dict.fromkeys(ALL, "$COPILOT_HOME/mcp-config.json"), entry="copilot",
-           exe="copilot", covers="Copilot in VS Code and the Copilot CLI"),
+           exe="copilot", covers="Copilot in VS Code and the Copilot CLI", skills="$COPILOT_HOME/skills"),
     Client("lmstudio", "LM Studio", "LM Studio", "free, models run on your computer",
            ALL, "json",
            {"windows": "%USERPROFILE%/.lmstudio/mcp.json", "mac": "~/.lmstudio/mcp.json",
@@ -179,15 +190,24 @@ def status(c: Client) -> str:
 def overview() -> list[dict]:
     return [{"app": c.name, "id": c.id, "vendor": c.vendor, "sign_in": c.sign_in, "status": status(c),
              "settings": str(c.path()) if c.path() else ("managed by `claude mcp`" if c.kind == "cli" else None),
-             **({"covers": c.covers} if c.covers else {})}
+             **({"covers": c.covers} if c.covers else {}),
+             **({"skill": "installed" if all(_ours(c.skills_dir() / s.name) for s in our_skills()) else "not installed"}
+                if c.skills_dir() and our_skills() else {})}
             for c in CLIENTS if wowpaths.system() in c.systems]
 
 
 # ------------------------------------------------------------------ connect / disconnect
 def connect(c: Client) -> str:
-    """Add our server to one app. Returns one line for the player."""
-    if c.kind == "cli":
-        return _connect_cli(c)
+    """Add our server to one app, and our skill file where the app reads skills. One line for the player."""
+    msg = _connect_cli(c) if c.kind == "cli" else _connect_file(c)
+    if msg.startswith((f"{c.name}: connected", f"{c.name}: already connected")):
+        extra = install_skills(c)
+        if extra:
+            msg += " " + extra
+    return msg
+
+
+def _connect_file(c: Client) -> str:
     p = c.path()
     if p is None:
         return f"{c.name}: not available on this system"
@@ -217,6 +237,12 @@ def connect(c: Client) -> str:
 
 
 def disconnect(c: Client) -> str:
+    msg = _disconnect(c)
+    gone = remove_skills(c)
+    return (msg.rstrip(".") + f". {gone}") if gone else msg
+
+
+def _disconnect(c: Client) -> str:
     if c.kind == "cli":
         r = _run([c.exe, "mcp", "remove", "--scope", "user", NAME])
         return f"{c.name}: {'removed' if r and r.returncode == 0 else 'nothing to remove'}"
@@ -252,6 +278,64 @@ def _connect_cli(c: Client) -> str:
     if r.returncode != 0:
         return f"{c.name}: '{c.exe} mcp add' failed: {(r.stderr or r.stdout).strip()[-200:]}"
     return f"{c.name}: connected (user scope, every project)."
+
+
+# ------------------------------------------------------------------ skills (Agent Skills: <dir>/<name>/SKILL.md)
+def our_skills() -> list[Path]:
+    return sorted(p for p in SKILLS.iterdir() if (p / "SKILL.md").is_file()) if SKILLS.is_dir() else []
+
+
+def _ours(folder: Path) -> bool:
+    try:
+        return SKILL_MARK in (folder / "SKILL.md").read_text(encoding="utf-8")
+    except OSError:
+        return False
+
+
+def install_skills(c: Client) -> str:
+    """Copy our skill folders into the app's skills folder. A folder of the same name that isn't ours is
+    left alone. Returns a short note, or "" when the app has no skills folder."""
+    root = c.skills_dir()
+    if root is None or not our_skills():
+        return ""
+    added, kept = [], []
+    for src in our_skills():
+        dst = root / src.name
+        if dst.exists() and not _ours(dst):
+            kept.append(str(dst))
+            continue
+        if dst.exists():
+            shutil.rmtree(dst)
+        shutil.copytree(src, dst)
+        added.append(src.name)
+    out = f"Skill {', '.join(added)} added ({root})." if added else ""
+    if kept:
+        out += f" Left {', '.join(kept)} alone: it isn't ours."
+    return out.strip()
+
+
+def remove_skills(c: Client) -> str:
+    root = c.skills_dir()
+    gone = []
+    for src in our_skills():
+        dst = (root / src.name) if root else None
+        if dst and dst.is_dir() and _ours(dst):
+            shutil.rmtree(dst)
+            gone.append(src.name)
+    return f"Skill {', '.join(gone)} removed." if gone else ""
+
+
+def skill_zip(out: Path) -> Path:
+    """One zip per the Claude apps' "upload a skill" button (Claude Desktop and claude.ai: Settings >
+    Capabilities > Skills; UNCONFIRMED menu path). The zip holds the skill folder."""
+    import zipfile
+    out.parent.mkdir(parents=True, exist_ok=True)
+    with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
+        for src in our_skills():
+            for f in sorted(src.rglob("*")):
+                if f.is_file():
+                    z.write(f, f"{src.name}/{f.relative_to(src).as_posix()}")
+    return out
 
 
 def manual_steps(c: Client) -> str:

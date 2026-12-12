@@ -16,6 +16,7 @@ import os
 import threading
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 
 from . import wowpaths
@@ -49,8 +50,9 @@ def _save() -> None:
     os.replace(tmp, CACHE)
 
 
-def fetch(path: str) -> dict | None:
-    """GET a JSON path, throttled. None on 404."""
+def fetch(path: str, bad_request_ok: bool = False) -> dict | list | None:
+    """GET a JSON path, throttled. None on 404. With bad_request_ok, a 400 comes back as
+    {"error": <EverlookDB's message>} (its query API explains what to write instead)."""
     global _last
     with _lock:
         wait = MIN_GAP - (time.time() - _last)
@@ -65,6 +67,13 @@ def fetch(path: str) -> dict | None:
         except urllib.error.HTTPError as e:
             if e.code == 404:
                 return None
+            if e.code == 400 and bad_request_ok:
+                try:
+                    body = json.loads(e.read())
+                except ValueError:
+                    body = {}
+                err = body.get("error") if isinstance(body, dict) else None
+                return {"error": (err.get("message") if isinstance(err, dict) else err) or "EverlookDB could not read that query"}
             if e.code == 429 and attempt < 2:
                 time.sleep(2 + attempt * 3)
                 continue
@@ -291,3 +300,81 @@ def check_waypoints(wps: list[dict], max_dist: float = 8.0) -> list[str]:
                                  f"({s['x']}, {s['y']}), {d:.0f} map units from ({w['x']}, {w['y']})")
                 break
     return warns
+
+
+# ---------------------------------------------------------------- search and query (API v1)
+API = "/api/v1"
+SEARCH_KINDS = ("item", "spell", "quest", "npc", "enchant")
+
+
+def _abs(url):
+    return BASE + url if isinstance(url, str) and url.startswith("/") else url
+
+
+def _matches(j) -> list:
+    """The match list, whatever wrapper the API puts around it."""
+    if isinstance(j, list):
+        return j
+    if isinstance(j, dict):
+        for k in ("results", "matches", "items", "data", "rows"):
+            if isinstance(j.get(k), list):
+                return j[k]
+    return []
+
+
+def search(q: str, kind: str | None = None, limit: int = 20) -> list[dict]:
+    """EverlookDB's name search (not fuzzy: words from the name). kind: item, spell, quest, npc, enchant.
+    Each match: id, kind, name, a short detail and its page links (cached on disk)."""
+    params = {"q": q.strip(), "limit": max(1, min(int(limit), 100))}
+    if kind:
+        params["kind"] = kind
+    path = f"{API}/search?{urllib.parse.urlencode(params)}"
+    out = []
+    for m in _matches(_cached("search", path, path)):
+        if not isinstance(m, dict):
+            continue
+        row = {k: v for k, v in m.items() if isinstance(v, (str, int, float, bool)) and v not in ("", None)}
+        for k in ("url", "page", "md", "json"):
+            if k in row:
+                row[k] = _abs(row[k])
+        links = m.get("links") or m.get("urls")
+        if isinstance(links, dict):
+            row["links"] = {k: _abs(v) for k, v in links.items() if isinstance(v, str)}
+        if row.get("kind") and row.get("id") is not None:
+            row.setdefault("page", f"{BASE}/{row['kind']}/{row['id']}")
+        out.append(row)
+    return out
+
+
+def query(q: str, limit: int = 50) -> dict:
+    """EverlookDB's query language, e.g. 'quests | where zone has westfall | sort by level | project
+    name, level, xp, giver'. -> {columns, rows (at most `limit`), total, notes} or {error}.
+    Not cached: the auction tables change all day."""
+    j = fetch(f"{API}/query?{urllib.parse.urlencode({'q': q.strip(), 'format': 'json'})}", bad_request_ok=True)
+    if not isinstance(j, dict):
+        return {"error": "EverlookDB gave no answer for that query"}
+    if "error" in j:
+        return {"error": j["error"], "help": "Syntax: <table> | where <col> is/has/gt/lt <value> | sort by <col> [desc] | "
+                "top N by <col> | project <col>, <col>. Tables: items, spells, quests, npcs, enchants."}
+    rows = j.get("rows") or []
+    out = {k: j[k] for k in ("columns", "total", "notes") if k in j}
+    out["rows"] = rows[:limit]
+    if len(rows) > limit:
+        out["cut"] = f"showing {limit} of {len(rows)} rows; narrow the query or add 'take N'"
+    return out
+
+
+# Pages to open with the AI app's own web reader, or to show the player as the source.
+# We link to Wowhead; we don't fetch it (the project's rule: no Wowhead scraping).
+WOWHEAD_KINDS = ("quest", "item", "npc", "spell", "object", "zone")
+
+
+def links(kind: str, ident: int) -> dict:
+    i = int(ident)
+    out = {}
+    if kind in WOWHEAD_KINDS:
+        out["wowhead"] = f"https://www.wowhead.com/forever/{kind}={i}"
+    if kind in ("quest", "item", "npc", "spell", "zone"):
+        out["everlookdb"] = f"{BASE}/{kind}/{i}"
+        out["everlookdb_markdown"] = f"{BASE}/{kind}/{i}.md"
+    return out

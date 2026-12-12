@@ -47,7 +47,8 @@ mcp/wowguide_mcp/   MCP server + companion app
   server.py           tools (list in INSTRUCTIONS); game.py SavedVariables + plan file;
   db.py               baked data via the addon's own API.lua;
   coach.py            the guide's camp, profession and class coaches (same Lua) for coach_advice;
-  everlook.py/bnet.py online sources; companion.py background AI (auto-plan, /rob ask)
+  everlook.py/bnet.py online sources (EverlookDB pages, search and query; Blizzard API) and source
+                      links; companion.py background AI (auto-plan, /rob ask)
   local_ai.py         Ollama / llama.cpp / OpenAI-style servers: facts in, quest order out, our coordinates;
   web.py              the one HTTP helper for AI backends (standard library)
   wowpaths.py         the ONLY place that knows game/data locations: Windows / macOS / Linux (Wine)
@@ -55,7 +56,9 @@ mcp/wowguide_mcp/   MCP server + companion app
   clients.py          the AI apps we connect to (Claude Desktop/Code, ChatGPT desktop/Codex, Gemini CLI,
                       Grok Build, Cursor, Copilot, LM Studio): sign-in, settings file per OS, connect,
                       disconnect, status (used by install.py --connect, system_info, the companion)
-ai/                 playbooks the AI reads (served as playbook_*.md by list_research)
+ai/                 playbooks the AI reads (served as playbook_*.md by list_research; research.md is
+                    also the how_to_research tool and the rob://playbooks/research resource)
+skills/             Agent Skills (SKILL.md) for AI apps; clients.install_skills copies them on --connect
 tools/              install.py (any OS installer + --ai/--connect), update_forever_api (client name list),
                     migrate_names, crawlers, bake_db, import_npc_levels,
                     import_questie_drops, import_questie_quests, coverage_report (docs/QA/data-coverage.md),
@@ -120,7 +123,8 @@ reports has its output under `docs/QA/`.
   events via `ns.Log` (so the AI sees them), a pure function for the logic + a test in run_tests.py.
 * **New AI ability** = an MCP tool in server.py with `annotations=READ / READ_WEB / WRITES` (+ PLAN_TOOLS
   in companion.py if the background AI may use it) + a line in INSTRUCTIONS + the playbook that says
-  when to use it + run_mcp_tests.py.
+  when to use it + run_mcp_tests.py. A lookup tool also gets a line in `ai/research.md` (where it sits in
+  the source order) and in `skills/wow-forever-guide/SKILL.md`.
 * **New AI app** = an entry in `clients.CLIENTS` (settings path per OS from the vendor's docs, entry
   shape), a test in run_mcp_tests.py, a row in SETUP.md section 2 and
   `docs/research/2026-12-12_ai_connections.md`. A companion backend for it goes in `companion.RUNNERS`

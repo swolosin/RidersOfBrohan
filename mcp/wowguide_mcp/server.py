@@ -39,9 +39,15 @@ You are coaching a World of Warcraft: Forever player through the RidersOfBrohan 
 WoW: Forever is Blizzard's 2026 re-release (client 1.60.x, interface 16001): Classic-era content and
 quests with Forever-only changes (new quests, recipes, items, mechanics) on a modern retail engine.
 NEVER answer from Classic or retail memory - quest XP, NPC spots, recipe levels and items differ.
-Verify: quest XP with get_quest_xp (real Forever player data), item prices with get_prices,
-everything else with Wowhead's Forever pages (wowhead.com/forever/quest=<id>, /forever/item=<id>)
-or the research notes (list_research / read_research). Say when something is unverified.
+Looking things up (call how_to_research for the full playbook: sources, order, citing):
+  search_forever_db finds any quest, NPC, item, recipe or zone by name in our offline Forever data
+  and gives its id; then the offline tools below. Online: everlook_search / everlook_query
+  (EverlookDB, game client data), blizzard_quests (official), get_quest_xp, get_prices (TSM).
+  Open web (Wowhead comments, guides, hotfix news) is your own app's web search; source_links gives
+  the Wowhead Forever and EverlookDB pages for an id. A page counts only if it is about Forever
+  (Wowhead address has /forever/, or it says WoW Forever / build 1.60); Classic or retail pages are
+  hints, labelled as such. Give the source for anything the player acts on. Say when something is
+  unverified, and never invent ids, coordinates or numbers.
 
 The loop:
 1. The player types /rob sync in game (saves their state; the game only writes files on reload/logout).
@@ -478,6 +484,69 @@ def item_sources(item_ids: list[int]) -> dict:
 
 
 @mcp.tool(annotations=READ)
+def search_forever_db(query: str, kind: str | None = None, limit: int = 25) -> dict:
+    """Find anything in our offline WoW Forever data by name: quests, NPCs (mobs, trainers, vendors),
+    items, recipes and zones. Words from the name, any order and case ("hogger", "linen cloth",
+    "westfall stew"); kind = quest | npc | item | recipe | zone narrows it. Gives ids plus where
+    (quest giver / NPC spot), level and faction, ready for quest_details, quest_spots, npc_info,
+    item_sources or source_links. Try this first; go online only when it comes back empty."""
+    if kind and kind not in db.KINDS:
+        raise ValueError(f"kind must be one of {', '.join(db.KINDS)}")
+    hits = db.search(query, kind, max(1, min(limit, 100)))
+    note = None if hits else ("Nothing by that name in our Forever data. Try fewer words, everlook_search "
+                              "(EverlookDB also has spells and enchants), or a web search with 'WoW Forever'.")
+    return {"matches": hits, "note": note, "faction_codes": "A = Alliance, H = Horde, none = both"}
+
+
+@mcp.tool(annotations=READ_WEB)
+def everlook_search(query: str, kind: str | None = None, limit: int = 20) -> dict:
+    """EverlookDB's WoW Forever name search (game client data, current build): items, spells, quests,
+    NPCs and enchants, with ids and page links. Not fuzzy: use words from the name. kind = item |
+    spell | quest | npc | enchant. Use it when search_forever_db has nothing (spells, enchants,
+    items no quest uses) or to double-check an id."""
+    if kind and kind not in everlook.SEARCH_KINDS:
+        raise ValueError(f"kind must be one of {', '.join(everlook.SEARCH_KINDS)}")
+    try:
+        return {"matches": everlook.search(query, kind, limit), "source": "EverlookDB (everlookdb.com)"}
+    except Exception as e:  # noqa: BLE001 - network trouble is an answer, not a crash
+        return {"error": f"EverlookDB didn't answer: {e}"}
+
+
+@mcp.tool(annotations=READ_WEB)
+def everlook_query(query: str, limit: int = 50) -> dict:
+    """Lists and filters over EverlookDB's WoW Forever tables (items, spells, quests, npcs, enchants)
+    in its query language: <table> | where <col> is/has/gt/lt/between/in/like <value> | sort by <col>
+    [desc] | top N by <col> | take N | project <col>, <col>. Values with spaces in quotes; combine
+    with and/or/not. Examples: 'items | where slot is trinket and quality is rare | top 10 by ilvl',
+    'quests | where zone has westfall | sort by level | project name, level, xp, giver',
+    'npcs | where teaches has "Bite 6" | project name, level, zone'. A wrong column name comes back
+    as an error that says what to write instead."""
+    try:
+        return everlook.query(query, max(1, min(limit, 200))) | {"source": "EverlookDB (everlookdb.com)"}
+    except Exception as e:  # noqa: BLE001
+        return {"error": f"EverlookDB didn't answer: {e}"}
+
+
+@mcp.tool(annotations=READ)
+def source_links(kind: str, ids: list[int]) -> dict:
+    """Pages for WoW Forever ids, to read with your own web tool or to show the player as the source:
+    Wowhead's Forever page (player comments, recent changes) and EverlookDB's page (plus a compact
+    .md version). kind = quest | item | npc | spell | object | zone. We link to Wowhead; this server
+    doesn't fetch it."""
+    if kind not in everlook.WOWHEAD_KINDS:
+        raise ValueError(f"kind must be one of {', '.join(everlook.WOWHEAD_KINDS)}")
+    return {str(i): everlook.links(kind, i) for i in ids[:50]}
+
+
+@mcp.tool(annotations=READ)
+def how_to_research() -> str:
+    """How to look things up for a WoW Forever player: which sources to trust and in what order, when
+    to use our offline data and when to search the web, how to tell a page is about Forever and not
+    Classic or retail, and how to cite. Read it before researching anything the player will act on."""
+    return (PLAYBOOKS / "research.md").read_text(encoding="utf-8")
+
+
+@mcp.tool(annotations=READ)
 def get_quest_xp(quest_ids: list[int]) -> dict:
     """Full Forever XP and quest level for quest IDs: our baked Forever data, overridden by QuestieDB's
     traces of real Forever players when Questie is installed. XP is reduced if the player is well
@@ -588,6 +657,27 @@ def plan_my_session() -> str:
             "what's complete), recent events and errors. Read playbook_leveling.md, then plan my fastest next 30-60 minutes using real "
             "Forever data (get_quest_xp, Wowhead Forever, research notes), write it with set_plan, and tell me "
             "what to do and to /reload.")
+
+
+@mcp.prompt()
+def research(question: str) -> str:
+    """Look something up for my WoW Forever character, the right way."""
+    return (f"My question about WoW: Forever: {question}\n\nCall how_to_research first and follow it: our offline "
+            "Forever data (search_forever_db and friends) first, then EverlookDB and Blizzard, then the web with "
+            "'WoW Forever' in the search. Check every page is about Forever, not Classic or retail. Answer first, "
+            "then the source in a few words for anything I'll act on.")
+
+
+@mcp.resource("rob://playbooks/research", name="research", title="How to research WoW Forever",
+              description="Sources, their order, Forever checks and citing.", mime_type="text/markdown")
+def research_playbook() -> str:
+    return (PLAYBOOKS / "research.md").read_text(encoding="utf-8")
+
+
+@mcp.resource("rob://skill", name="skill", title="WoW Forever guide skill",
+              description="The short guide every AI app gets as a skill file.", mime_type="text/markdown")
+def skill_file() -> str:
+    return (ROOT / "skills" / "wow-forever-guide" / "SKILL.md").read_text(encoding="utf-8")
 
 
 def main():

@@ -265,6 +265,83 @@ with tempfile.TemporaryDirectory() as tmp:
         cd_path.write_text('{"mcpServers": null}', encoding="utf-8")
         check("clients: odd mcpServers value left alone", "left" in clients.connect(cd) and clients.status(cd) != "connected")
 
+        # skills: copied next to the connection, never over a folder that isn't ours, removed with it
+        gm = clients.BY_ID["gemini"]
+        msg = clients.connect(gm)
+        sk = home / ".gemini" / "skills" / "wow-forever-guide" / "SKILL.md"
+        check("skills: connect adds our skill", sk.is_file() and "Skill wow-forever-guide added" in msg, msg)
+        check("skills: overview says installed", any(r.get("skill") == "installed" for r in clients.overview() if r["id"] == "gemini"))
+        check("skills: reconnect keeps it", "Skill" in clients.connect(gm) and sk.is_file())
+        check("skills: disconnect removes it", "removed" in clients.disconnect(gm) and not sk.parent.exists())
+        sk.parent.mkdir(parents=True)
+        sk.write_text("---\nname: wow-forever-guide\n---\nsomeone else's\n", encoding="utf-8")
+        check("skills: a folder that isn't ours is left alone", "isn't ours" in clients.connect(gm) and "someone else" in sk.read_text(encoding="utf-8"))
+        clients.disconnect(gm)
+        check("skills: ... and kept on disconnect", sk.is_file())
+        check("skills: Codex reads ~/.agents/skills", clients.BY_ID["codex"].skills_dir() == home / ".agents" / "skills")
+        check("skills: Copilot follows COPILOT_HOME", clients.BY_ID["copilot"].skills_dir() == home / ".copilot" / "skills")
+        check("skills: no skills folder, no note", clients.install_skills(clients.BY_ID["grok"]) == "")
+        z = clients.skill_zip(home / "s.zip")
+        import zipfile
+        check("skills: zip holds the skill folder", "wow-forever-guide/SKILL.md" in zipfile.ZipFile(z).namelist())
+
+import re  # noqa: E402
+
+for skill in clients.our_skills():
+    text = (skill / "SKILL.md").read_text(encoding="utf-8")
+    front = dict(re.findall(r"^(name|description): (.*)$", text.split("---")[1], re.M))
+    check(f"skill {skill.name}: name matches folder (Agent Skills rule)", front.get("name") == skill.name
+          and re.fullmatch(r"[a-z0-9-]{1,64}", skill.name) is not None, front)
+    check(f"skill {skill.name}: description 1-1024 chars", 0 < len(front.get("description", "")) <= 1024)
+    check(f"skill {skill.name}: carries our mark", clients.SKILL_MARK in text)
+check("skills: at least one ships", bool(clients.our_skills()))
+
+# ---------------------------------------------------------------- looking things up (search, EverlookDB, links)
+from wowguide_mcp import local_ai  # noqa: E402
+
+hits = db.search("hogger")
+check("search: Hogger the NPC first", hits and hits[0]["kind"] == "npc" and hits[0]["id"] == 448, hits[:2])
+check("search: any order and case", db.search("CLOTH linen", "item")[0]["id"] == 2589)
+check("search: kind narrows", all(h["kind"] == "quest" for h in db.search("defias", "quest")))
+check("search: empty query, no matches", db.search("   ") == [])
+check("search: quests say where the giver is", "giver_at" in db.search("westfall stew", "quest")[0])
+check("search tool: says what to try when empty", server.search_forever_db("zzqqxx")["note"])
+try:
+    server.search_forever_db("x", kind="spaceship")
+    check("search tool: rejects an unknown kind", False)
+except ValueError:
+    check("search tool: rejects an unknown kind", True)
+
+with mock.patch.object(everlook, "_cached", return_value={"results": [
+        {"id": 2589, "kind": "item", "name": "Linen Cloth", "detail": "common", "url": "/item/2589/linen-cloth"},
+        "junk", {"id": 2963, "kind": "spell", "name": "Bolt of Linen Cloth", "nested": {"x": 1}}]}):
+    rows = everlook.search("linen")
+check("everlook search: unwraps results", [r["id"] for r in rows] == [2589, 2963], rows)
+check("everlook search: relative links made absolute", rows[0]["url"] == "https://everlookdb.com/item/2589/linen-cloth")
+check("everlook search: page link when none given", rows[1]["page"] == "https://everlookdb.com/spell/2963")
+check("everlook search: nested values dropped", "nested" not in rows[1])
+with mock.patch.object(everlook, "_cached", return_value=[{"id": 1, "kind": "npc", "name": "A"}]):
+    check("everlook search: plain list works too", everlook.search("a")[0]["name"] == "A")
+with mock.patch.object(everlook, "fetch", return_value={"error": "no column 'lvl'; did you mean level?"}):
+    r = everlook.query("quests | where lvl gt 5")
+check("everlook query: error comes back with help", "level" in r["error"] and "Syntax" in r["help"], r)
+with mock.patch.object(everlook, "fetch", return_value={"columns": ["name"], "rows": [[str(i)] for i in range(80)], "total": 80}):
+    r = everlook.query("quests", limit=10)
+check("everlook query: rows cut with a note", len(r["rows"]) == 10 and "80" in r["cut"] and r["total"] == 80, r.keys())
+with mock.patch.object(everlook, "search", side_effect=OSError("offline")):
+    check("everlook tool: network trouble is an answer", "offline" in server.everlook_search("x")["error"])
+links = server.source_links("quest", [176])["176"]
+check("links: Wowhead Forever page", links["wowhead"] == "https://www.wowhead.com/forever/quest=176")
+check("links: EverlookDB page and markdown", links["everlookdb"].endswith("/quest/176") and links["everlookdb_markdown"].endswith(".md"))
+check("links: objects only on Wowhead", list(everlook.links("object", 5)) == ["wowhead"])
+guide = server.how_to_research()
+check("research playbook: Forever checks and order", "/forever/" in guide and "search_forever_db" in guide and "Classic" in guide)
+check("research playbook: listed with the others", "playbook_research.md" in server.list_research())
+names = {t.name for t in asyncio.run(server.mcp.list_tools())}
+check("companion offers only tools that exist", set(companion.PLAN_TOOLS) <= names, set(companion.PLAN_TOOLS) - names)
+check("local models offered only tools that exist", set(local_ai.ASK_TOOLS) <= names, set(local_ai.ASK_TOOLS) - names)
+check("instructions point at the research tools", all(t in server.INSTRUCTIONS for t in ("how_to_research", "search_forever_db", "everlook_search", "source_links")))
+
 # ---------------------------------------------------------------- local models (Ollama, llama.cpp, OpenAI-style)
 import http.server  # noqa: E402
 import json  # noqa: E402
