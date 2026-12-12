@@ -99,7 +99,9 @@ Local support is new and bigger AIs still write smarter routes, so tell us which
 - **Two addons:** `RidersOfBrohan` (guide) and `RidersOfBrohan_Data` (Forever quest data). Keep whatever
   interface you like: ElvUI, Blizzard's, anything.
 - **MCP server** (`mcp/`): the bridge any MCP-capable AI uses to read your character and write your plan:
-  quest data, XP, NPC services, profession plans, gathering spots, map focus.
+  quest data, XP, NPC services, profession plans, gathering spots, map focus. Most questions take one
+  offline call: `answer_context` to start, `lookup` for anything by name (typos fine). Full tool list
+  in [SETUP.md](SETUP.md#what-the-ai-can-do-mcp-tools).
 - **Companion** (`Start Companion`): runs the AI in the background with whichever app you're signed in
   to: Claude Code, Codex (ChatGPT plan), Gemini CLI, Grok Build, a local model (Ollama, llama.cpp,
   LM Studio), or an OpenAI API key as a last resort.

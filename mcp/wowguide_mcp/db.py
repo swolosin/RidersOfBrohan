@@ -110,12 +110,14 @@ def find_service(query: str, faction: str, zone: str | None = None, x: float | N
     map_id = zone_id(zone) if zone else None
     hits = ns.DB.FindService(query, FACTION.get(faction, faction), map_id, x, y)
     out = []
-    for i in range(1, min(limit, len(hits)) + 1):
+    for i in range(1, len(hits) + 1):
         h = hits[i]
         n = h.npc
         out.append({"npc": h.id, "name": n.n, "title": n.t, "services": _py(n.sv), "trains": n.tr, "sells": n.se,
                     "at": _loc(n.c), "distance_map_pct": None if h.dist == float("inf") else round(h.dist, 1)})
-    return out
+    if map_id and x is None:   # a zone without a position: that zone's NPCs first (DB.FindService only sorts by distance)
+        out.sort(key=lambda r: (r["at"] or {}).get("mapID") != map_id)
+    return out[:limit]
 
 
 def leveling_recipes(profession: str, skill: int, limit: int = 8) -> list[dict]:

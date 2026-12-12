@@ -16,7 +16,11 @@ answer, check that it is about **WoW: Forever**, and say where it came from in a
 1. **The player's own state** (`get_character`): level, zone, quest log, professions, bags. It is
    the truth about them; nothing on the web overrides it.
 2. **Our Forever data, offline** (fast, and it is what the in-game arrow uses):
-   `search_forever_db` finds any quest, NPC, item, recipe or zone by name and gives its id.
+   `lookup` finds any quest, NPC, item, recipe, zone, dungeon or service by name, typos and partial
+   names fine, and gives the winner's facts in the same call (where, level, who drops it, quests it
+   gives, keep or sell). `answer_context` is the one call to start with the player's own state.
+   `item_info` and `zone_info` answer item and zone questions whole; `search_forever_db` lists plain
+   name matches with ids.
    Then `quest_details`, `quest_spots`, `available_quests`, `recommend_zones`, `find_npc_service`,
    `profession_plan`, `gathering_spots`, `get_quest_xp`, `best_xp_quests`, `quest_story`,
    `travel_plan` (how to get there from the synced position: the game's own planner, estimated times).
@@ -62,8 +66,9 @@ Discovery runes, Hardcore rules, Anniversary realm talk. A Classic page can stil
 ## Searching well
 - Web searches: put "WoW Forever" in the query, or `site:wowhead.com/forever`. Search by the
   English name and, once you have it, by id (ids are the same everywhere; names collide).
-- `search_forever_db` and `everlook_search` match words from the name, not typos. Try fewer words
-  ("Westfall Stew", not "the stew quest in Westfall").
+- `lookup` forgives typos, partial words, joined words and missing apostrophes, and drops question
+  words ("where do I get silverleaf" works). `search_forever_db` falls back to the same matching when
+  its exact search is empty. `everlook_search` matches words from the name, not typos: try fewer words.
 - Two quests can share a name (Alliance and Horde copies, chain parts). Check faction, level and
   giver before you send the player anywhere.
 

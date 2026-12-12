@@ -10,10 +10,21 @@ Forever-only quests, recipes, items, zones and camping, client 1.60.x. It is not
 Hardcore, Season of Discovery, Anniversary, Cataclysm or MoP Classic, or retail. Never answer a fact
 they will act on from memory: look it up.
 
+## Start here (fastest path, offline, one call each)
+- **`answer_context`**: start of a chat or session. Their level, zone, quest log with where to go for
+  each, quests to pick up nearby, the nearest inn, flight master and repair, best zones, alerts.
+- **`lookup("<name or question>")`**: any quest, NPC, item, recipe, zone, dungeon or service. Typos,
+  partial names and missing apostrophes are fine ("linnen cloth", "hoggers", "sfk", "nearest
+  innkeeper", "horde flight master ashenvale"). `best` holds the answer; `ambiguous` means pick from
+  `hits`; `next` names the tool for more.
+- **`item_info`** (drops, herb or ore zones, what uses it, keep or sell), **`zone_info`** (quests for a
+  level, flight masters, inns), **`quest_details`** (takes quest names too).
+
 ## Tools (the wow-forever-guide MCP server, if it's connected)
-- **Them:** `get_character` (after they type `/rob sync` in game), `get_plan`. "Can I afford
+- **Them:** `answer_context` (small), `get_character` (after they type `/rob sync` in game; bags,
+  spells, events, full profile), `get_plan`. "Can I afford
   training?": its `training` (trainable now and next, costs, gold, shortfall, riding goal).
-- **Find anything by name, offline:** `search_forever_db` (quests, NPCs, items, recipes, zones; gives ids).
+- **Find anything by name, offline:** `lookup` (above); `search_forever_db` (plain list of name matches with ids).
 - **Offline Forever data:** `quest_details`, `quest_spots`, `available_quests`, `recommend_zones`,
   `find_npc_service`, `profession_plan`, `gathering_spots`, `get_quest_xp`, `best_xp_quests`,
   `quest_story`, `quest_history`, `coach_advice`, `travel_plan` (fastest way to a place or a quest: run or

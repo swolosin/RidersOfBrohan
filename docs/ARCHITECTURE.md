@@ -62,6 +62,8 @@ RidersOfBrohan_Data/      baked data, load-on-demand (generated - never hand-edi
 mcp/wowguide_mcp/   MCP server + companion app
   server.py           tools (list in INSTRUCTIONS); game.py SavedVariables + plan file;
   db.py               baked data via the addon's own API.lua;
+  lookup.py           the fast path for agents: typo-tolerant names over db.py's index (+ dungeons), compact
+                      answers (lookup, item_info, zone_info, answer_context); tools/retrieval_audit.py counts calls
   coach.py            the guide's camp, profession, class, party and training coaches (same Lua) for coach_advice;
                       training_summary (get_character's training: can they afford it);
                       party_summary (get_character's party) and quest_score (kill quests x1.2 when
