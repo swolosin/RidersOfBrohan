@@ -121,10 +121,28 @@ function W.List()
 	return db.wrongSpots
 end
 
+-- Reports by quest, rebuilt when the list changes (the arrow asks for every camp every 2 seconds).
+local byQuest, seenList, seenN, seenLast
+local function ForQuest(list, questID)
+	if seenList ~= list or seenN ~= #list or seenLast ~= list[#list] then
+		byQuest, seenList, seenN, seenLast = {}, list, #list, list[#list]
+		for _, r in ipairs(list) do
+			if type(r) == "table" and r.questID then
+				local l = byQuest[r.questID] or {}
+				l[#l + 1] = r
+				byQuest[r.questID] = l
+			end
+		end
+	end
+	return byQuest[questID]
+end
+
 -- true when the player reported this exact spot (map percent) wrong for this quest and kind
 function W.Excluded(questID, kind, mapID, x, y)
-	if not (ns.db and ns.db.wrongSpots and ns.db.wrongSpots[1]) then return false end
-	return W.Match(ns.db.wrongSpots, questID, kind, mapID, x, y) ~= nil
+	local list = ns.db and ns.db.wrongSpots
+	if not (list and list[1] and questID) then return false end
+	local mine = ForQuest(list, questID)
+	return mine ~= nil and W.Match(mine, questID, kind, mapID, x, y) ~= nil
 end
 
 -- The map's width and height in yards (from the client's world positions of its corners), or nil.

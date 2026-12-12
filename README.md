@@ -111,6 +111,7 @@ Blizzard's design, and it keeps your account safe.
 | `/rob plan` | ask the companion for a new plan (`/reload` when ready) |
 | `/rob ask <question>` | ask your AI; the answer appears after the next `/reload` |
 | `/rob next`, `/rob skip` | repeat the current step, skip it for 5 minutes |
+| `/rob wrong [note]` | the arrow's spot is wrong (quest giver not there, empty camp, item doesn't drop): marks it for all your characters and the arrow moves to the next spot; your AI sees the reports. `/rob wrong undo` reverts the last one, `list` shows them, `clear` empties |
 | `/rob map focus\|nearby\|all` | how busy the map is |
 | `/rob map herbs on\|off`, `/rob extras on\|off` | gathering layer, adding good quests on your way |
 | `/rob find <what>` | nearest trainer, vendor, flight master, innkeeper... |

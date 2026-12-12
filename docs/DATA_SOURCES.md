@@ -27,6 +27,27 @@ The full data check of 2026-12-12 (method, sample, results, what's left to revie
 
 Could not read (HTTP 403): overgear.com Forever 1-60 guide, icy-veins Forever leveling news.
 
+## Player reports (/rob wrong)
+When the arrow points at a spot that's wrong for Forever, players type `/rob wrong [note]`. Reports
+are kept per account in `WTF/Account/<account>/SavedVariables/RidersOfBrohan.lua`
+(`RidersOfBrohanDB.wrongSpots`): quest, kind (giver / turnin / objective / plan), map, x, y, the map's
+size in yards, NPC id, note, date, addon version, the player's level and faction and how far they
+stood from the spot. No character name. The arrow and the AI already avoid those spots for that
+player; a data fix helps everyone. To turn reports into fixes (no network needed):
+
+1. Collect the account files (players can send theirs; `read_state.py` JSON works too).
+2. `uv run --directory mcp python ../tools/wrong_spots_report.py <files...>` merges reports of the
+   same quest and kind within 40 yards and prints a checklist: our data's spot for that quest, the
+   reports (date, version, level, faction, distance, note), "strong" when two or more players stood
+   at the spot, and the likely fix.
+3. Check each one against a Forever source (`search_forever_db`, EverlookDB, Wowhead's Forever page and
+   its comments, or in game). A single report, or one from far away, is a lead, not a fact.
+4. Giver or turn-in in the wrong place: `Fix(<id>, "sl" | "el", { map, x, y })` in
+   `RidersOfBrohan_Data/Fixes.lua`, with the source and date, UNCONFIRMED, plus a row in the in-game
+   test plan. Hidden by a prerequisite: fix `pre` / `preAny` the same way. A mob or drop that isn't
+   there is a bake or upstream problem: note it under `docs/QA/results/` and tell the source.
+5. Don't commit the reports, their notes (players' own words) or account names.
+
 ## To improve next
 * Verify hub coordinates in game (`/rob way` + report back) and fix `Data/Zones.lua`.
 * Hubs + gathering data for Zephras Isle, Riverglades, Shen'dralas, Mount Hyjal.

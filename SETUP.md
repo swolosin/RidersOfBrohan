@@ -145,6 +145,7 @@ screenshot key (Print Screen) and the AI reads the newest picture from the game'
 | `/rob auto on` / `/rob auto off` | quest accept/turn-in, vendor selling, repair (hold Shift at an NPC to do it yourself) |
 | `/rob ah` | what's worth posting on the auction house. At the AH a list opens next to the window: click an item and the amount and price are filled in, then you press Create Auction (with TSM, switch to the WoW UI first) |
 | `/rob skip`, `/rob next` | skip the current step, repeat the instruction |
+| `/rob wrong [note]` | the spot is wrong (nobody there, nothing drops): mark it and the arrow moves on (`/rob wrong undo`, `list`, `clear`) |
 | Shift-drag the arrow | move it (`/rob arrow reset` puts it back) |
 
 ## What the AI can do (MCP tools)

@@ -16,6 +16,7 @@ companion noticing a finished/outleveled plan). Read `get_character` -> `log` (r
 | `extra_quest` (the addon added a good on-route quest) | Your last plan missed it. Put it in the next one, and check quest givers at every stop |
 | `extra_dropped` (the player skipped an added quest) | Put it in skip_quests. If it happens a lot, raise `set_focus` min_xp_pct |
 | `not_offered` (the NPC didn't have the quest the arrow wanted) | Our data is wrong or a prerequisite is missing. Take it out of the next plan; check `starts_from_item` and `previous` |
+| `wrong_spot` / `wrong_spot_undo` (the player typed `/rob wrong`: that giver, turn-in, camp or plan step was wrong) | A player report: plan around that spot (the `wrong_spots` tool has the details; `quest_spots` puts it last), and suggest they report the data fix |
 | `story` (the player typed /rob story) or they ask "why am I doing this?" | `quest_story` (the chain, part N of M, with the quest text they read) and `quest_history`; tell it as a story with the lore, in a few sentences |
 | bags nearly full | Sell list (`set_plan` sell_plan), bank trip, items for professions. Don't mark profession reagents or quest items vendor: the addon keeps them anyway and `set_plan` warns. |
 
