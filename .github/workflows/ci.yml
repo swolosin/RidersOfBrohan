@@ -33,3 +33,9 @@ jobs:
         run: uv run --directory mcp python ../tests/run_all.py
         env:
           PYTHONUTF8: "1"
+      - name: Package, then install from the zip into a scratch _forever_ folder
+        # builds dist/RidersOfBrohan.zip from git-tracked files, unzips it, runs its installer against a
+        # fake game folder with a scratch HOME and checks every file each .toc lists arrived
+        run: uv run --directory mcp python ../tools/package.py --verify
+        env:
+          PYTHONUTF8: "1"

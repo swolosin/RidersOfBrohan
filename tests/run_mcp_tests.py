@@ -294,6 +294,27 @@ with tempfile.TemporaryDirectory() as tmp:
                   and (addons / "RidersOfBrohan" / "Data" / "Plan.lua").read_text(encoding="utf-8") == "-- my plan\n"
                   and not [p.name for p in addons.iterdir() if p.name.startswith(".")], str(e))
 
+# ---------------------------------------------------------------- the zip for friends (tools/package.py)
+sys.path.insert(0, str(REPO / "tools"))
+import zipfile  # noqa: E402
+
+import package  # noqa: E402
+
+with tempfile.TemporaryDirectory() as tmp:
+    z = package.build(pathlib.Path(tmp) / "R.zip")
+    with zipfile.ZipFile(z) as zf:
+        names = zf.namelist()
+    check("package: LICENSE and README.md ship", "RidersOfBrohan/LICENSE" in names and "RidersOfBrohan/README.md" in names)
+    check("package: no caches, venvs or backups", not [n for n in names if any(x in n for x in (".ruff_cache", ".venv", "__pycache__", ".bak", ".tmp"))])
+    check("package: blank per-player files", zipfile.ZipFile(z).read("RidersOfBrohan/RidersOfBrohan/Data/Plan.lua").decode().count('updated = ""') == 1)
+    check("package: installs from the zip, every .toc file present", package.verify(z) == [])
+    with mock.patch.object(package, "_git_files", return_value=None):
+        walked = package.repo_files()
+    check("package: without git, the walk skips caches and player files", walked and not [f for f in walked if package.skipped(f)]
+          and not [f for f in walked if f.startswith("mcp/.venv")], [f for f in walked if ".venv" in f][:3])
+check("package: skip rules", package.skipped("RidersOfBrohan/Data/Companion.tmp") and package.skipped("mcp/.ruff_cache/x")
+      and package.skipped("RidersOfBrohan/Data/Plan.lua.bak") and not package.skipped("RidersOfBrohan/Core.lua"))
+
 # ---------------------------------------------------------------- connecting AI apps (clients.py)
 import json  # noqa: E402
 import tomllib  # noqa: E402
