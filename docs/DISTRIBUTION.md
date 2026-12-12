@@ -32,7 +32,7 @@ with the user's subscription. Table, sources and decisions: `docs/research/2026-
 - **ChatGPT web**: developer-mode connectors are remote (HTTPS) only and plan-gated; local servers don't
   load. Not worth a tunnel. Point ChatGPT users at the ChatGPT desktop app / Codex, which share one config.
 - **AGENTS.md** at repo root (Codex, Cursor, Copilot, Jules, Aider, Windsurf, Zed read it; Claude Code
-  behind a flag, so keep CLAUDE.md pointing at it). Tells any coding agent how to install, connect and
+  behind a flag, so keep CLAUDE.md pointing at it; GEMINI.md does the same for Gemini CLI). Tells any coding agent how to install, connect and
   run the /rob sync loop.
 
 ## Platforms

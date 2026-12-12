@@ -16,8 +16,9 @@ together.
    house for the player. That gets people banned, and it isn't the game.
 2. **Forever, not Classic.** WoW: Forever changed quests, XP, recipes and items. Check facts against
    Forever data (the MCP tools, `RidersOfBrohan_Data`), not memory of Classic or retail.
-3. **Every platform.** It has to work on Windows, macOS and Linux. OS paths only through
-   `mcp/wowguide_mcp/wowpaths.py`.
+3. **Every platform, every AI.** It has to work on Windows, macOS and Linux. OS paths only through
+   `mcp/wowguide_mcp/wowpaths.py` (game) and `mcp/wowguide_mcp/clients.py` (AI apps). AI apps connect
+   with the user's own sign-in; no feature should need an API key when the app's subscription works.
 4. **Keep it green.** `uv run --directory mcp python ../tests/run_all.py` must say "All checks passed."
 5. **Be kind.** We're all here to have a good time.
 
