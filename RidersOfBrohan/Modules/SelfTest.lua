@@ -119,6 +119,15 @@ function T.Run()
 		local list = ns.Professions.Advice(ns.Professions.Context())
 		return true, ("%d tip(s)%s"):format(#list, list[1] and (": " .. list[1].text) or "")
 	end)
+	-- class trainer reading (Trainer.lua; in-game tests TR1-TR6). Only reads: never BuyTrainerService.
+	try("trainer api", function()
+		local have = GetNumTrainerServices and GetTrainerServiceInfo and GetTrainerServiceCost and GetTrainerServiceLevelReq
+		local c = ns.char and ns.char.training
+		return have and true or false, ("IsTradeskillTrainer=%s C_Trainer.GetTrainerType=%s coin text=%s riding skill %d=%s; last visit: %s"):format(
+			tostring(IsTradeskillTrainer ~= nil), tostring(C_Trainer ~= nil and C_Trainer.GetTrainerType ~= nil),
+			tostring(C_CurrencyInfo ~= nil and C_CurrencyInfo.GetCoinText ~= nil), ns.Trainer.RIDING_SKILL, tostring(ns.Trainer.RidingRank()),
+			c and c.seenAt and ("level %s, %d level(s) listed, trainer type %s"):format(tostring(c.seenLevel), #(c.levels or {}), tostring(c.trainerType)) or "none")
+	end)
 	try("bags", function()
 		local free, total = ns.State.BagSpace()
 		return total > 0, ("%d/%d free"):format(free, total)

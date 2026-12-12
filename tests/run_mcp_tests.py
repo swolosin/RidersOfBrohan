@@ -930,6 +930,30 @@ with tempfile.TemporaryDirectory() as tmp, mock.patch.object(game, "load_charact
     trav = server.get_character()["snapshot"]["profile"]["logistics"]["travel"]
     check("get_character: travel nodes and inn shown, zone corners summarised", trav["nodes"][0]["n"] == "Darkshire" and trav["bind"]["n"] == "Far Inn"
           and isinstance(trav["rects"], str) and "3 zones" in trav["rects"], trav.get("rects"))
+# training budget: get_character's training and coach_advice's training lines, from the addon's own Trainer.lua
+tr_none = coach.training_summary({"level": 14, "money": 3000, "class": "PRIEST"})
+check("training: no trainer visit -> estimate, flagged, riding goal at 40", tr_none["now"]["estimate"] and "estimate" in tr_none["source"]
+      and all(n["estimate"] for n in tr_none["next"]) and [n["level"] for n in tr_none["next"]] == [16, 18] and tr_none["riding"]["level"] == 40, tr_none)
+TRAINED = copy.deepcopy(CHAR)
+TRAINED["selftest"] = None
+TRAINED["snapshot"].update({"level": 14, "money": 1500, "class": "PRIEST"})
+TRAINED["snapshot"]["profile"] = {"completed": [], "training": {"seenLevel": 14, "seenAt": 1000, "hidesUnavailable": False, "ridingRank": 0,
+                                  "levels": [{"level": 14, "cost": 2000, "count": 2, "names": ["Renew (Rank 1)"]},
+                                             {"level": 16, "cost": 2500, "count": 3}]}}
+ts = coach.training_summary(TRAINED["snapshot"])
+check("training: from the trainer list -> now, next, shortfall in copper and gold text",
+      ts["now"] == {"cost": 2000, "count": 2, "gold": "20s", "estimate": False} and not ts["can_afford_now"] and ts["short_now"] == 500
+      and ts["next"][0] == {"level": 16, "cost": 2500, "count": 3, "gold": "25s", "estimate": False} and ts["next"][1]["estimate"]
+      and "level 14" in ts["source"] and ts["money_gold"] == "15s", ts)
+with tempfile.TemporaryDirectory() as tmp, mock.patch.object(game, "load_character", side_effect=lambda *a, **k: copy.deepcopy(TRAINED)), \
+     mock.patch.object(game, "NOTES", pathlib.Path(tmp) / "Plan.lua"), mock.patch.object(wowpaths, "data_dir", return_value=pathlib.Path(tmp)):
+    got = server.get_character()["snapshot"]
+    check("training: get_character answers 'can I afford training?'", got["training"]["short_now"] == 500 and got["training"]["can_afford_now"] is False
+          and "training" not in (got.get("profile") or {}), got.get("training"))
+    adv = server.coach_advice()
+    tl = adv.get("training", [])
+    check("training: coach_advice carries the /rob train lines, no colour codes", any("Trainable now: 2 spells, about 20s" in t for t in tl)
+          and any("5s short" in t for t in tl) and any("Riding at 40" in t for t in tl) and not any("|c" in t for t in tl), tl)
 
 print()
 print(f"{failed} failed" if failed else "All MCP tests passed.")

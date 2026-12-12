@@ -130,6 +130,8 @@ the spirit and the short ground rules.
 - Never add features that press keys, move, target, cast, or post or buy on the auction house for the
   player. That's botting and risks their account. Filling in a form the player then submits is fine
   (`Modules/Auction.lua` sets item, amount and price; only the player presses Create Auction).
+  Trainers are read, never used: `Modules/Trainer.lua` reads the class trainer list the player opened
+  for `/rob train`; never call `BuyTrainerService` or any other purchase.
 - Local models (`mcp/wowguide_mcp/local_ai.py`) get facts and a JSON schema, not the full tool set. Keep
   it that way: the model picks and orders quests, our code supplies every zone and coordinate. For
   questions (`/rob ask`) they get a few read-only lookups (`ASK_TOOLS`), including `search_forever_db`

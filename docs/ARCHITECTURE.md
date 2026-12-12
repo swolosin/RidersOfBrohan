@@ -29,6 +29,9 @@ RidersOfBrohan/        the guide (always on)               -> junctioned into th
     Camp              camping coach (/rob camp): unlock, campfire tier, profession objects, rested XP
     Professions       profession coach (/rob prof): rank caps, training due, gathering behind level
     ClassCoach        class coach (/rob class): pet, totem, stance and form quests, class pacing notes
+    Trainer           training budget (/rob train): reads the class trainer list you open (never buys) into
+                      ns.char.training; cost now / next two levels, level-up and auction house reminders,
+                      riding goal (Data/Upgrades.lua), nearest class trainer; coach.py loads the same file
     Party             party coach (/rob party, once per session on GROUP_ROSTER_UPDATE): shared kills vs
                       per-player quest drops, level gaps and dungeon XP; State.Party snapshots size, raid
                       flag and each member's level and class (no names)
@@ -59,7 +62,8 @@ RidersOfBrohan_Data/      baked data, load-on-demand (generated - never hand-edi
 mcp/wowguide_mcp/   MCP server + companion app
   server.py           tools (list in INSTRUCTIONS); game.py SavedVariables + plan file;
   db.py               baked data via the addon's own API.lua;
-  coach.py            the guide's camp, profession, class and party coaches (same Lua) for coach_advice;
+  coach.py            the guide's camp, profession, class, party and training coaches (same Lua) for coach_advice;
+                      training_summary (get_character's training: can they afford it);
                       party_summary (get_character's party) and quest_score (kill quests x1.2 when
                       grouped, used by local_ai.candidates)
   travel.py           the guide's travel planner (Modules/Logistics.lua L.Travel, same Lua) for travel_plan:

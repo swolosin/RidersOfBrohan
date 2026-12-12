@@ -1,8 +1,9 @@
-"""The guide's camping, profession and class coaches, for the AI.
+"""The guide's camping, profession, class and training coaches, for the AI.
 
-Loads the addon's own pure Lua (Data/Camping.lua, Data/Professions.lua, Data/ClassMilestones.lua and
-the matching Modules/) next to the baked data, so the AI says exactly what `/rob camp`, `/rob prof`
-and `/rob class` say in game. Reads only the synced snapshot; nothing here touches the game.
+Loads the addon's own pure Lua (Data/Camping.lua, Data/Professions.lua, Data/ClassMilestones.lua,
+Data/Upgrades.lua and the matching Modules/) next to the baked data, so the AI says exactly what
+`/rob camp`, `/rob prof`, `/rob class` and `/rob train` say in game. Reads only the synced snapshot;
+nothing here touches the game.
 """
 from __future__ import annotations
 
@@ -12,8 +13,8 @@ from . import db
 
 COLOR = re.compile(r"\|c[0-9a-fA-F]{8}|\|r")
 
-FILES = ("Data/Camping.lua", "Data/Professions.lua", "Data/ClassMilestones.lua",
-         "Modules/Camp.lua", "Modules/Professions.lua", "Modules/ClassCoach.lua", "Modules/Party.lua")
+FILES = ("Data/Camping.lua", "Data/Professions.lua", "Data/ClassMilestones.lua", "Data/Upgrades.lua",
+         "Modules/Camp.lua", "Modules/Professions.lua", "Modules/ClassCoach.lua", "Modules/Party.lua", "Modules/Trainer.lua")
 _cache: dict = {}
 
 
@@ -70,8 +71,11 @@ def advice(snap: dict, w: dict) -> dict:
         members = [lua.table_from({k: v for k, v in m.items() if v is not None}) for m in party["members"]]
         grp = _texts(ns.Party.Advice(lua.table_from({"level": level, "size": party["size"], "raid": party["raid"],
                                                      "members": lua.table_from(members)})))
-    return {"camping": camp, "professions": prof, "class": cls, "party": grp,
-            "note": "Camping facts: Blizzard's camping article and warcrafttavern. Profession ranks are Classic "
+    trn = _texts(ns.Trainer.Advice(_training_ctx(lua, ns, snap)))
+    return {"camping": camp, "professions": prof, "class": cls, "party": grp, "training": trn,
+            "note": "Training: costs come from the player's class trainer list as last seen in game (/rob train); "
+                    "with no visit yet they are a rough Classic guess, UNCONFIRMED for Forever. Riding: Apprentice 100 g "
+                    "at 40, Journeyman 1000 g plus a 200 g swift mount at 60 (Warcraft Tavern). Camping facts: Blizzard's camping article and warcrafttavern. Profession ranks are Classic "
                     "numbers, unconfirmed for Forever. No source mentions a campfire reputation. Class "
                     "milestones are Classic levels, unconfirmed for Forever. Party: quest items drop per player "
                     "(Icy Veins, 4 Oct 2026); dungeon kill XP is cancelled for the party when a member is more "
@@ -143,3 +147,54 @@ def quest_score(q: dict, size: int = 1) -> float:
     player is in a group of 2 or more (collect quests keep their XP: their drops are per player)."""
     xp = float(q.get("xp") or 0)
     return xp * PARTY_KILL_BONUS if size >= 2 and q.get("kind") == "kill" else xp
+
+
+# ---------------------------------------------------------------------------------- training
+def _training_raw(snap: dict) -> dict:
+    prof = snap.get("profile") if isinstance(snap.get("profile"), dict) else {}
+    t = prof.get("training")
+    return t if isinstance(t, dict) else {}
+
+
+def _training_ctx(lua, ns, snap: dict):
+    """Trainer.Advice's ctx, worked out by the addon's own Trainer.Budget from the synced trainer list."""
+    t = _training_raw(snap)
+    levels = [e for e in (t.get("levels") if isinstance(t.get("levels"), list) else []) if isinstance(e, dict)]
+    cache = None
+    if levels:
+        cache = lua.table_from({"hidesUnavailable": bool(t.get("hidesUnavailable")), "levels": lua.table_from([
+            lua.table_from({"level": int(e.get("level") or 0), "cost": int(e.get("cost") or 0), "count": int(e.get("count") or 0)})
+            for e in levels])})
+    level = int(snap.get("level") or 1)
+    ctx = {"level": level, "money": int(snap.get("money") or 0), "budget": ns.Trainer.Budget(cache, level)}
+    riding = ns.Trainer.Riding(t.get("ridingRank"), snap.get("class"))
+    if riding:
+        ctx["riding"] = riding
+    return lua.table_from(ctx)
+
+
+def training_summary(snap: dict) -> dict | None:
+    """Can the player afford training? {source, now, next, money, short_now, short_next, can_afford_now,
+    riding, ...} from the synced snapshot (copper plus "1g 20s" text). Costs come from the class trainer's
+    list as last seen in game; with no visit they are a rough Classic estimate (estimate: true)."""
+    if not snap.get("level"):
+        return None
+    lua, ns = _ns()
+    ctx = _training_ctx(lua, ns, snap)
+    b, money, fmt = ctx.budget, ctx.money, ns.Trainer.FormatMoney
+    t = _training_raw(snap)
+    nxt = [{"level": b.next[i].level, "cost": b.next[i].cost, "count": b.next[i].count, "gold": fmt(b.next[i].cost),
+            "estimate": bool(b.next[i].estimate)} for i in range(1, len(b.next) + 1)]
+    now = b.now.cost
+    total = now + sum(n["cost"] for n in nxt)
+    out = {"source": (f"class trainer list seen at level {t.get('seenLevel')}" if b.cached else
+                      "estimate: no class trainer visit yet (rough Classic guess, UNCONFIRMED for Forever)"),
+           "now": {"cost": now, "count": b.now.count, "gold": fmt(now), "estimate": bool(b.now.estimate)},
+           "next": nxt, "money": money, "money_gold": fmt(money), "can_afford_now": money >= now,
+           "short_now": max(0, now - money), "short_next": max(0, total - money),
+           "hides_unavailable": bool(t.get("hidesUnavailable")), "seen_at": t.get("seenAt")}
+    r = ctx.riding
+    if r:
+        out["riding"] = {"level": r.lvl, "cost": r.cost, "honored": r.honored, "name": r.name, "gold": fmt(r.cost),
+                         "after_training": max(0, money - total)}
+    return out

@@ -17,6 +17,11 @@ feels like someone who knows the zone is driving.
 6. `travel_plan` for every long leg (another zone, or the first step when they're far from it): it
    compares running or riding, the flight paths they know and the hearthstone (only off cooldown, and
    only once the addon knows the inn's spot), with the same numbers as `/rob travel` in game.
+7. Class training money: `get_character` → `training` (what's trainable now and the next two training
+   levels with costs, money, `short_now` / `short_next`, the riding goal; `coach_advice` → `training`
+   says it in words). Costs come from the player's class trainer list as last seen; `estimate: true`
+   means no visit yet (a rough Classic guess). When they're short, favour quests that pay gold and
+   say so; don't plan auction house shopping before training.
 
 ## The camp that fits their level
 - A quest's mobs often live in several places on the same map at different levels. Westfall Stew's

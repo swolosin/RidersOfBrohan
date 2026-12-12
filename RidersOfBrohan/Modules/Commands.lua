@@ -27,6 +27,7 @@ local function Help()
 		"|cffffff00/rob route|r - leveling route   |cffffff00/rob dungeons|r - dungeons for your level",
 		"|cffffff00/rob camp|r - what camping can do for you now (campfire, your profession's object, rested XP)",
 		"|cffffff00/rob prof|r - professions: when to train the next rank, skills behind your level, free slots",
+		"|cffffff00/rob train|r - class training: what's trainable now and next, its cost, your gold, the riding goal, the nearest trainer",
 		"|cffffff00/rob class|r - class quests worth the trip (pet, totems, stances, forms) and class tips",
 		"|cffffff00/rob party|r - what grouping changes: shared kills, per-player quest drops, level gaps and XP",
 		"|cffffff00/rob completionist on|off|r - take every at-level quest in your area (on) or only the best XP",
@@ -357,6 +358,7 @@ Handle = function(msg)
 	elseif cmd == "camp" or cmd == "camping" then ns.Camp.Report()
 	elseif cmd == "prof" or cmd == "profs" or cmd == "professions" then ns.Professions.Report()
 	elseif cmd == "class" then ns.ClassCoach.Report()
+	elseif cmd == "train" or cmd == "training" or cmd == "trainer" then ns.Trainer.Report()
 	elseif cmd == "party" or cmd == "group" then ns.Party.Report()
 	elseif cmd == "completionist" then Toggle("completionist", "Completionist (do every at-level quest in your area)", rest:lower())
 	elseif cmd == "ah" then ns.Auction.Report()

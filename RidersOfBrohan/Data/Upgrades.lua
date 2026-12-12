@@ -85,4 +85,13 @@ ns.Upgrades = {
 		{ lvl = 30, by = 40, need = 1500000, text = "Save about 150 gold by 40: riding is 100 (90 at Honored with your capital; the first mount is free from the Learning to Ride quest) and dual spec 50." },
 		{ lvl = 50, by = 60, need = 12000000, text = "Save about 1200 gold for 60: Journeyman riding is 1000 and a swift mount 200 (10% off both at Honored with your capital)." },
 	},
+	-- The same riding costs as structured goals for /rob train (Modules/Trainer.lua), in copper.
+	-- skill = your Riding skill once it's learned (Classic 75 / 150; UNCONFIRMED for Forever).
+	-- noFor: classes whose level 40 mount quest teaches Apprentice riding (Data/ClassMilestones.lua).
+	riding = {
+		{ lvl = 40, skill = 75, cost = 1000000, honored = 900000, name = "Apprentice riding",
+			note = "the first mount is free from the Learning to Ride quest", noFor = { PALADIN = true, WARLOCK = true } },
+		{ lvl = 60, skill = 150, cost = 12000000, honored = 10800000, name = "Journeyman riding and a swift mount",
+			note = "1000 g training plus a 200 g swift mount" },
+	},
 }

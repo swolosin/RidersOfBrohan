@@ -63,7 +63,7 @@ function UnitFactionGroup() return WOW.faction end
 function UnitXP() return 100 end
 function UnitXPMax() return 1000 end
 function GetXPExhaustion() return 500 end
-function GetMoney() return 12345 end
+function GetMoney() return WOW.money or 12345 end
 function GetPlayerFacing() return WOW.facing end
 function IsShiftKeyDown() return false end
 C_UI = { Reload = function() WOW.reloaded = true end }
@@ -250,3 +250,15 @@ function IsQuestCompletable() return true end
 function CompleteQuest() WOW.questDialog.completed = true end
 function GetQuestLogRewardXP(id) return (WOW.questXP or {})[id] or 0 end
 function CanMerchantRepair() return false end
+
+-- Class trainer window: WOW.trainer = { tradeskill = false, hideUnavailable = false, type = 0,
+--   services = { { name, sub, kind = "available"|"unavailable"|"used"|"header", cost, level, skill } } }
+local function Svc(i) return WOW.trainer and WOW.trainer.services[i] or {} end
+function GetNumTrainerServices() return WOW.trainer and #WOW.trainer.services or 0 end
+function GetTrainerServiceInfo(i) local s = Svc(i) return s.name, s.sub, s.kind, false end
+function GetTrainerServiceCost(i) return Svc(i).cost or 0, 0, 0 end
+function GetTrainerServiceLevelReq(i) return Svc(i).level or 0 end
+function GetTrainerServiceSkillLine(i) return Svc(i).skill end
+function GetTrainerServiceTypeFilter(kind) return not (kind == "unavailable" and WOW.trainer and WOW.trainer.hideUnavailable) end
+function IsTradeskillTrainer() return WOW.trainer and WOW.trainer.tradeskill or false end
+C_Trainer = { GetTrainerType = function() return WOW.trainer and WOW.trainer.type end }

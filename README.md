@@ -35,6 +35,7 @@ Works on **Windows, macOS and Linux**.
 | **Camping, Forever's new system** | `/rob camp`: how to unlock camping, your campfire, the camp object your profession can build and its buff, and when a Camp Tent tops up your rested XP. |
 | **Profession coach** | `/rob prof`: when to train the next rank, when a gathering skill has fallen behind your level, free profession slots. |
 | **Class coach** | `/rob class`: the class quests worth the trip (your pet, totems, stances, forms, mounts), where they start, and short class pacing tips. |
+| **Training budget** | Reads your class trainer's list when you open it (never buys). On level-up: "New spells at your trainer: about X" and whether your gold covers it; at the auction house one gentle note when buying could leave too little for training. `/rob train`: now, next two levels, gold, shortfall, the riding goal, nearest trainer. Before your first visit the costs are a rough Classic guess. |
 | **Party coach** | `/rob party`, and once per session when you group: kills count for the whole party but quest items drop per player, so favour kill quests while grouped; a warning when someone is more than 10 levels from you (dungeon kills give no XP when a member is more than 12 levels above the mob). The AI sees the party too and ranks kill quests a little higher when you're grouped. |
 | **Companion window** | A small window you can drag anywhere: the guide's notes (instead of chat), lore for the zone or town you're in, what the things in your bags are for ("keep it, a quest needs it", "learn Cooking: cooked food gives 5% more kill XP"), your next wand and when the detour for a better one pays, and free upgrades like bigger bags. `/rob panel`. |
 | **Quests read aloud** | `/rob voice on`: when you open a quest, the game's own text-to-speech reads it, the quest giver's words in a voice that fits them (a woman's voice for a woman) and the rest in a narrator voice you pick. When you accept and walk off, it tells you your task, where the quest sits in its chain ("part 2 of 3, before this you did The Night Watch") and who takes it back; when you're done, where to hand it in. Off by default. |
@@ -134,6 +135,7 @@ Blizzard's design, and it keeps your account safe.
 | `/rob travel [on\|off]` | fastest way to the arrow's target: run or ride, a flight path you know, or your hearthstone; on/off for the one-line tip when a new target is far |
 | `/rob prof` | professions: training due, skills behind your level, free slots |
 | `/rob class` | class quests worth the trip and where they start, class pacing tips |
+| `/rob train` | class training: what's trainable now and the next two training levels, their cost, your gold and shortfall, the riding savings goal, the nearest class trainer |
 | `/rob party` | what grouping changes: shared kills, per-player quest drops, level gaps and XP |
 | `/rob completionist on\|off` | take every at-level quest in your area (on, the default) or only the best XP |
 | `/rob ah` | what's worth selling (at the auction house the list opens by itself) |
