@@ -159,7 +159,8 @@ end
 local PROFS = { "Alchemy", "Blacksmithing", "Cooking", "Enchanting", "Engineering", "Leatherworking", "Tailoring", "First Aid", "Mining", "Poisons" }
 
 function QD.ProfessionName(text)
-	text = tostring(text or ""):lower()
+	text = strtrim(tostring(text or "")):lower()
+	if text == "" then return nil end -- ("alchemy"):find("") is 1: every profession would match
 	for _, p in ipairs(PROFS) do
 		if p:lower() == text or p:lower():find(text, 1, true) == 1 then return p end
 	end

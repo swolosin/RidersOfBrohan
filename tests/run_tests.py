@@ -443,8 +443,13 @@ def main():
         check("/rob recipes marks a recipe you know", "you know it" in out, out[:300])
         lua.execute("WOW.knownSpells = nil")
         lua.execute("WOW.printed = {}")
+        check("profession name: empty text is no profession", ns.QuestData.ProfessionName("") is None and ns.QuestData.ProfessionName("  ") is None
+              and ns.QuestData.ProfessionName("tail") == "Tailoring")
+        # only Tailoring learned: the no-argument form must show Tailoring, not the first name in the list
+        ns.State.Skill = lua.eval("function(n) if n == 'Tailoring' then return 60, 75 end end")
         ns.QuestData.Recipes("")
-        check("/rob recipes with no arg uses your professions", "Alchemy 60/75" in lua.eval("table.concat(WOW.printed, ' ')"))
+        out = lua.eval("table.concat(WOW.printed, ' ')")
+        check("/rob recipes with no arg uses your professions", "Tailoring 60/75" in out and "Alchemy" not in out, out[:200])
         ns.State.Skill = realSkill
         # /rob find
         lua.execute("WOW.printed = {}")
