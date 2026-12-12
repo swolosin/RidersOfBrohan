@@ -48,6 +48,6 @@ ns.Camping = {
 		Skinning       = { { 140, "Field Guide", "Lady Anacondra, Wailing Caverns" }, { 300, "Trapper's Workbench", "Houndmaster Loksey, Scarlet Monastery" } },
 		Tailoring      = { { 140, "Spinning Wheel", "Unstable Sentinel, City of Dalaran" }, { 300, "Loom", "Baroness Anastari, Stratholme" } },
 	},
-	sleepingBag = { level = 14, chain = "... and that note you found", note = "Cozy Sleeping Bag: extra rested XP while you sit (community)" },
+	sleepingBag = { level = 14, chain = "... and that note you found", note = "Cozy Sleeping Bag: rest a minute in it for 1% more XP from kills and quests per stack, up to 3%, and your group gets it too (community, ConquestCapped Dec 9 2026)" },
 	casters = { MAGE = true, PRIEST = true, WARLOCK = true, DRUID = true, SHAMAN = true, PALADIN = false, HUNTER = false, WARRIOR = false, ROGUE = false },
 }

@@ -30,6 +30,9 @@ ns.defaults = {
 	pins          = true,      -- world map pins from our quest data (needs RidersOfBrohan_Data)
 	trackerOn     = false,     -- our quest tracker instead of Blizzard's (/rob tracker on)
 	tracker       = { point = "TOPRIGHT", x = -60, y = -260 },
+	-- the companion window (/rob panel): guide lines, lore, bag notes, next upgrades. While it's shown
+	-- the guide's lines go there instead of chat (chatToo = true prints them in chat as well).
+	panel         = { shown = true, point = "RIGHT", x = -30, y = 120, width = 300, chatToo = false, closed = {} },
 	questTooltips = true,      -- quest progress lines on mob and item tooltips
 	completionist = true,      -- do every at-level quest in the area you're in (/rob completionist off)
 	nodes         = { herb = {}, mine = {} }, -- account-wide gathered node memory
@@ -152,6 +155,7 @@ function ns.Say(msg, key, force)
 	local now = GetTime()
 	if not force and lastSaid[key] and now - lastSaid[key] < (ns.db.chatRepeat or 45) then return end
 	lastSaid[key] = now
+	if ns.Panel and ns.Panel.Take and ns.Panel.Take(msg) then return end
 	ns.Print(msg)
 end
 

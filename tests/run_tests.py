@@ -747,6 +747,35 @@ def main():
           sorted(sell[i].link for i in range(1, len(sell) + 1)) == ["grey", "vendor me"] and
           sorted(kept[i].link for i in range(1, len(kept) + 1)) == ["ah item", "spider leg"], (list(sell.values()), list(kept.values())))
 
+    # companion window (pure parts)
+    P = ns.Panel
+    feed = lua.eval("{}")
+    for i in range(12):
+        P.Push(feed, f"line {i}", i, 8)
+    check("panel feed keeps the newest 8, newest first", lua.eval("#select(1, ...)", feed) == 8 and feed[1].text == "line 11")
+    check("lore: subzone beats zone", "dam" in (lua.eval("(RidersOfBrohan.LoreFor('Loch Modan', 'Stonewrought Dam'))") or "").lower())
+    check("lore: zone when the subzone is unknown", lua.eval("select(2, RidersOfBrohan.LoreFor('Westfall', 'Nowhere'))") == "Westfall")
+    r = P.NextWand("PRIEST", 13, "A", "Lesser Magic Wand")
+    check("wand: priest 13 with a Lesser Magic Wand gets the Greater Magic Wand now", r.now and r.now.n == "Greater Magic Wand", r.now and r.now.n)
+    check("wand: no wand advice for a warrior", P.NextWand("WARRIOR", 30, "A", None) is None)
+    r = P.NextWand("MAGE", 10, "H", None)
+    check("wand: no Alliance-only quest wand for Horde", all(w is None or w.f != "A" for w in (r.now, r.drop, r.soon)))
+    lines = P.WandLines(P.NextWand("PRIEST", 27, "A", "Lesser Magic Wand"))
+    check("wand lines name the current wand and the gain", "Lesser Magic Wand" in lines[1] and "%" in lines[2], list(lines.values()))
+    keep2 = lua.eval("function(id) if id == 2 then return 'quest', 'Additional Scales needs it' end end")
+    uses = lua.eval("function(id) if id == 3 then return { recipes = { { prof = 'Cooking', rec = { n = 'Herb Baked Egg' } } }, quests = {} } end return { recipes = {}, quests = {} } end")
+    notes = P.BagNotes(lua.eval("{ { itemID = 2, name = 'Scale' }, { itemID = 3, name = 'Small Egg' }, { itemID = 4, name = 'Rock' } }"), keep2, uses, lua.eval("{}"))
+    check("bag notes: quest item kept, egg points at Cooking, junk silent",
+          notes[1] == "Scale: keep, Additional Scales needs it." and "Cooking" in notes[2] and notes[3] is None, list(notes.values()))
+    secs = P.Sections(lua.eval("{ feed = {}, lore = 'x', loreWhere = 'Here', wand = { 'w' }, free = {} }"))
+    check("panel sections: Now, Here, Upgrades", [secs[i].key for i in range(1, len(secs) + 1)] == ["now", "here", "up"])
+    lua.execute("RidersOfBrohanDB.panel.shown = true RidersOfBrohan.Say('to the window', 'paneltest', true)")
+    check("Say goes to the window, not chat, while it's shown",
+          ns.Panel.feed[1].text == "to the window" and "to the window" not in lua.eval("table.concat(WOW.printed, ' ')"))
+    lua.execute("RidersOfBrohanDB.panel.shown = false RidersOfBrohan.Say('to chat', 'paneltest2', true)")
+    check("Say prints in chat when the window is hidden", "to chat" in lua.eval("table.concat(WOW.printed, ' ')"))
+    lua.execute("RidersOfBrohanDB.panel.shown = true")
+
     # quests ranked by the client's own XP
     lua.execute("WOW.quests = { { title = 'A', questID = 1, isHeader = false }, { title = 'B', questID = 2, isHeader = false } } WOW.questXP = { [1] = 200, [2] = 1650 }")
     top = ns.Automation.QuestXP()

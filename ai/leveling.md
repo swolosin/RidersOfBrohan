@@ -63,6 +63,23 @@ feels like someone who knows the zone is driving.
 - Where to quest next: `recommend_zones` already prefers staying in the current zone, then the same
   continent, over a boat ride. Plan one crossing per band of levels, not several.
 
+## Forever rules that change the plan (read 2026-12-12; sources in docs/research/2026-12-12_forever_spot_check_and_hotfixes.md)
+- **Cooked food:** Well Fed from cooked food (not vendor food) gives 5% more kill XP for 15 minutes.
+  A cook's cheap fish food counts. So keep cooking reagents (eggs, spider legs, meat) and tell them to
+  eat before a kill camp.
+- **Cozy Sleeping Bag** (chain from 14): 1% more XP per stack, up to 3%, kills and quests, group too.
+  The chain also gives two 12-slot bags.
+- **Dungeons:** run each once with all its quests; kills give 50% more XP since Nov 9, but nothing if
+  any party member finds the mob trivial (Nov 13 hotfix), so a much higher carry kills the XP.
+- **Gold:** quests from 48 pay gold. Save about 150 gold by 40: riding 100 (90 at Honored), dual
+  spec 50. Trainers where they're Honored charge 10% less. Skip ranks they never cast.
+- **Riding:** Warlock Felsteed and Paladin Warhorse quests teach riding too (Nov 9 and Nov 25 hotfixes).
+- **Group-friendly:** The Attack! (434) can be done in a group now.
+- **No XP:** Water Pouch Bounty and Shatterspear Trolls give none (hotfixes); don't route for XP there.
+- **Library books** are quest items that unlock reward tiers: bank them, never vendor them.
+- **Casters:** spell damage beats Intellect early; cheap AH spell-power greens (10-40 silver) help a lot.
+  Wands don't scale with spell power in Forever; a wand upgrade is a straight DPS upgrade.
+
 ## Check
 - `set_plan` answers with problems: wrong IDs, far-off coordinates, and **UNDECIDED** quests at your
   stops. Fix them and call it again until it's clean.

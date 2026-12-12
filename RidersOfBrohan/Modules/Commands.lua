@@ -16,6 +16,7 @@ local function Help()
 		"|cffffff00/rob recipes [profession]|r - what to craft next, reagents, where to learn it",
 		"|cffffff00/rob find <what>|r - nearest trainer, vendor, flight master, innkeeper...",
 		"|cffffff00/rob ask <question>|r - ask your AI (answer after the next /reload)",
+		"|cffffff00/rob panel|r - show/hide the companion window (|cffffff00/rob panel chat on|off|r also print its lines in chat, |cffffff00/rob panel reset|r)",
 		"|cffffff00/rob tracker on|off|r - our quest tracker  |  |cffffff00/rob pins on|off|r - map pins",
 		"|cffffff00/rob auto on|off|r - quest turn-in, vendor selling, repair, spell ranks (|cffffff00/rob autoquest|autoaccept|autosell|autorepair on|off|r)",
 		"|cffffff00/rob cleanup|r - list quests not on your plan   |cffffff00/rob cleanup yes|r - abandon them",
@@ -284,6 +285,16 @@ Handle = function(msg)
 	elseif cmd == "autoquest" then Toggle("autoQuest", "Auto quest turn-in", rest:lower())
 	elseif cmd == "autoaccept" then Toggle("autoAccept", "Auto quest accept", rest:lower())
 	elseif cmd == "autosell" then Toggle("autoSell", "Auto sell greys + plan 'vendor' items", rest:lower())
+	elseif cmd == "panel" then
+		local cfg = db.panel
+		local r = rest:lower()
+		if r == "chat on" or r == "chat off" then cfg.chatToo = (r == "chat on")
+		elseif r == "reset" then cfg.point, cfg.x, cfg.y, cfg.closed, cfg.shown = "RIGHT", -30, 120, {}, true ns.Print("Companion window reset; /reload puts it back on the right.")
+		elseif r == "on" or r == "off" then ns.Panel.Set(r == "on")
+		else ns.Panel.Set(not cfg.shown) end
+		ns.Panel.Render()
+		ns.Print("Companion window: " .. (cfg.shown and "|cff00ff00shown|r (drag the title to move it; click a section title to fold it)" or "hidden, guide lines go to chat")
+			.. (cfg.chatToo and "; lines also in chat" or ""))
 	elseif cmd == "tracker" then
 		if rest == "on" or rest == "off" then ns.Tracker.Set(rest == "on") end
 		ns.Print("Quest tracker: " .. (db.trackerOn and "|cff00ff00ours|r (Shift-drag to move)" or "Blizzard's"))
