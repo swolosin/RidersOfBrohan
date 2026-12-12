@@ -32,7 +32,8 @@ exact command to run themselves.
   format). `--connect` copies it into the app's skills folder where the app has one.
 - Data reports: after a data re-bake run `tools/import_questie_drops.py`, `tools/import_questie_quests.py`,
   `tools/coverage_report.py`, `tools/spot_check.py` and `tools/route_sim.py` (about 2 minutes), and commit
-  what they write. `RidersOfBrohan_Data/Fixes.lua` is hand-made: add a line only with a source and a date,
+  what they write. `tools/retrieval_audit.py` counts the MCP calls 25 player questions need (after changing
+  lookup tools, update `docs/research/2026-12-12_mcp_retrieval_audit.md`). `RidersOfBrohan_Data/Fixes.lua` is hand-made: add a line only with a source and a date,
   mark it UNCONFIRMED, and add an in-game test for it.
 
 ## Steps
@@ -119,7 +120,8 @@ Summarise what was installed, which AI the companion uses, and the in-game comma
 This project wants AI help: read anything, change anything, improve anything. CONTRIBUTING.md has
 the spirit and the short ground rules.
 - WoW: Forever is NOT Classic or retail. Verify quest XP, NPC locations and items against Forever
-  sources: the MCP tools (`search_forever_db` to find anything by name, `get_quest_xp`, `quest_details`,
+  sources: the MCP tools (`answer_context` to start, `lookup` to find anything by name with typos and get its
+  facts in one call, `item_info`, `zone_info`, `search_forever_db`, `get_quest_xp`, `quest_details`,
   `find_npc_service`, `everlook_search` / `everlook_query` online) and `docs/research/`. `ai/research.md`
   (the `how_to_research` tool) is the source order and the check that a page is about Forever. Say when
   something is unverified.
@@ -130,8 +132,8 @@ the spirit and the short ground rules.
   (`Modules/Auction.lua` sets item, amount and price; only the player presses Create Auction).
 - Local models (`mcp/wowguide_mcp/local_ai.py`) get facts and a JSON schema, not the full tool set. Keep
   it that way: the model picks and orders quests, our code supplies every zone and coordinate. For
-  questions (`/rob ask`) they get a few read-only lookups (`ASK_TOOLS`), including `search_forever_db`
-  and `everlook_search`, since they have no web search of their own.
+  questions (`/rob ask`) they get a few read-only lookups (`ASK_TOOLS`), including `lookup`, `item_info`,
+  `zone_info`, `search_forever_db` and `everlook_search`, since they have no web search of their own.
 - The "giver" of a quest that starts from a looted item is only its turn-in: check `starts_from_item`.
 - Per-player files are never committed: `RidersOfBrohan/Data/Plan.lua`, `Data/Companion.lua`
   (empty values live in `Data/Defaults.lua`; the installer creates

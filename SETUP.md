@@ -153,6 +153,9 @@ screenshot key (Print Screen) and the AI reads the newest picture from the game'
 
 | Tool | What it does |
 |---|---|
+| `answer_context` | one small call to start: level, zone, quest log with where to go, quests nearby, nearest inn / flight master / repair, best zones, alerts |
+| `lookup` | any quest, NPC, item, recipe, zone, dungeon or service by name (typos fine), with the answer's facts in the same call |
+| `item_info`, `zone_info` | where an item drops or grows, what uses it, keep or sell; a zone's quests for your level, flight masters, inns |
 | `get_character` | level, XP, rested, zone, quests with XP, professions, bags, spells, talents, recent events, addon errors |
 | `get_plan`, `set_plan` | read or write the arrow's plan; you `/reload` after a write |
 | `get_quest_xp`, `best_xp_quests` | real Forever quest XP, traced from millions of player sessions |
@@ -160,7 +163,8 @@ screenshot key (Print Screen) and the AI reads the newest picture from the game'
 | `screenshot_game` | a picture of the WoW window only (Windows); on macOS/Linux the newest in-game screenshot |
 | `system_info` | which system this is, where WoW is, whether the addons are installed, which AI apps are connected |
 | `list_research`, `read_research` | saved Forever leveling routes, quest walkthroughs, class notes |
-| `search_forever_db` | find any quest, NPC, item, recipe or zone by name in the Forever data (offline) |
+| `search_forever_db` | plain list of name matches with ids in the Forever data (offline) |
+| `quest_details`, `quest_spots` | a quest's giver, turn-in, objectives, XP and the camp for your level (`quest_details` takes names too) |
 | `everlook_search`, `everlook_query` | EverlookDB's Forever search and lists ("rare trinkets by item level") |
 | `quest_locations`, `npc_info`, `item_sources` | where quest NPCs, mobs and drops are (EverlookDB) |
 | `source_links` | the Wowhead Forever and EverlookDB pages for an id, to read or cite |
