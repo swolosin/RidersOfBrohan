@@ -110,6 +110,17 @@ check("quest XP without Questie", xp and xp["xp"] > 0 and xp["level"] == 24, xp)
 best = server.best_xp_quests(22, 24, 5)
 check("best XP quests named, levels in range", best and all(r["name"] and 22 <= r["level"] <= 24 for r in best), best[:1])
 
+# data freshness is checked at most once a second; the XP table follows the data's stamp
+from unittest import mock  # noqa: E402
+
+with mock.patch.object(db, "_files", wraps=db._files) as files_seen:
+    db._cache["checked"] = __import__("time").monotonic()
+    for _ in range(500):
+        db.zone_name(1431)
+    check("db: a burst of lookups doesn't re-read the TOC", files_seen.call_count == 0, files_seen.call_count)
+db._cache.update(xp={}, xp_stamp=-1)
+check("db: XP table rebuilt when the data stamp changes", db.quest_xp_all().get(56, (0, 0))[1] > 0)
+
 # plan focus validation
 check("focus validated", game.validate_focus({"map": "focus", "gather": 1, "min_xp_pct": 100}) == {"map": "focus", "gather": True, "min_xp_pct": 25.0})
 try:

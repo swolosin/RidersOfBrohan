@@ -7,6 +7,8 @@ Nothing here touches the game. Reloaded automatically when the files are re-bake
 from __future__ import annotations
 
 import os
+import threading
+import time
 from pathlib import Path
 
 from lupa import lua51
@@ -19,6 +21,8 @@ DB_DIR = Path(os.environ["CG_DB_DIR"]) if os.environ.get("CG_DB_DIR") else (
 
 FACTION = {"Alliance": "A", "Horde": "H", "A": "A", "H": "H"}
 _cache: dict = {}
+_build = threading.Lock()
+CHECK_EVERY = 1.0  # seconds between looks at the files' times (a lookup can call _ns() thousands of times)
 
 
 def _files() -> list[Path]:
@@ -31,16 +35,21 @@ def _files() -> list[Path]:
 
 
 def _ns():
-    files = _files()
-    stamp = max(p.stat().st_mtime for p in files)
-    if _cache.get("stamp") == stamp:
+    """The loaded data, reloaded when the files are re-baked (checked at most once a second)."""
+    if "lua" in _cache and time.monotonic() - _cache.get("checked", 0.0) < CHECK_EVERY:
         return _cache["lua"], _cache["ns"]
-    lua = lua51.LuaRuntime(unpack_returned_tuples=True)
-    ns = lua.table()
-    for p in files:
-        lua.execute("return function(...) " + p.read_text(encoding="utf-8") + "\nend")("RidersOfBrohan_Data", ns)
-    _cache.update(stamp=stamp, lua=lua, ns=ns)
-    return lua, ns
+    with _build:
+        files = _files()
+        stamp = max(p.stat().st_mtime for p in files)
+        _cache["checked"] = time.monotonic()
+        if _cache.get("stamp") == stamp:
+            return _cache["lua"], _cache["ns"]
+        lua = lua51.LuaRuntime(unpack_returned_tuples=True)
+        ns = lua.table()
+        for p in files:
+            lua.execute("return function(...) " + p.read_text(encoding="utf-8") + "\nend")("RidersOfBrohan_Data", ns)
+        _cache.update(stamp=stamp, lua=lua, ns=ns)
+        return lua, ns
 
 
 def _py(v, depth=0):
@@ -194,13 +203,13 @@ def undecided_at_stops(w: dict, waypoints: list[dict], skip: dict, radius: float
 
 def quest_xp_all() -> dict[int, tuple[int, int]]:
     """{questID: (quest level, full XP)} from the baked Forever data (EverlookDB)."""
-    if "xp" not in _cache:
-        lua, ns = _ns()
+    lua, ns = _ns()
+    if _cache.get("xp_stamp") != _cache.get("stamp") or "xp" not in _cache:  # rebuilt after a re-bake
         out = {}
         for qid, q in ns.quests.items():
             if q.xp and q.l:
                 out[int(qid)] = (int(q.l), int(q.xp))
-        _cache["xp"] = out
+        _cache.update(xp=out, xp_stamp=_cache.get("stamp"))
     return _cache["xp"]
 
 
