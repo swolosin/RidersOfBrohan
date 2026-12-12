@@ -38,7 +38,7 @@ Works on **Windows, macOS and Linux**.
 | **Auction house maths** | At the auction house, a short list shows what beats the vendor after the 5% cut, and what your quests still need. Click an item and the sell window is filled in: amount and price, matched to the cheapest listing. You press Create Auction. (Needs TradeSkillMaster or Auctionator for prices.) |
 | **Gathering** | Herb and ore hotspots for your skill level on the map; every node you gather is remembered. |
 | **Your own quest database** | Every Forever quest, NPC, trainer, vendor, herb and ore spot and recipe, built in. No Questie needed. `/rob find innkeeper`, `/rob recipes`. |
-| **Chores, the allowed way** | Once *you* open the window: accept/turn in quests, sell junk, repair, swap new spell ranks onto your bars. Hold Shift to do it yourself. |
+| **Chores, the allowed way** | Once *you* open the window: accept/turn in quests, sell junk, repair, swap new spell ranks onto your bars. It never sells what a quest in your log needs, an item that starts a quest, a reagent your professions will want in the next 100 skill points, or something the auction house pays more for, and it only hands in quests that are in your log (repeatable hand-ins are left to you). Hold Shift to do it yourself. |
 
 It never presses keys, moves you, targets, casts, or buys or posts on the auction house. It can fill in a
 form; the click is always yours. No botting, ever.

@@ -572,6 +572,25 @@ def main():
                 if not found:
                     missing.append((cls, m.level))
         check("class: every milestone matches a class quest in the data", not missing, missing)
+        # keep rules against the baked data
+        D = ns.QuestData.db.DB
+        def kr(item, ctx):
+            r = D.KeepReason(item, lua.eval(ctx))
+            return r if isinstance(r, tuple) else (r, None)
+        k, why = kr(5465, "{ profs = { Cooking = 20 } }")
+        check("keep: Small Spider Leg kept by a cook at 20 (Kaldorei Spider Kabob)", k == "recipe" and "Spider" in why, (k, why))
+        k, why = kr(5465, "{ profs = { Cooking = 150 } }")
+        check("keep: ... but not once every recipe for it is gray", k is None, (k, why))
+        k, why = kr(5465, "{ profs = {} }")
+        check("keep: no Cooking -> no recipe reason", k is None, (k, why))
+        k, why = kr(12205, "{ profs = { Cooking = 120 } }")
+        check("keep: White Spider Meat kept at Cooking 120 for Spider Sausage at 200", k == "recipe" and "Spider Sausage" in why, (k, why))
+        k, why = kr(929, "{ profs = {}, inLog = { [715] = true } }")
+        check("keep: an item a quest in your log asks for", k == "quest" and "Liquid Stone" in why, (k, why))
+        k, why = kr(16305, "{ profs = {}, completed = {} }")
+        check("keep: an item that starts a quest", k == "quest" and "starts" in why, (k, why))
+        uses = D.ItemUses(6889)
+        check("item uses: Small Egg -> Herb Baked Egg first", uses.recipes[1].rec.n == "Herb Baked Egg", uses.recipes[1].rec.n)
         # extra quests: stand on a quest giver in Elwynn; never asks, only adds what's on the way
         lua.execute("WOW.level = 9 WOW.quests = {} WOW.keepNotes = ns_notes")
         keepNotes = ns.Plan
@@ -707,6 +726,26 @@ def main():
     """)
     sold = sorted(lua.eval("WOW.sold[%d]" % i) for i in range(1, lua.eval("#WOW.sold") + 1))
     check("auto-sell greys + plan vendor items only", sold == ["0:1", "1:4"], sold)
+
+    # turn-ins: only quests in your log; a repeatable hand-in (not in the log) is left to you
+    lua.execute("WOW.quests = { { title = 'Kept', questID = 4242, isHeader = false } } WOW.questDialog = { id = 4242, title = 'Kept' } RidersOfBrohan:Fire('QUEST_PROGRESS')")
+    check("turn-in: quest in the log is completed", lua.eval("WOW.questDialog.completed") is True)
+    lua.execute("WOW.questDialog = { id = 7777, title = 'Additional Scales' } RidersOfBrohan:Fire('QUEST_PROGRESS')")
+    check("turn-in: repeatable hand-in not in the log is left alone", lua.eval("WOW.questDialog.completed") is None)
+
+    # keep rules (pure decision + the baked data)
+    A = ns.Automation
+    ents = lua.eval("""{
+        { itemID = 1, quality = 0, price = 12, link = 'grey' },
+        { itemID = 2, quality = 1, price = 13, link = 'spider leg', plan = { vendor = true } },
+        { itemID = 3, quality = 1, price = 5, link = 'vendor me', plan = { vendor = true } },
+        { itemID = 4, quality = 1, price = 50, link = 'ah item', plan = { vendor = true }, ahGain = 900 },
+        { itemID = 5, quality = 1, price = 20, link = 'white, no plan' } }""")
+    keep = lua.eval("function(id) if id == 2 then return 'recipe', 'Cooking: Kaldorei Spider Kabob' end end")
+    sell, kept = A.Decide(ents, keep)
+    check("keep: reagent and AH item kept, grey and plan-vendor sold, unplanned white untouched",
+          sorted(sell[i].link for i in range(1, len(sell) + 1)) == ["grey", "vendor me"] and
+          sorted(kept[i].link for i in range(1, len(kept) + 1)) == ["ah item", "spider leg"], (list(sell.values()), list(kept.values())))
 
     # quests ranked by the client's own XP
     lua.execute("WOW.quests = { { title = 'A', questID = 1, isHeader = false }, { title = 'B', questID = 2, isHeader = false } } WOW.questXP = { [1] = 200, [2] = 1650 }")

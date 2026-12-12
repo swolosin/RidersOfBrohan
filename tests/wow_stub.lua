@@ -163,5 +163,7 @@ function GetQuestID() return WOW.questDialog.id end
 function GetTitleText() return WOW.questDialog.title end
 function GetRewardXP() return WOW.questDialog.xp or 0 end
 function AcceptQuest() WOW.questDialog.accepted = true end
+function IsQuestCompletable() return true end
+function CompleteQuest() WOW.questDialog.completed = true end
 function GetQuestLogRewardXP(id) return (WOW.questXP or {})[id] or 0 end
 function CanMerchantRepair() return false end

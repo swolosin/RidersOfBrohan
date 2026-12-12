@@ -3,7 +3,11 @@
 -- buys or posts. Hold Shift while opening a window to do it by hand.
 --   quests: turn in, take the reward when there's no choice. Accepting is YOURS by default
 --           (read the quest, click Accept); /rob autoaccept on brings back auto-accept.
---   vendor: sell grey items + items Claude's sell plan marks "vendor", then repair
+--   vendor: sell grey items + items Claude's sell plan marks "vendor", then repair. Never sells an
+--           item a quest you hold needs, an item that starts a quest, a reagent your professions
+--           can still level with (DB.KeepReason), or a plan-"vendor" item the AH pays clearly more for.
+--   repeatable turn-ins (hand in 25 scales for reputation) are never automatic: only quests in your
+--           log are completed for you.
 local _, ns = ...
 local Auto = {}
 ns.Automation = Auto
@@ -25,13 +29,29 @@ ns:On("QUEST_DETAIL", function()
 	AcceptQuest()
 end)
 
+-- Only quests already in your log. A quest the NPC offers and takes back in the same window is a
+-- repeatable turn-in (reputation, cloth): it would eat items you may want, so it's yours to click.
+function Auto.InLog(id)
+	if not id or id == 0 then return false end
+	if C_QuestLog and C_QuestLog.GetLogIndexForQuestID then return C_QuestLog.GetLogIndexForQuestID(id) ~= nil end
+	if GetQuestLogIndexByID then return (GetQuestLogIndexByID(id) or 0) > 0 end
+	for _, q in ipairs(ns.State.Quests()) do if q.id == id then return true end end
+	return false
+end
+
 ns:On("QUEST_PROGRESS", function()
 	if not On("autoQuest") or Manual() then return end
+	local id = GetQuestID and GetQuestID()
+	if not Auto.InLog(id) then
+		ns.Say(("%s isn't in your quest log (a repeatable hand-in?), so I left it to you."):format(GetTitleText and GetTitleText() or "This quest"), "repeat:" .. tostring(id))
+		return
+	end
 	if IsQuestCompletable and IsQuestCompletable() then CompleteQuest() end
 end)
 
 ns:On("QUEST_COMPLETE", function()
 	if not On("autoQuest") or Manual() then return end
+	if not Auto.InLog(GetQuestID and GetQuestID()) then return end
 	local n = GetNumQuestChoices and GetNumQuestChoices() or 0
 	if n <= 1 then
 		GetQuestReward(n)
@@ -77,16 +97,44 @@ end)
 -- Vendor ---------------------------------------------------------------------------------
 local merchantOpen = false
 
-function Auto.SellList()
-	local list = {}
-	ns.State.EachBagItem(function(bag, slot, itemID, count, link)
-		local plan = ns.SellPlan and ns.SellPlan[itemID]
-		local _, _, quality, _, _, _, _, _, _, _, price = C_Item.GetItemInfo(link or itemID)
-		if price and price > 0 and (quality == 0 or (plan and plan.vendor)) then
-			list[#list + 1] = { bag = bag, slot = slot, value = price * (count or 1), link = link }
+-- What the keep rules need: profession skills, quest log, completed quests
+function Auto.KeepContext()
+	local QD, profs = ns.QuestData, {}
+	for name, p in pairs(ns.State.Professions()) do profs[name] = p.rank end
+	return { profs = profs, inLog = QD and QD.Ready() and QD.InLog() or {}, completed = QD and QD.Ready() and QD.Completed() or {} }
+end
+
+-- Pure given its inputs (tested): entries = { { itemID, count, quality, price, link, plan, ahGain } },
+-- keep = function(itemID) -> kind, text. Returns sell list and kept list { link, why }.
+function Auto.Decide(entries, keep)
+	local sell, kept = {}, {}
+	for _, e in ipairs(entries) do
+		local wanted = e.price and e.price > 0 and (e.quality == 0 or (e.plan and e.plan.vendor))
+		if wanted then
+			local kind, why = keep and keep(e.itemID)
+			if not kind and e.plan and e.plan.vendor and e.quality ~= 0 and e.ahGain then
+				kind, why = "ah", ("the auction house pays about %s more"):format(ns.Money and ns.Money(e.ahGain) or tostring(e.ahGain))
+			end
+			if kind then kept[#kept + 1] = { link = e.link, itemID = e.itemID, why = why }
+			else sell[#sell + 1] = { bag = e.bag, slot = e.slot, value = e.price * (e.count or 1), link = e.link } end
 		end
+	end
+	return sell, kept
+end
+
+function Auto.SellList()
+	local entries = {}
+	ns.State.EachBagItem(function(bag, slot, itemID, count, link)
+		local _, _, quality, _, _, _, _, _, _, _, price = C_Item.GetItemInfo(link or itemID)
+		local plan = ns.SellPlan and ns.SellPlan[itemID]
+		local ahGain = plan and plan.vendor and ns.Auction and ns.Auction.GainFor and ns.Auction.GainFor(link, price, count)
+		entries[#entries + 1] = { bag = bag, slot = slot, itemID = itemID, count = count, link = link, quality = quality,
+			price = price, plan = plan, ahGain = ahGain }
 	end)
-	return list
+	local QD = ns.QuestData
+	local DB = QD and QD.Ready() and QD.db.DB
+	local ctx = DB and DB.KeepReason and Auto.KeepContext()
+	return Auto.Decide(entries, ctx and function(id) return DB.KeepReason(id, ctx) end)
 end
 
 local function Repair()
@@ -102,7 +150,15 @@ ns:On("MERCHANT_SHOW", function()
 	merchantOpen = true
 	if Manual() then return end
 	if not On("autoSell") then Repair() return end
-	local list, i, total = Auto.SellList(), 0, 0
+	local list, kept = Auto.SellList()
+	local i, total = 0, 0
+	if #kept > 0 then
+		local seen, parts = {}, {}
+		for _, k in ipairs(kept) do
+			if not seen[k.itemID] then seen[k.itemID] = true parts[#parts + 1] = ("%s (%s)"):format(k.link or k.itemID, k.why) end
+		end
+		ns.Say("Kept, not sold: " .. table.concat(parts, ", ", 1, math.min(#parts, 4)) .. (#parts > 4 and (" and %d more"):format(#parts - 4) or "") .. ".", "kept:" .. #parts)
+	end
 	local function Next()
 		i = i + 1
 		local e = list[i]

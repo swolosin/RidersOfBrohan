@@ -163,6 +163,71 @@ function DB.RecipeSource(rec)
 	return rec.src or "unknown"
 end
 
+-- What an item is good for: recipes that use it and quests that ask for it. Built once.
+local reagentIndex, questItemIndex
+local function Indexes()
+	if reagentIndex then return reagentIndex, questItemIndex end
+	reagentIndex, questItemIndex = {}, {}
+	for prof, list in pairs(ns.recipes or {}) do
+		for id, rec in pairs(list) do
+			for _, r in ipairs(rec.re or {}) do
+				local l = reagentIndex[r[1]] or {}
+				reagentIndex[r[1]] = l
+				l[#l + 1] = { prof = prof, id = id, rec = rec, count = r[2] }
+			end
+		end
+	end
+	for id, q in pairs(ns.quests or {}) do
+		for _, it in ipairs(q.it or {}) do
+			local l = questItemIndex[it[1]] or {}
+			questItemIndex[it[1]] = l
+			l[#l + 1] = id
+		end
+	end
+	return reagentIndex, questItemIndex
+end
+
+-- Uses of an item: { recipes = { { prof, id, rec, count } ... } sorted by skill, quests = { questID ... } }
+function DB.ItemUses(itemID)
+	local ri, qi = Indexes()
+	local recipes = {}
+	for _, r in ipairs(ri[itemID] or {}) do recipes[#recipes + 1] = r end
+	table.sort(recipes, function(a, b)
+		local sa, sb = a.rec.s and a.rec.s[1] or 0, b.rec.s and b.rec.s[1] or 0
+		if sa ~= sb then return sa < sb end
+		return a.id < b.id
+	end)
+	return { recipes = recipes, quests = qi[itemID] or {} }
+end
+
+-- Why NOT to sell an item, or nil. Never sells what a quest you hold needs, what starts a quest,
+-- or a reagent for a recipe that still gives skill-ups in a profession you have (within KEEP_AHEAD
+-- points of your skill, so an egg at Cooking 40 is kept for the recipe at 75).
+-- ctx = { profs = { [name] = skill }, inLog = { [questID] = true }, completed = { [questID] = true } }
+DB.KEEP_AHEAD = 100
+function DB.KeepReason(itemID, ctx)
+	ctx = ctx or {}
+	local uses = DB.ItemUses(itemID)
+	for _, qid in ipairs(uses.quests) do
+		if ctx.inLog and ctx.inLog[qid] then
+			local q = ns.quests[qid]
+			return "quest", ("%s needs it"):format(q and q.n or "a quest you have")
+		end
+	end
+	for id, q in pairs(ns.quests or {}) do
+		if q.si == itemID and not (ctx.completed and ctx.completed[id]) and not (ctx.inLog and ctx.inLog[id]) then
+			return "quest", ("it starts %s"):format(q.n or "a quest")
+		end
+	end
+	for _, r in ipairs(uses.recipes) do
+		local skill = ctx.profs and ctx.profs[r.prof]
+		local s = r.rec.s or {}
+		if skill and (s[4] or 0) > skill and (s[1] or 0) <= skill + DB.KEEP_AHEAD then
+			return "recipe", ("%s: %s (skill %d)"):format(r.prof, r.rec.n or "a recipe", s[1] or 0)
+		end
+	end
+end
+
 ---------------------------------------------------------------------------------------------------
 -- Routing: where a quest is best done for THIS character (level-aware camps, elites, quest kinds,
 -- shared areas and follow-ups). Pure functions on the baked tables, so the arrow (Lua) and the AI

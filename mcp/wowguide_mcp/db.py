@@ -331,3 +331,34 @@ def quest_summary(qid: int, w: dict | None = None) -> dict | None:
             "items": [{"item": it[0], "name": ns.DB.ItemName(it[0]), "count": it[1]} for it in _py(q.it) or []],
             "goal": q.g, "dungeon": bool(q.im), "previous": _py(q.pre), "next": _py(q.nx),
             "repeatable": bool(q.rep), "category": q.cat, "starts_from_item": start_item(qid)}
+
+
+def keep_reason(item_id: int, w: dict | None) -> tuple[str, str] | None:
+    """Why the addon would refuse to vendor this item for this character (same DB.KeepReason the
+    in-game auto-sell uses): ("quest"|"recipe", text) or None."""
+    lua, ns = _ns()
+    w = w or {}
+    profs = {k: (v or {}).get("rank") for k, v in (w.get("professions") or {}).items()
+             if isinstance(v, dict) and (v or {}).get("rank") is not None}
+    ctx = lua.table_from({
+        "profs": lua.table_from(profs),
+        "inLog": lua.table_from({int(q): True for q in w.get("in_log") or [] if q}),
+        "completed": lua.table_from({int(q): True for q in w.get("completed") or [] if q}),
+    })
+    res = lua.eval("function(DB, id, ctx) local k, t = DB.KeepReason(id, ctx); return {k, t} end")(ns.DB, int(item_id), ctx)
+    return (res[1], res[2]) if res and res[1] else None
+
+
+def sell_plan_conflicts(sell_plan: dict, w: dict | None) -> list[str]:
+    """sell_plan entries marked vendor that the addon will keep anyway, with the reason."""
+    out = []
+    for k, v in (sell_plan or {}).items():
+        if not (isinstance(v, dict) and v.get("vendor")):
+            continue
+        try:
+            r = keep_reason(int(k), w)
+        except Exception:  # noqa: BLE001 - no baked data
+            return out
+        if r:
+            out.append(f"item {k} is marked vendor but the addon keeps it ({r[1]}). Use keep or post instead.")
+    return out

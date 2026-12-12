@@ -31,6 +31,10 @@ the change you're testing.
 | S3 release | `/rob sync` (reloads the UI), then on the machine `python -I tools/read_state.py` (needs lupa, or run it with `uv run --directory mcp python -I ../tools/read_state.py`). | JSON with your character, `selftest`, and an empty or explainable `errors` list. Attach the `errors` part to the results file if it's not empty. |
 | S4 | Enter combat (fight anything) for 30 seconds with the arrow showing. | No error, no "action blocked" message, the arrow keeps pointing. |
 | S5 | Enter a dungeon or a battleground and leave again. | No Lua error inside (the client gives no map position in most instances, so the arrow may hide). It points again once you're outside. |
+| S6 release | With Cooking learned (any skill under 90), carry a Small Spider Leg or a Small Egg and a grey item. Open a vendor with `/rob auto on`. | The grey is sold. The leg or egg stays, and chat says "Kept, not sold: ... (Cooking: <recipe> (skill N))". |
+| S7 release | Carry an item a quest in your log needs (for example scales for a "collect 25" quest), then open a vendor. | It isn't sold, and the kept line says "<quest> needs it". |
+| S8 | Talk to an NPC who takes a repeatable hand-in (cloth, scales, tokens) for a quest that is NOT in your log. | Nothing is handed in. Chat says "<quest> isn't in your quest log (a repeatable hand-in?), so I left it to you." A quest that IS in your log still turns in by itself. |
+| S9 | A white item the plan marks vendor (`sell_plan`) that the auction house pays more for (needs Auctionator or TSM prices). | It's kept, with "the auction house pays about X more". Anything not worth the trip is still sold. |
 
 ## 2. Mob levels (after a re-bake, and once per release on each faction)
 

@@ -54,6 +54,14 @@ function AH.Gain(price, vendor, count)
 	if price * CUT > (vendor or 0) * 1.1 and gain >= MIN_GAIN then return gain end
 end
 
+-- AH gain for a stack over the vendor (nil without TSM/Auctionator prices or when not worth it)
+function AH.GainFor(link, vendor, count)
+	if not link then return nil end
+	local ok, price = pcall(Price, link)
+	if not ok or not price then return nil end
+	return AH.Gain(price, vendor, count or 1)
+end
+
 -- What to sell ------------------------------------------------------------------------------
 -- items the quest log or the plan still needs
 local function QuestItems()

@@ -150,6 +150,8 @@ def set_plan(message: str, waypoints: list[dict], tips: list[str] | None = None,
       kill/collect/loot steps must use done=<questID> so they end only when the quest reads complete.
     skip_quests: {"<questID>": "reason"} - never routed to; /rob cleanup offers to abandon them.
     sell_plan: {"<itemID>": {"post": copper_each} | {"vendor": true} | {"keep": true}, "note": "..."}.
+      The addon never vendors an item a quest in the log needs, an item that starts a quest, or a
+      reagent for a recipe within 100 skill of the character's professions; such vendor marks are warned.
     keep_existing_lists: merge skip_quests/sell_plan/tips into the current ones instead of replacing.
     max_level: when the player passes this level the addon says the plan is outleveled and asks for a new one.
     Every quest ID is checked against Blizzard's official Forever data when API keys are set up:
@@ -173,6 +175,10 @@ def set_plan(message: str, waypoints: list[dict], tips: list[str] | None = None,
     try:
         warns += db.item_start_pickups(waypoints)
     except Exception:  # noqa: BLE001 - no baked data: nothing to check
+        pass
+    try:
+        warns += db.sell_plan_conflicts(sell_plan or {}, db.who())
+    except Exception:  # noqa: BLE001 - no character synced yet
         pass
     cur = game.read_plan()
     skip = dict(cur["skip_quests"]) if keep_existing_lists else {}
