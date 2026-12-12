@@ -12,7 +12,8 @@ tools, and prints the exact settings to connect an AI app on this machine.
     python tools/install.py --connect all add the guide to every AI app found (or name them: claude-desktop codex ...)
     python tools/install.py --disconnect all   take it out again
 
-Standard library only. Close the game first (WoW only reads addons at startup).
+The launchers (Install.cmd, ./Install.command, ./install.sh) take the same options and find a
+Python 3.11+ for you. Standard library only. Close the game first (WoW only reads addons at startup).
 """
 from __future__ import annotations
 
@@ -116,7 +117,7 @@ def ai_status() -> None:
     say("\nAI apps on this computer (sign in with your normal subscription; no API key needed):")
     for row in clients.overview():
         say(f"  {row['app']:<40} {row['status']:<22} ({row['id']})")
-    say("Connect them all:  python tools/install.py --connect all")
+    say(f"Connect them all:  {clients.installer('--connect all')}")
 
 
 def pick(names: list[str]) -> list:
@@ -165,7 +166,7 @@ def ai_settings() -> None:
     for c in todo:
         say(f"  {c.name}: {clients.manual_steps(c)}")
     if not found:
-        say("  No AI app found. Settings for each app are in SETUP.md; run 'python tools/install.py --ai' later.")
+        say(f"  No AI app found. Settings for each app are in SETUP.md; run '{clients.installer('--ai')}' later.")
     launcher = {"windows": "Start Companion.cmd", "mac": "Start Companion.command", "linux": "start-companion.sh"}[wp.system()]
     say(f"  Or run '{launcher}' while you play: it uses whichever AI app you're signed in to.")
 

@@ -88,8 +88,8 @@ How the pieces fit (so you can explain or fix any of them):
   Addons can't reach the internet or other programs; files on disk are the only link.
 Setup / install trouble: call system_info first (Windows / macOS / Linux+Wine, the WoW folder it found,
   which of our addons are installed, which AI apps are on the computer and connected). Fix with the
-  installer: `python tools/install.py` (`--wow <folder>` if WoW wasn't found), `--ai` lists AI apps,
-  `--connect all` (or an app id) adds this server to them. Give OS-specific steps; never assume Windows.
+  installer: Install.cmd (Windows), ./Install.command (macOS), ./install.sh (Linux); they all take
+  `--wow <folder>` if WoW wasn't found, `--ai` (lists AI apps) and `--connect all` (or an app id). Give OS-specific steps; never assume Windows.
 Playbooks (how to reason; read the matching one first): list_research shows them as playbook_*.md -
   playbook_leveling.md (how to write a good plan), playbook_events.md (reacting to the event log),
   playbook_camping.md (Forever's camps: unlock, buffs, rested XP), playbook_professions.md (ranks,
@@ -558,7 +558,7 @@ def system_info() -> dict:
     info = wowpaths.describe()
     info["repo"] = str(Path(__file__).resolve().parents[2])
     info["ai_apps"] = clients.overview()
-    info["connect_ai"] = "python tools/install.py --connect all   (or an id from ai_apps; --ai to list)"
+    info["connect_ai"] = f"in the repo folder: {clients.installer('--connect all')}   (or an id from ai_apps; --ai to list)"
     return info
 
 

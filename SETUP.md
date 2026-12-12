@@ -35,12 +35,13 @@ To update later: unzip the new version and run the installer again.
 Use the AI app you already pay for and are signed in to. No API key needed. The installer finds these and
 asks before it changes anything; you can also run it yourself any time from this folder:
 
-```
-python tools/install.py --ai              # which AI apps are here and whether they're connected
-python tools/install.py --connect all     # connect every one it found (or name them, see the id column)
-python tools/install.py --disconnect all  # take it out again
-```
-(On Windows use `py -3` instead of `python`; on macOS/Linux `python3`.) Restart the app afterwards.
+| | List AI apps and whether they're connected | Connect all of them (or name them, see the id column) | Take it out again |
+|---|---|---|---|
+| Windows (Command Prompt in this folder) | `Install.cmd --ai` | `Install.cmd --connect all` | `Install.cmd --disconnect all` |
+| macOS (Terminal in this folder) | `./Install.command --ai` | `./Install.command --connect all` | `./Install.command --disconnect all` |
+| Linux | `./install.sh --ai` | `./install.sh --connect all` | `./install.sh --disconnect all` |
+
+Restart the app afterwards.
 
 | App | id | Sign in with | Notes |
 |---|---|---|---|
@@ -58,7 +59,7 @@ ChatGPT desktop app or Codex instead. (Known OpenAI bug in late 2026: the ChatGP
 tools but not use them in Chat; Codex works.)
 
 **By hand**, if you'd rather: every app runs the same command, `uv run --quiet --directory <this folder>/mcp
-wow-forever-guide-mcp`. `python tools/install.py --ai` shows where each app keeps its settings. Example for
+wow-forever-guide-mcp`. `--ai` shows where each app keeps its settings. Example for
 Claude Desktop on macOS (Settings, Developer, Edit Config):
 ```json
 { "mcpServers": { "wow-forever-guide": { "command": "/Users/you/.local/bin/uv",

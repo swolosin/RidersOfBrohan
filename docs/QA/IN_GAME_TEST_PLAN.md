@@ -170,7 +170,7 @@ line "text to speech" says whether this client has it and which call works: writ
 | A3 | Ask "which zones should I quest in?" | It calls `recommend_zones`; the zones fit your faction and level. |
 | A5 | Accept a few quests of one chain, `/rob sync`, then ask your AI "why am I on this quest chain, how did we get here?" (or `/rob ask` the same). | It calls `quest_story` and tells the chain as a story, using the quest text you read in game. |
 | A4 | A local model (Ollama or llama.cpp) as the companion's AI: `--test-ai`, then `/rob plan`. | A plan that groups quests done at the same place. |
-| A6 | `python tools/install.py --ai`, then `--connect <your app>` for each AI app you have; restart the app. | `--ai` lists your apps; after connecting, the app shows the `wow-forever-guide` tools and "check my Riders of Brohan setup" makes it call `system_info`, which lists the app as connected. The app's other settings are unchanged. |
+| A6 | The installer with `--ai` (`Install.cmd --ai`, `./Install.command --ai`, `./install.sh --ai`), then `--connect <your app>` for each AI app you have; restart the app. | `--ai` lists your apps; after connecting, the app shows the `wow-forever-guide` tools and "check my Riders of Brohan setup" makes it call `system_info`, which lists the app as connected. The app's other settings are unchanged. |
 | A7 (UNCONFIRMED backends) | For each of Codex, Gemini CLI and Grok Build you're signed in to: `wow-forever-guide-companion --backend <codex/gemini/grok> --force --once`. | A new plan written and a notice, no API key asked for. If it fails, paste the companion window's last lines into `docs/QA/results/`. |
 
 ## 9. Every platform

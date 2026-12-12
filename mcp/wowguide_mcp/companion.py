@@ -11,9 +11,9 @@ addons can't reach the internet, so a desktop app writes files the addon reads.
 Backends (the first four use the app's own sign-in, so your normal subscription; no API key):
   claude  - Claude Code (`claude -p`, Claude Pro / Max / Team). Default if installed.
   codex   - OpenAI Codex CLI (`codex exec`, "Sign in with ChatGPT": your ChatGPT plan). Shares its
-            settings with the ChatGPT desktop app. Needs the guide connected: install.py --connect codex.
-  gemini  - Google Gemini CLI (`gemini -p`, Sign in with Google). Needs install.py --connect gemini.
-  grok    - xAI Grok Build (`grok -p`, your Grok subscription). Needs install.py --connect grok.
+            settings with the ChatGPT desktop app. Needs the guide connected (installer --connect codex).
+  gemini  - Google Gemini CLI (`gemini -p`, Sign in with Google). Needs the guide connected (installer --connect gemini).
+  grok    - xAI Grok Build (`grok -p`, your Grok subscription). Needs the guide connected (installer --connect grok).
   ollama, llamacpp, local - a model on your own computer (local_ai.py). Free, private, works offline.
             "local" = LM Studio or any other server with an OpenAI-style API.
   openai  - OpenAI API with OPENAI_API_KEY (billed per use, separate from ChatGPT plans; OPENAI_MODEL).
@@ -233,7 +233,7 @@ def _need(exe_name: str, app: str) -> str:
         raise RuntimeError(f"{app} ('{exe_name}') isn't installed or not on PATH.")
     c = clients.BY_ID[exe_name]
     if clients.status(c) != "connected":
-        raise RuntimeError(f"{app} can't see the guide yet. Run: python tools/install.py --connect {c.id}")
+        raise RuntimeError(f"{app} can't see the guide yet. In the Riders of Brohan folder run: {clients.installer('--connect ' + c.id)}")
     return exe
 
 
@@ -343,7 +343,7 @@ def pick_backend(name: str | None) -> str:
     if os.environ.get("OPENAI_API_KEY"):
         return "openai"
     raise SystemExit("No AI found. Sign in to Claude Code, Codex (ChatGPT), Gemini CLI or Grok Build and run "
-                     "'python tools/install.py --connect all', or start Ollama / LM Studio (see SETUP.md).")
+                     f"'{clients.installer('--connect all')}' in the Riders of Brohan folder, or start Ollama / LM Studio (see SETUP.md).")
 
 
 # ---------------------------------------------------------------- planning

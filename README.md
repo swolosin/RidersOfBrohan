@@ -53,7 +53,7 @@ form; the click is always yours. No botting, ever.
    outside the game folder.
 2. **Install.** With WoW closed, run `Install.cmd` on Windows, `Install.command` on macOS (right-click → Open
    the first time) or `./install.sh` on Linux. It finds WoW, installs the addons and offers to connect
-   the AI apps on your computer (`python tools/install.py --connect all` does it any time).
+   the AI apps on your computer (run it again with `--connect all` any time).
 3. **Play.** Start WoW, type `/rob`, then `/rob sync` and ask your AI to *"plan my session"*.
 
 Full steps for every system and AI app: **[SETUP.md](SETUP.md)**.

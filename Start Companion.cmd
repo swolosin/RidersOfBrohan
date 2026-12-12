@@ -4,7 +4,7 @@ title Riders of Brohan - Companion
 rem Runs the AI planner next to the game. Leave this window open while you play.
 rem It uses the AI app you're already signed in to, with your normal subscription (no API key):
 rem   Claude Code, Codex (ChatGPT plan), Gemini CLI or Grok Build. Connect them once with
-rem   py -3 tools\install.py --connect all
+rem   Install.cmd --connect all
 rem To pick one:  "Start Companion.cmd" --backend codex --save   (claude, codex, gemini, grok, ollama, llamacpp, local)
 rem A model on your own PC (Ollama, llama.cpp, LM Studio): see section 3 of SETUP.md.
 where uv >nul 2>nul || (

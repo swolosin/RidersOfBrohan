@@ -33,6 +33,13 @@ NAME = "wow-forever-guide"
 MCP_DIR = Path(__file__).resolve().parents[1]          # the folder with pyproject.toml
 
 
+def installer(args: str = "") -> str:
+    """How to run the installer on this computer (the launchers pass their arguments through and
+    bring a new enough Python via uv; a system python3 on macOS can be too old)."""
+    exe = {"windows": "Install.cmd", "mac": "./Install.command", "linux": "./install.sh"}[wowpaths.system()]
+    return f"{exe} {args}".strip()
+
+
 def server_command() -> tuple[str, list[str]]:
     """The command every app runs. Desktop apps don't see the shell's PATH (macOS above all),
     so uv is given by its full path when we can find it."""
@@ -165,8 +172,8 @@ def status(c: Client) -> str:
         data = _read(c, p)
     except ValueError:
         return "broken settings file"
-    table = data.get("mcp_servers" if c.kind == "toml" else "mcpServers") or {}
-    return "connected" if NAME in table else "not connected"
+    table = data.get("mcp_servers" if c.kind == "toml" else "mcpServers")
+    return "connected" if isinstance(table, dict) and NAME in table else "not connected"
 
 
 def overview() -> list[dict]:
@@ -191,11 +198,17 @@ def connect(c: Client) -> str:
     except ValueError as e:
         return f"{c.name}: left {p} alone - it isn't valid {c.kind.upper()} ({e}). Fix or delete it, then run again."
     if c.kind == "json":
+        if not isinstance(data.get("mcpServers", {}), dict):
+            return f"{c.name}: left {p} alone - its \"mcpServers\" isn't an object. Fix it, then run again."
         data.setdefault("mcpServers", {})[NAME] = entry(c)
         new = json.dumps(data, indent=2, ensure_ascii=False) + "\n"
     else:
         new = _toml_without_ours(old).rstrip() + ("\n\n" if old.strip() else "") + toml_block(c)
-        tomllib.loads(new)   # never write a file the app can't read
+        try:
+            tomllib.loads(new)   # never write a file the app can't read
+        except tomllib.TOMLDecodeError:
+            return (f"{c.name}: left {p} alone - it defines {NAME} in a way we can't safely replace. "
+                    f"Remove that entry by hand, then run again.")
     if new == old:
         return f"{c.name}: already connected"
     _backup(p, old)
@@ -216,7 +229,7 @@ def disconnect(c: Client) -> str:
     except ValueError:
         return f"{c.name}: left {p} alone - it isn't valid {c.kind.upper()}"
     if c.kind == "json":
-        if NAME not in (data.get("mcpServers") or {}):
+        if not isinstance(data.get("mcpServers"), dict) or NAME not in data["mcpServers"]:
             return f"{c.name}: nothing to remove"
         del data["mcpServers"][NAME]
         new = json.dumps(data, indent=2, ensure_ascii=False) + "\n"

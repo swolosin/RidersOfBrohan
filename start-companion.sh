@@ -2,7 +2,7 @@
 # Riders of Brohan - AI companion (Linux). Leave this window open while you play.
 # It uses the AI app you're already signed in to, with your normal subscription (no API key):
 #   Claude Code, Codex (ChatGPT plan), Gemini CLI or Grok Build. Connect them once with
-#   python3 tools/install.py --connect all
+#   ./install.sh --connect all
 # To pick one:  ./start-companion.sh --backend codex --save     (claude | codex | gemini | grok | ollama | llamacpp | local)
 # A model on your own computer (Ollama, llama.cpp, LM Studio): see section 3 of SETUP.md.
 DIR="$(cd "$(dirname "$0")" && pwd)"

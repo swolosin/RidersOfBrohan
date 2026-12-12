@@ -259,6 +259,11 @@ with tempfile.TemporaryDirectory() as tmp:
         gk = clients.BY_ID["grok"]
         check("clients: Grok writes a new file", "connected" in clients.connect(gk) and "wow-forever-guide" in tomllib.loads(gk.path().read_text(encoding="utf-8"))["mcp_servers"])
         check("clients: manual steps for every app", all(clients.manual_steps(c) for c in clients.CLIENTS))
+        gk.path().write_text('[mcp_servers]\nwow-forever-guide = { command = "x" }\n', encoding="utf-8")
+        check("clients: TOML entry we can't replace is left alone", "left" in clients.connect(gk)
+              and tomllib.loads(gk.path().read_text(encoding="utf-8"))["mcp_servers"]["wow-forever-guide"]["command"] == "x")
+        cd_path.write_text('{"mcpServers": null}', encoding="utf-8")
+        check("clients: odd mcpServers value left alone", "left" in clients.connect(cd) and clients.status(cd) != "connected")
 
 # ---------------------------------------------------------------- local models (Ollama, llama.cpp, OpenAI-style)
 import http.server  # noqa: E402
