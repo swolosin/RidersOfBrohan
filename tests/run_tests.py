@@ -904,6 +904,100 @@ def main():
             LG.Tick(LG.EVERY)
             check("flight reminder: said once", lua.eval("#WOW.saidLines") == 1)
             lua.execute("RidersOfBrohan.Say = WOW.realSay WOW.printed = WOW._kl")
+        # --- travel planner (Logistics.lua L.Travel) ---
+        T = LG.TRAVEL
+        trav = lua.eval("function(...) return RidersOfBrohan.Logistics.Travel(...) end")
+        nodes = lua.eval("{ { id = 1, n = 'Near Start', c = 1, x = 100, y = 0 }, { id = 2, n = 'Near End', c = 1, x = 9900, y = 0 }, { id = 3, n = 'Other', c = 2, x = 0, y = 0 } }")
+        r = trav(1, 0, 0, 1, 10000, 0)
+        check("travel: no flights known -> straight there at walking speed", r.best.how == "ground" and abs(r.best.seconds - 10000 / T.walk) < 1e-6
+              and r.noFlights is True and r.saves is None and r.crossing is None, (r.best.how, r.best.seconds))
+        r = trav(1, 0, 0, 1, 10000, 0, lua.eval("function(n) return { nodes = n } end")(nodes))
+        fly_s = 100 / T.walk + T.flyOverhead + 9800 * T.flyDetour / T.fly + 100 / T.walk
+        check("travel: same continent, a long trip flies between the nearest known nodes",
+              r.best.how == "flight" and r.best["from"].n == "Near Start" and r.best.to.n == "Near End" and abs(r.best.seconds - fly_s) < 1e-6
+              and abs(r.saves - (10000 / T.walk - fly_s)) < 1e-6 and r.noFlights is False, (r.best.how, r.best.seconds))
+        r = trav(1, 0, 0, 1, 300, 0, lua.eval("function(n) return { nodes = n } end")(nodes))
+        check("travel: a short trip goes straight (one node nearest both ends)", r.best.how == "ground" and len(list(r.options.values())) == 1)
+        r = trav(1, 0, 0, 1, 10000, 0, lua.eval("function(n) return { nodes = n, speed = 14 } end")(nodes))
+        check("travel: mounted speed is used on the ground legs", abs(r.ground.seconds - 10000 / 14) < 1e-6)
+        opts = lua.eval("function(n, cd, bx) return { nodes = n, bind = { n = 'Inn', c = 1, x = bx, y = bx and 0 }, hearth = cd } end")
+        r = trav(2, 0, 0, 1, 9950, 0, opts(nodes, 0, 9900))
+        check("travel: other continent -> hearthstone to an inn there", r.crossing is True and r.ground is None and r.best.how == "hearth"
+              and abs(r.best.seconds - (T.hearthCast + T.hearthLoad + 50 / T.walk)) < 1e-6, r.best and r.best.how)
+        lines = list(LG.TravelLines(r, False).values())
+        check("travel: lines say another continent and the hearth", "another continent" in lines[0] and "Hearthstone to Inn" in lines[1], lines)
+        r = trav(2, 0, 0, 1, 9950, 0, opts(nodes, 600, 9900))
+        lines = " ".join(LG.TravelLines(r, False).values())
+        check("travel: hearthstone on cooldown is listed, never the best", r.best is None and "ready in 10 min" in lines, lines)
+        r = trav(1, 0, 0, 1, 9950, 0, opts(lua.eval("{}"), 600, 9900))
+        check("travel: same continent, hearth on cooldown -> walk it", r.best.how == "ground"
+              and any(o.how == "hearth" for o in r.options.values()))
+        r = trav(1, 0, 0, 1, 9950, 0, opts(lua.eval("{}"), 0, 9900))
+        check("travel: hearth ready and much faster -> hearth", r.best.how == "hearth" and r.saves > 1000)
+        r = trav(2, 0, 0, 1, 9950, 0, opts(nodes, 0, 50))
+        check("travel: hearth, then fly from the inn", r.best.how == "hearth" and r.best.after.how == "flight"
+              and "fly from Near Start to Near End" in LG.Describe(r.best, True), LG.Describe(r.best, True))
+        r = trav(1, 0, 0, 1, 9950, 0, opts(lua.eval("{}"), 0, None))
+        check("travel: inn known by name only -> said, not timed", r.hearthNoPos is True and not any(o.how == "hearth" for o in r.options.values()))
+        r = trav(1, 0, 0, 1, 9950, 0, lua.eval("{ bind = { n = 'Inn', c = 1, x = 9900, y = 0 } }"))
+        check("travel: no hearthstone in the bags -> no hearth option", not any(o.how == "hearth" for o in r.options.values()))
+        far = trav(1, 0, 0, 1, 10000, 0, lua.eval("function(n) return { nodes = n } end")(nodes))
+        near = trav(1, 0, 0, 1, 1400, 0, lua.eval("function(n) return { nodes = n } end")(nodes))
+        check("travel nudge: far and much faster yes; close no; crossing only with the hearth", LG.WorthNudge(far) is True
+              and LG.WorthNudge(near) is False and LG.WorthNudge(trav(2, 0, 0, 1, 1, 1)) is False)
+        check("travel durations", LG.Duration(30) == "under a minute" and LG.Duration(150) == "3 min" and LG.Duration(3900) == "1 h 05 min")
+        c, wx, wy = LG.FromRect(lua.eval("{ c = 0, x1 = -1000, y1 = 1000, x2 = -2000, y2 = 0 }"), 0.5, 0.4)
+        c2, mx, my = ns.Map.World(1436, 0.5, 0.4)
+        check("travel: zone corners give the same world point as the client", c == c2 and abs(wx - mx) < 1e-6 and abs(wy - my) < 1e-6, (wx, wy, mx, my))
+        # game side: the inn placed at the innkeeper, mount speed read while riding, /rob travel, one nudge
+        lua.execute("""WOW._kt = WOW.printed WOW.printed = {}
+            WOW.saidLines = {} WOW.realSay = RidersOfBrohan.Say
+            RidersOfBrohan.Say = function(m) table.insert(WOW.saidLines, m) end
+            RidersOfBrohan.char.flights = {} RidersOfBrohan.char.bind = nil RidersOfBrohan.char.mountSpeed = nil
+            WOW.keptBind = GetBindLocation GetBindLocation = function() return WOW.bind end
+            WOW.keptTarget = RidersOfBrohan.Arrow.GetTarget()
+            WOW.bind = 'Lakeshire' WOW.zoneMap = 1433 WOW.px, WOW.py = 0.85, 0.5
+            RidersOfBrohan:Fire('HEARTHSTONE_BOUND') WOW.RunTimers()""")
+        check("travel: the inn's spot is recorded when the hearthstone is set", ns.char.bind.n == "Lakeshire" and ns.char.bind.map == 1433
+              and ns.char.bind.how == "innkeeper")
+        lua.execute("WOW.mounted = true WOW.runSpeed = 12.6")
+        LG.TravelTick(LG.EVERY)
+        lua.execute("WOW.mounted = false")
+        check("travel: mount speed read from the client while riding", ns.char.mountSpeed == 12.6 and LG.GroundSpeed() == (12.6, True))
+        ns.char.mountSpeed = None
+        lua.execute("""WOW.bagCount = { [6948] = 1 } WOW.hearthCD = { 0, 0 }
+            WOW.zoneMap = 1436 WOW.px, WOW.py = 0.5, 0.5
+            RidersOfBrohan.Arrow.SetTarget({ mapID = 1433, x = 0.9, y = 0.5, title = 'Far Camp' })""")
+        LG.TravelTick(LG.EVERY)
+        said = lua.eval("WOW.saidLines[1]") or ""
+        check("travel nudge: far target, hearth saves minutes -> one line", "Far Camp" in said and "Hearthstone to Lakeshire" in said, said)
+        LG.TravelTick(LG.EVERY)
+        check("travel nudge: said once per target", lua.eval("#WOW.saidLines") == 1)
+        lua.execute("WOW.printed = {} SlashCmdList.RIDERSOFBROHAN('travel')")
+        out = lua.eval("table.concat(WOW.printed, ' ')")
+        check("/rob travel names the target, the fastest way and the walk", "Travel to" in out and "Far Camp" in out and "Fastest: Hearthstone to Lakeshire" in out
+              and "run straight there" in out and "No flight path known" in out, out)
+        lua.execute("WOW.hearthCD = { WOW.time - 60, 1800 } WOW.printed = {} SlashCmdList.RIDERSOFBROHAN('travel')")
+        out = lua.eval("table.concat(WOW.printed, ' ')")
+        check("/rob travel: hearthstone on cooldown -> run, hearth ready in 29 min", "Fastest: run straight there" in out and "ready in 29 min" in out, out)
+        lua.execute("WOW.printed = {} SlashCmdList.RIDERSOFBROHAN('flights')")
+        check("/rob flights shows the hearthstone's cooldown", "Lakeshire, ready in 29 min" in lua.eval("table.concat(WOW.printed, ' ')"))
+        lua.execute("SlashCmdList.RIDERSOFBROHAN('travel off')")
+        check("/rob travel off", ns.db.travelNudge is False)
+        lua.execute("SlashCmdList.RIDERSOFBROHAN('travel on')")
+        tp = ns.Logistics.Profile().travel
+        check("travel profile for the AI: inn spot in yards, cooldown, speed, here, zone corners",
+              tp.bind.n == "Lakeshire" and tp.bind.zone == "Redridge Mountains" and tp.hasHearth is True and tp.hearthCooldown == 1740
+              and tp.speed == T.walk and tp.here.c == 0 and len(list(tp.rects.values())) >= 3, tp.error)
+        lua.execute("WOW.bind = 'Goldshire'")
+        check("travel: a changed hearthstone forgets the old spot", ns.Logistics.Bind().x is None and ns.Logistics.Bind().n == "Goldshire")
+        lua.execute("GetSubZoneText = function() return 'Goldshire' end")
+        LG.TravelTick(LG.EVERY)
+        check("travel: walking through the inn's subzone places it (approximate)", ns.char.bind.n == "Goldshire" and ns.char.bind.how == "subzone")
+        lua.execute("""GetSubZoneText = function() return '' end
+            WOW.bind = nil WOW.bagCount = nil WOW.hearthCD = nil RidersOfBrohan.char.bind = nil
+            GetBindLocation = WOW.keptBind RidersOfBrohan.Arrow.SetTarget(WOW.keptTarget)
+            RidersOfBrohan.Say = WOW.realSay WOW.printed = WOW._kt""")
         # O.Tick once: runs end to end; extras are capped to the log's room, most XP first
         Op = ns.Opportunity
         lua.execute("WOW.extraFound = 0 RidersOfBrohan.char.extraQuests = {}")

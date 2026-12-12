@@ -31,6 +31,7 @@ Works on **Windows, macOS and Linux**.
 | **Fewer trips to town** | Before you walk out, it reminds you to pick up the other quests done at the same camp. At a turn-in, it tells you when the next part sends you straight back. |
 | **Knows a group quest when it sees one** | Elite and dungeon quests are called what they are and left for later ("come back at level 18") instead of getting you killed. |
 | **Quest log and flight paths** | When your quest log is nearly full it says so once and names the quests worth dropping (it never abandons anything). Walk past a flight master whose path you don't have and it tells you to grab it (after you've opened a flight map once on that continent, so it knows the paths you already have). `/rob log`, `/rob flights`. |
+| **Travel planner** | When the arrow's next target is far away (about 1,500 yards or more), one line says the fastest sensible way there if it saves at least 2 minutes: run or ride straight there, a flight path you know, or your hearthstone (only when it's off cooldown, and only once it knows where your inn is). `/rob travel` shows every option with rough times; the times are estimates (`docs/ARCHITECTURE.md`, "Travel planner"). |
 | **Camping, Forever's new system** | `/rob camp`: how to unlock camping, your campfire, the camp object your profession can build and its buff, and when a Camp Tent tops up your rested XP. |
 | **Profession coach** | `/rob prof`: when to train the next rank, when a gathering skill has fallen behind your level, free profession slots. |
 | **Class coach** | `/rob class`: the class quests worth the trip (your pet, totems, stances, forms, mounts), where they start, and short class pacing tips. |
@@ -129,7 +130,8 @@ Blizzard's design, and it keeps your account safe.
 | `/rob route`, `/rob dungeons` | leveling route and dungeons for your level |
 | `/rob camp` | camping: unlock quest, your campfire and camp objects, rested XP |
 | `/rob log` | quest log space and which quests are worth dropping (gray, too high, dungeon) |
-| `/rob flights [on\|off]` | flight masters you haven't talked to in this zone, hearthstone; on/off for the "you're passing one" reminder |
+| `/rob flights [on\|off]` | flight masters you haven't talked to in this zone, hearthstone and its cooldown; on/off for the "you're passing one" reminder |
+| `/rob travel [on\|off]` | fastest way to the arrow's target: run or ride, a flight path you know, or your hearthstone; on/off for the one-line tip when a new target is far |
 | `/rob prof` | professions: training due, skills behind your level, free slots |
 | `/rob class` | class quests worth the trip and where they start, class pacing tips |
 | `/rob party` | what grouping changes: shared kills, per-player quest drops, level gaps and XP |

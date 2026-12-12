@@ -181,6 +181,16 @@ function T.Run()
 			tostring(max), #ns.State.Quests(), n, (type(ns.char.flightsSeeded) == "table" and next(ns.char.flightsSeeded)) and "" or " (no flight map opened yet)",
 			tostring(C_TaxiMap ~= nil and C_TaxiMap.GetAllTaxiNodes ~= nil))
 	end)
+	try("travel planner", function()
+		local L = ns.Logistics
+		local b, cd = L.Bind(), L.HearthCooldown()
+		local speed, mounted = L.GroundSpeed()
+		-- UNCONFIRMED: GetUnitSpeed while mounted, the Hearthstone spell ID and HEARTHSTONE_BOUND (tests T1-T4)
+		return C_Container ~= nil and C_Container.GetItemCooldown ~= nil and GetUnitSpeed ~= nil and IsMounted ~= nil,
+			("hearth %s (%s), cooldown %s; ground speed %.1f yd/s%s; %d flight node(s) placed"):format(
+			tostring(b and b.n), b and b.x and ("spot from " .. tostring(b.how)) or "spot unknown",
+			cd == nil and "no hearthstone" or L.Duration(cd), speed, mounted and " (mount seen)" or " (walking)", #L.KnownNodes())
+	end)
 	try("talents (C_Traits)", function()
 		local t = ns.State.Talents()
 		return true, ("%d talent(s) read"):format(#t)

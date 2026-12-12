@@ -15,6 +15,7 @@ local function Help()
 		"|cffffff00/rob map focus|nearby|all|r - how busy the map is; |cffffff00/rob map herbs on|off|r gathering spots",
 		"|cffffff00/rob extras on|off|r - quietly add good quests that are on your way",
 		"|cffffff00/rob log|r - quest log space and what's worth dropping   |cffffff00/rob flights [on|off]|r - flight paths you're missing nearby, hearthstone",
+		"|cffffff00/rob travel [on|off]|r - fastest way to the arrow's target: run or ride, a flight path you know, or your hearthstone",
 		"|cffffff00/rob recipes [profession]|r - what to craft next, reagents, where to learn it",
 		"|cffffff00/rob find <what>|r - nearest trainer, vendor, flight master, innkeeper...",
 		"|cffffff00/rob ask <question>|r - ask your AI (answer after the next /reload)",
@@ -371,6 +372,9 @@ Handle = function(msg)
 	elseif cmd == "flights" or cmd == "fp" then
 		if rest == "on" or rest == "off" then ns.db.flightNudge = (rest == "on") ns.Print("Flight path reminders " .. rest .. ".")
 		else ns.Logistics.FlightsReport() end
+	elseif cmd == "travel" then
+		if rest == "on" or rest == "off" then ns.db.travelNudge = (rest == "on") ns.Print("Travel tips for far targets " .. rest .. ".")
+		else ns.Logistics.TravelReport() end
 	elseif cmd == "find" then if rest == "" then ns.Print("Usage: /rob find herbalism trainer | flight master | innkeeper | ...") else ns.QuestData.Find(rest) end
 	elseif cmd == "bars" then ns.Bars.Apply(rest:lower() == "yes")
 	elseif cmd == "status" then

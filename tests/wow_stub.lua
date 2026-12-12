@@ -230,6 +230,11 @@ C_ActionBar = { GetActionText = function() return nil end }
 function GetCursorInfo() return WOW.cursor and "spell" or nil end
 function UnitIsDeadOrGhost() return WOW.dead or false end
 function InCombatLockdown() return WOW.combat end
+-- travel: WOW.mounted / WOW.runSpeed, WOW.bind (GetBindLocation), WOW.hearthCD = { start, duration }
+function IsMounted() return WOW.mounted or false end
+function GetUnitSpeed() local r = WOW.runSpeed or 7 return WOW.mounted and r or 0, r, 0, 4.7 end
+function GetBindLocation() return WOW.bind end
+C_Container.GetItemCooldown = function() local c = WOW.hearthCD or { 0, 0 } return c[1], c[2], 1 end
 
 -- Quest dialogs / merchant
 WOW.questDialog = {}
