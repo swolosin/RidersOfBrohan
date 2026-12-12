@@ -5,15 +5,61 @@ found about how the game plays now, with sources and dates, so the coach and the
 Community claims are marked (community); treat them as UNCONFIRMED until seen in game.
 
 ## Blizzard hotfixes, Nov 5 to Dec 11 2026 (worldofwarcraft.blizzard.com news 24315281)
-- Dungeon creature kills give 50% more XP (Nov 9); no XP from a mob that is trivial to any party member (Nov 13).
+- Dungeon creature kills give 50% more XP (Nov 9). Nov 13: no XP for the whole party from a mob 5+ levels
+  below any member. Relaxed Nov 14: XP is cancelled only when a party member is more than 12 levels
+  above the mob (Kaivax, "Player Level Dungeon XP Adjustment - November 14", via
+  warcrafttavern.com/forever/news/dungeon-kill-experience-changed-again-in-wow-forever/, 15 Nov 2026).
 - Most quests from level 48 grant gold (Nov 10).
 - Summon Felsteed quest teaches riding (Nov 9). Paladin and Warlock Journeyman riding comes from
   "Justice and Retribution", "Judgment and Redemption" or "Dreadsteed of Xoroth" (Nov 25).
-- Craftsman's Writs are one-time; new quests "You're Hired!" and "Special Deliveries" (Dec 8).
+- Craftsman's Writs are one-time (were daily); Expert writs need character level 20, Artisan 35; new quests
+  "You're Hired!" and "Special Deliveries" (Dec 8).
 - Cooking (Dec 1): Skywall Souffle uses Small Egg and Mild Spices; Pincer Bites uses Mild Spices.
   Journeyman Campfire needs Cooking 90. Tanning Rack needs skill 125. Tailoring bag recipes changed.
 - Water Pouch Bounty gives no XP; Shatterspear Trolls give no XP.
 - The Attack! (434) is group-friendly (Wowhead news).
+
+## Added 2026-12-12 (second pass): hotfixes, riding, dungeons
+Each line names its source; read 2026-12-12.
+- Dec 1 hotfixes (warcrafttavern.com "Stamina Now Grants More Health Per Point", quoting Blizzard):
+  Stamina gives 15 health per point above 20 (was 10); bandages, food and healing potions heal 25% more;
+  all outdoor enemies deal 20% more damage; enemies in level 50+ dungeons deal 10% more.
+- Dec 8 hotfixes (warcrafttavern.com "Craftsman's Writs & Pet Adjustments"): Paladins and Warlocks who
+  didn't learn Apprentice riding with their level 40 class mount get it by mounting that mount once.
+- Dec 9 hotfixes (us.forums.blizzard.com thread 2403040, post 22): Warchief's Blessing, Might of
+  Stormwind and Rallying Cry of the Dragonslayer now work in all six capitals (Orgrimmar, Undercity,
+  Thunder Bluff, Stormwind, Ironforge, Darnassus). Warchief's Blessing and Might of Stormwind no longer
+  apply in Durotar, The Barrens, Elwynn Forest, Westfall or Redridge Mountains.
+- Riding (warcrafttavern.com/forever/guides/riding/): Apprentice at 40, 100 g training; the racial
+  trainer's "Learning to Ride" quest gives the first mount free (Skyborne learn from Genn Fairweather on
+  Zephras Isle, baked quest 97205). Journeyman at 60, 1000 g, swift mount 200 g; Honored with your faction
+  takes 10% off training and mounts. Paladins and Warlocks get riding from their class mount quests;
+  Forsaken paladins: "Report to Danitha" -> "A Paladin's Steed" (baked quests 97022, 94971).
+- Dungeons (warcrafttavern.com/forever/guides/dungeons/): ranges follow the in-game Looking For Group
+  tool, not Blizzard's September list. New-dungeon zones: The Drowned City in Stranglethorn Vale,
+  Krol'dok Stronghold in Riverglades, City of Dalaran in Alterac Mountains, Blackmaw Hold in Azshara,
+  Shaper's Terrace in Un'Goro Crater. Endgame: Dire Maul East 54-60, West and North 56-60, Stratholme
+  and Scholomance 58-60, UBRS 59-60. All in `Data/Dungeons.lua`.
+- Grouping (warcrafttavern.com/forever/news/no-group-finder-or-summoning-stones-in-wow-forever/, 14 Sep
+  2026): Forever has the Classic Looking For Group tool (lists groups, doesn't form them, no teleport);
+  meeting stones don't summon; Ritual of Summoning is the only summon.
+- Sunken Temple class quests: level 52 quests, required level 50, about 12,400 XP each in the baked data
+  (e.g. Blood of Morphaz, Voodoo Feathers, A Better Ingredient). A community claim, not re-read here, says every class gets
+  one except Horde paladins and Alliance shamans (the new Forever combinations): UNCONFIRMED.
+- Druids: the "Moonglade" class quest at 10 is done with Teleport: Moonglade (baked quests 5921, 5922,
+  94913, 94914, one per druid race including both Skyborne).
+- Camping (Blizzard news 24301516, 21 Oct 2026): a Basic Campfire holds three objects, each added by a
+  different nearby player; the Camp Tent does nothing if your rested XP is already above 5% of a level.
+  Warcraft Tavern's camping guide: the tent leaves a 1-hour Boosted Rest debuff; the Camp Chair doesn't
+  stack with Moonkin Aura or Leader of the Pack; Arcane Salvager blueprint also from Rath'mael (Ruins of
+  Lordaeron) and Shade of the Archmage (City of Dalaran); Trapper's Workbench also from The Beast (UBRS).
+- Cozy Sleeping Bag (warcraft.wiki.gg/wiki/Cozy_Sleeping_Bag; Warcraft Tavern guide): 2-hour buff,
+  survives death, 1-hour cooldown, not usable in rested areas, party members can lie on your bag. Warcraft
+  Tavern names one 12-slot bag on the chain (ConquestCapped said two): UNCONFIRMED.
+- Zones: Riverglades 35 (Warcraft Tavern; Icy Veins 35-45), Shen'dralas 40 (Warcraft Tavern; quests
+  accept at 35 but are level 42-43 in the baked data), Mount Hyjal 60 per Warcraft Tavern and Icy Veins
+  but its quests require 54-57 and are level 56-60 in the baked data, so the addon keeps 55. Skyborne
+  (High Order = Alliance, Windshaper = Horde) start on Zephras Isle, 1-12 (Blizzard news 24302071, 22 Sep).
 
 ## Leveling advice
 - ConquestCapped "WoW Forever Tips and Tricks" (Sibop, 09 Dec 2026): cooked food +5% kill XP for 15

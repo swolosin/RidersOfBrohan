@@ -102,8 +102,10 @@ RestedXP alternatives for Forever".
 * Dungeon XP: 1 Oct, dungeon quests' bonus above a normal reward cut 50%; 8 Oct, dungeon kill XP up
   about 20%; a hotfix on 8 Nov 2026 reportedly added 50% more to dungeon kill XP (one community source,
   UNCONFIRMED). Blizzard's stated aim: a good dungeon group levels about as fast as the best questing.
-* Group XP (8 Oct): the XP penalty for gray mobs now uses each player's own level, but one member far
-  above the mobs still cancels XP for everyone. So a high-level friend can't boost you.
+* Group XP (8 Oct): the XP penalty for gray mobs now uses each player's own level. In dungeons a member
+  far above the mobs cancels kill XP for everyone: since 14 Nov only when that member is more than 12
+  levels above the mob (Kaivax via warcrafttavern.com, 15 Nov 2026; it was 5 levels from 13 Nov). So a
+  much higher friend still can't boost you, but a mixed group a few levels apart is fine.
 * Rested XP doubles kill XP only, not quest turn-ins. Crafted food gives a small XP bonus (about 5%
   kill XP for 15 minutes per Warcraft Tavern, lost on death: UNCONFIRMED). The Legacy perk Well Rested
   raises the rested cap.
