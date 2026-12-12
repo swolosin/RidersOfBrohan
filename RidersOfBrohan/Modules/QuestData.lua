@@ -124,6 +124,38 @@ function QD.Find(query)
 end
 
 -- /rob recipes <profession>: what to craft next to level it, with reagents and where to learn it.
+-- Recipes you know come first (C_SpellBook.IsSpellKnown on the recipe's spell), and each line says how
+-- many of each reagent you carry and how many you can make now.
+
+-- "2x Peacebloom (have 5), 1x Empty Vial (have 0) - can make 0" (pure: names and counts are functions)
+function QD.RecipeLine(r, nameOf, countOf)
+	local mats, can = {}, math.huge
+	for _, re in ipairs(r.rec.re or {}) do
+		local have = countOf(re[1]) or 0
+		can = math.min(can, math.floor(have / math.max(re[2], 1)))
+		mats[#mats + 1] = ("%dx %s (have %d)"):format(re[2], nameOf(re[1]) or ("item " .. re[1]), have)
+	end
+	if #mats == 0 then return "no reagents listed" end
+	return ("%s - can make %d"):format(table.concat(mats, ", "), can)
+end
+
+function QD.ItemCount(id)
+	if not (C_Item and C_Item.GetItemCount) then return 0 end
+	local ok, n = pcall(C_Item.GetItemCount, id)
+	return ok and n or 0
+end
+
+-- set of recipe spell IDs you know in this profession (nil if the client can't tell us)
+function QD.KnownRecipes(prof)
+	local SB = C_SpellBook
+	if not (SB and SB.IsSpellKnown and QD.Ready()) then return nil end
+	local out = {}
+	for id in pairs(QD.db.recipes and QD.db.recipes[prof] or {}) do
+		local ok, known = pcall(SB.IsSpellKnown, id)
+		if ok and known then out[id] = true end
+	end
+	return out
+end
 local PROFS = { "Alchemy", "Blacksmithing", "Cooking", "Enchanting", "Engineering", "Leatherworking", "Tailoring", "First Aid", "Mining", "Poisons" }
 
 function QD.ProfessionName(text)
@@ -147,14 +179,13 @@ function QD.Recipes(text)
 	end
 	local skill, maxSkill = ns.State.Skill(prof)
 	local DB = QD.db.DB
-	local list = DB.LevelingRecipes(prof, skill or 1, nil, 4)
+	local list = DB.LevelingRecipes(prof, skill or 1, QD.KnownRecipes(prof), 4)
 	ns.Print(("%s %s: craft these to level up"):format(prof, skill and (skill .. "/" .. (maxSkill or "?")) or "(not learned)"))
 	if #list == 0 then ns.Print("  Nothing orange or yellow at this skill - check the trainer for new ranks.") return end
 	for _, r in ipairs(list) do
-		local mats = {}
-		for _, re in ipairs(r.rec.re or {}) do mats[#mats + 1] = ("%dx %s"):format(re[2], DB.ItemName(re[1]) or ("item " .. re[1])) end
+		local line = QD.RecipeLine(r, DB.ItemName, QD.ItemCount)
 		local col = r.color == "orange" and "|cffff8040" or "|cffffff00"
-		ns.Print(("  %s%s|r - %s (%s)"):format(col, r.rec.n, table.concat(mats, ", "), DB.RecipeSource(r.rec)))
+		ns.Print(("  %s%s|r - %s (%s)"):format(col, r.rec.n, line, r.known and "you know it" or ("learn it: " .. DB.RecipeSource(r.rec))))
 	end
 	if skill and maxSkill and skill >= maxSkill - 5 and maxSkill < 300 then
 		ns.Print("  You're near your cap - train the next rank (/rob find " .. prof:lower() .. " trainer).")

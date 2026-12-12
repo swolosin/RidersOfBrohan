@@ -430,6 +430,18 @@ def main():
         ns.QuestData.Recipes("alch")
         out = lua.eval("table.concat(WOW.printed, '\\n')")
         check("/rob recipes alchemy lists recipes with reagents", "Alchemy 60/75" in out and "x " in out and "Empty Vial" in out, out[:300])
+        check("/rob recipes says how many you carry and where to learn", "(have 0)" in out and "can make 0" in out and "learn it:" in out, out[:300])
+        line = ns.QuestData.RecipeLine(lua.eval("{ rec = { re = { { 1, 2 }, { 2, 1 } } } }"),
+                                       lua.eval("function(id) return id == 1 and 'Peacebloom' or 'Empty Vial' end"),
+                                       lua.eval("function(id) return id == 1 and 5 or 3 end"))
+        check("recipe line: reagents you carry and how many you can make", line == "2x Peacebloom (have 5), 1x Empty Vial (have 3) - can make 2", line)
+        first = list(ns.QuestData.db.DB.LevelingRecipes("Alchemy", 60, None, 4).values())[0]
+        lua.execute(f"WOW.knownSpells = {{ [{first.id}] = true }}")
+        lua.execute("WOW.printed = {}")
+        ns.QuestData.Recipes("alch")
+        out = lua.eval("table.concat(WOW.printed, '\\n')")
+        check("/rob recipes marks a recipe you know", "you know it" in out, out[:300])
+        lua.execute("WOW.knownSpells = nil")
         lua.execute("WOW.printed = {}")
         ns.QuestData.Recipes("")
         check("/rob recipes with no arg uses your professions", "Alchemy 60/75" in lua.eval("table.concat(WOW.printed, ' ')"))

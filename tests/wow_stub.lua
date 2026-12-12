@@ -192,7 +192,10 @@ C_SpellBook = {
 		local e = WOW.book[i]
 		return e and { name = e.name, subName = e.rank and ("Rank " .. e.rank) or "", spellID = e.id, isPassive = false }
 	end,
+	IsSpellKnown = function(id) return (WOW.knownSpells and WOW.knownSpells[id]) or bookEntry(id) ~= nil end,
 }
+-- WOW.bagCount[itemID] = how many you carry
+C_Item.GetItemCount = function(id) return WOW.bagCount and WOW.bagCount[id] or 0 end
 function GetActionInfo(slot) local id = WOW.actions[slot] if id then return "spell", id end end
 function PlaceAction(slot) WOW.actions[slot] = WOW.cursor end
 function ClearCursor() WOW.cursor = nil end
