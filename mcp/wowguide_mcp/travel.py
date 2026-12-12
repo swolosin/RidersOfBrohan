@@ -16,7 +16,7 @@ _cache: dict = {}
 NOTE = ("Times are estimates from L.TRAVEL (Modules/Logistics.lua): straight lines, no roads or terrain. Flight "
         "speed, its detour factor and overhead are our guesses (UNCONFIRMED for Forever); flight uses only the nodes "
         "the player knows and assumes they connect. No boat or zeppelin data: another continent is timed only by "
-        "hearthstone. The hearthstone cooldown is as of the sync, counted down since.")
+        "hearthstone (why_not_timed says why when even that can't be). The hearthstone cooldown is as of the sync, counted down since.")
 
 
 def _L():
@@ -122,12 +122,16 @@ def plan(snap: dict, w: dict, zone: str | None = None, x: float | None = None, y
     mounted = bool(t.get("mounted"))
     options = [_option(r.options[i]) for i in range(1, len(r.options) + 1)]
     lines = L.TravelLines(r, mounted)
+    why = L.HearthWhyText(r)
     return {
         "to": dest, "yards": round(r.yards) if r.yards else None, "other_continent": bool(r.crossing),
         "best": _option(r.best) if r.best else None,
         "saves_minutes": round(r.saves / 60, 1) if r.saves else None,
         "options": options,
         "inn_known_by_name_only": bool(r.hearthNoPos), "no_flight_paths_known_there": bool(r.noFlights),
+        # another continent with nothing timed: why the hearthstone can't be counted (the same words as /rob travel)
+        "why_not_timed": why if r.crossing and not r.best and why else None,
+        "hearth_unavailable": r.hearthWhy,
         "ground_speed": t.get("speed"), "mounted_speed_seen": mounted,
         "hearth": {"inn": (bind or {}).get("n"), "spot_from": (bind or {}).get("how"),
                    "cooldown_minutes": round(cd / 60, 1) if cd is not None else None,

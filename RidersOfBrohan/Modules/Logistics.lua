@@ -157,7 +157,9 @@ end
 -- Returns { options = { ... } fastest first, best = the fastest you can take now, ground = straight
 -- there, yards, saves = seconds best beats ground by, crossing = other continent (no boat or
 -- zeppelin data, so no ground option), noFlights = no known node on the target's continent,
--- hearthNoPos = the inn is known by name only }. A hearth option carries bind, cooldown and after
+-- hearthNoPos = the inn is known by name only, hearthWhy = why there's no hearthstone option you can
+-- take now: "nohearth", "noinn", "nopos", "elsewhere" (inn not on the target's continent), "unknown"
+-- (inn's continent unknown) or "cooldown" }. A hearth option carries bind, cooldown and after
 -- (the leg from the inn, itself ground or flight).
 function L.Travel(fromCont, fx, fy, toCont, tx, ty, opts)
 	opts = opts or {}
@@ -175,14 +177,21 @@ function L.Travel(fromCont, fx, fy, toCont, tx, ty, opts)
 		out.crossing = true
 	end
 	local b, cd = opts.bind, opts.hearth
-	if b and cd then
-		if not b.x then
-			out.hearthNoPos = true
-		elseif b.c == toCont then
-			local leg = L.Leg(toCont, b.x, b.y, tx, ty, speed, nodes)
-			out.options[#out.options + 1] = { how = "hearth", bind = b, cooldown = cd, after = leg,
-				seconds = T.hearthCast + T.hearthLoad + leg.seconds }
-		end
+	if not cd then
+		out.hearthWhy = "nohearth"
+	elseif not b then
+		out.hearthWhy = "noinn"
+	elseif not b.x then
+		out.hearthNoPos, out.hearthWhy = true, "nopos"
+	elseif b.c == nil or toCont == nil then
+		out.hearthWhy = "unknown"
+	elseif b.c ~= toCont then
+		out.hearthWhy = "elsewhere"
+	else
+		local leg = L.Leg(toCont, b.x, b.y, tx, ty, speed, nodes)
+		out.options[#out.options + 1] = { how = "hearth", bind = b, cooldown = cd, after = leg,
+			seconds = T.hearthCast + T.hearthLoad + leg.seconds }
+		if cd > 0 then out.hearthWhy = "cooldown" end
 	end
 	table.sort(out.options, function(p, q) return p.seconds < q.seconds end)
 	for _, o in ipairs(out.options) do
@@ -218,11 +227,31 @@ function L.Describe(o, mounted)
 	return s
 end
 
+-- Why the hearthstone can't be timed for a Travel() result (r.hearthWhy in words), or nil.
+function L.HearthWhyText(r)
+	local w = r and r.hearthWhy
+	if w == "nohearth" then return "there's no Hearthstone in your bags" end
+	if w == "noinn" then return "I don't know where your Hearthstone is set" end
+	if w == "nopos" then return "your Hearthstone's inn isn't placed yet" end
+	if w == "unknown" then return "I don't know which continent your Hearthstone's inn is on" end
+	if w == "elsewhere" then return "your Hearthstone's inn isn't on that continent" end
+	if w == "cooldown" then
+		for _, o in ipairs(r.options or {}) do
+			if o.how == "hearth" then return ("your Hearthstone is on cooldown (ready in %s)"):format(L.Duration(o.cooldown)) end
+		end
+		return "your Hearthstone is on cooldown"
+	end
+	return nil
+end
+
 -- Chat lines for a Travel() result: the fastest way first, then the others, then what we don't know.
 function L.TravelLines(r, mounted)
 	local out = {}
 	local function add(s) out[#out + 1] = s end
-	if r.crossing then add("It's on another continent: I have no boat or zeppelin times, so only the hearthstone is timed.")
+	if r.crossing and r.best then add("It's on another continent: I have no boat or zeppelin times, so only the hearthstone is timed.")
+	elseif r.crossing then
+		add(("It's on another continent and I can't time it: I have no boat or zeppelin times, and %s."):format(
+			L.HearthWhyText(r) or "the hearthstone can't get you there"))
 	elseif r.yards then add(("%d yards away in a straight line."):format(math.floor(r.yards + 0.5))) end
 	if r.best then
 		local faster = r.saves and r.saves >= 30 and (" (%s faster than going straight)"):format(L.Duration(r.saves)) or ""

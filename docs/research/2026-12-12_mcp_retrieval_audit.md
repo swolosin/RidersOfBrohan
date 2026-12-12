@@ -63,9 +63,13 @@ New module `mcp/wowguide_mcp/lookup.py` (offline, on db.py's index; nothing goes
 - **`lookup(query, kind?, zone?, faction?, limit=5)`**: one call for any name or "where is / who
   drops / what level" question. Matching forgives one or two typos a word, adjacent swaps, partial
   words, plurals, joined words ("thunderbluff"), apostrophes and accents, word order and case, and
-  ignores question words. Dungeons are searchable by name and short name ("sfk", "brd"). Service
-  questions route to the service search with the zone and faction read from the question
-  ("horde flight master ashenvale", "nearest innkeeper", "herbalism trainer"). Answer: `hits`
+  ignores question words. Dungeons are searchable by name and short name ("sfk", "brd"); "dm" (The
+  Deadmines or Dire Maul) and "st" (Sunken Temple or Stranglethorn Vale) come back ambiguous with both.
+  Service questions route to the service search with the zone and faction read from the question
+  ("horde flight master ashenvale", "nearest innkeeper", "herbalism trainer"); a name that only shares
+  a service word ("Kraul Bat", "Darrowshire Spirit", "Innkeeper Farley") is matched by name first and
+  wins when it fits well. Services from another zone come your continent first and say they are not
+  ordered by distance (cycle 7). Answer: `hits`
   (kind, id, name, level, `at: {zone, x, y}`), `best` (the winner's facts) when one clearly wins,
   `each` (a short brief per copy) for same-name quests, `ambiguous` when several fit, `next` = the
   tool to call for more. With a synced character, the quest in their log wins and comes with its

@@ -597,6 +597,18 @@ zb = lk.zone_brief(1437, 23, "A")
 check("zone_info: Wetlands at 23 has quests near 23, flight master, dungeon list",
       all(abs(q["level"] - 23) <= 3 for q in zb["quests_for_level_23"]) and zb.get("flight_masters"), zb)
 check("zone_info: Horde gets no Alliance quests", all(q.get("faction") != "A" for q in lk.zone_brief(1413, 15, "H")["quests_for_level_15"]))
+for short, want in (("dm", {("dungeon", 36), ("dungeon", 429)}), ("st", {("dungeon", 109), ("zone", 1434)})):
+    lr = lk.lookup(short)
+    got = {(h["kind"], h["id"]) for h in lr["hits"]}
+    check(f"lookup: '{short}' is ambiguous, both places listed, no best", lr.get("ambiguous") and want <= got and "best" not in lr
+          and "more than one place" in lr.get("note", ""), lr)
+dim = lk.lookup("dim")
+check("lookup: 'dim' is Dire Maul", (dim.get("best") or {}).get("id") == 429 or dim["hits"][0]["id"] == 429, dim)
+lr = lk.lookup("battlemaster", zone="Teldrassil")
+conts = [lk._continent(db.zone_id(r["at"]["zone"])) for r in lr["services"]]
+check("lookup: services elsewhere with no position -> the zone's continent first", "Teldrassil's continent first" in lr["note"]
+      and conts == sorted(conts, key=lambda c: c != 1), lr)
+check("lookup: services with nothing to measure from say they aren't ordered", "not ordered by distance" in lk.lookup("battlemaster").get("note", ""))
 
 CTX = {"character": "Test", "synced_minutes_ago": 300, "errors": [{"msg": "x"}], "selftest": {}, "wrong_spots": [],
        "snapshot": {"class": "PRIEST", "race": "Human", "faction": "Alliance", "level": 23, "mapID": 1431, "x": 74, "y": 45, "xp": 9000,
@@ -630,6 +642,19 @@ with mock.patch.object(game, "load_character", side_effect=lambda *a, **k: deepc
     check("item_info tool: keep advice for the character", "sell_advice" in ii["murloc eye"])
     zi = server.zone_info("wetlnds", level=23)
     check("zone_info tool: typo in the zone, level given", zi["zone"] == "Wetlands" and zi["faction"] == "Alliance", zi)
+    zh = server.zone_info("The Barrens", faction="Horde")
+    check("zone_info tool: another faction than the synced character -> neutral view for that faction (Horde quests shown)",
+          zh["faction"] == "Horde" and any(q.get("faction") == "H" for q in zh["quests_for_level_23"]), zh)
+    for q, kind_id in (("kraul bat", ("npc", 4538)), ("darrowshire spirit", ("npc", 11064)), ("spirit of the boar", ("quest", 2584))):
+        lr = server.lookup(q)
+        check(f"lookup: a name with a service word ({q}) finds the name, not services",
+              "services" not in lr and lr["hits"][0]["kind"] == kind_id[0] and lr["hits"][0]["id"] == kind_id[1], lr)
+    for q in ("bat", "spirit healer", "flight master ashenvale", "herbalism trainer", "orc flight master"):
+        check(f"lookup: a service request ({q}) still lists services", server.lookup(q).get("services"), server.lookup(q))
+    lr = server.lookup("battlemaster", zone="Teldrassil")
+    conts = [lk._continent(db.zone_id(r["at"]["zone"])) for r in lr["services"]]
+    check("lookup: services elsewhere -> your continent first, says it isn't by distance", "your continent first" in lr["note"]
+          and "not ordered by distance" in lr["note"] and conts == sorted(conts, key=lambda c: c != 2), lr)
     try:
         server.zone_info("Narnia")
         check("zone_info tool: unknown zone raises with a hint", False)
@@ -1025,6 +1050,8 @@ check("travel_plan: no flight paths known -> run there, and it says so", p3["bes
 p4 = travel.plan(snap, W, "Darnassus", 50, 50, now=2000)
 check("travel_plan: another continent, inn not there -> no timed way, says no boat times", p4["other_continent"] and p4["best"] is None
       and "another continent" in p4["lines"][0], p4)
+check("travel_plan: another continent with nothing timed says why (inn not there)", p4["why_not_timed"] == "your Hearthstone's inn isn't on that continent"
+      and p4["hearth_unavailable"] == "elsewhere" and p4["why_not_timed"] in p4["lines"][0], p4)
 named = copy.deepcopy(snap)
 named["profile"]["logistics"]["travel"]["bind"] = {"n": "Far Inn"}
 check("travel_plan: inn known by name only", travel.plan(named, W, "Duskwood", 90, 90, now=2000)["inn_known_by_name_only"] is True)
@@ -1059,6 +1086,19 @@ with tempfile.TemporaryDirectory() as tmp, mock.patch.object(game, "load_charact
 tr_none = coach.training_summary({"level": 14, "money": 3000, "class": "PRIEST"})
 check("training: no trainer visit -> estimate, flagged, riding goal at 40", tr_none["now"]["estimate"] and "estimate" in tr_none["source"]
       and all(n["estimate"] for n in tr_none["next"]) and [n["level"] for n in tr_none["next"]] == [16, 18] and tr_none["riding"]["level"] == 40, tr_none)
+check("training: no Riding rank synced -> riding goal flagged rank_unknown", tr_none["riding"].get("rank_unknown") is True, tr_none)
+EST = coach._ns()[1].Trainer.ESTIMATE
+tr_bought = coach.training_summary({"level": 20, "money": 100, "class": "PRIEST", "profile": {"training": {
+    "seenAt": 5, "seenLevel": 20, "hidesUnavailable": False, "ridingRank": 0, "levels": []}}})
+check("training: a visit with an empty list (all bought) counts as a visit, nothing due now", "class trainer list" in tr_bought["source"]
+      and tr_bought["now"]["cost"] == 0 and not tr_bought["now"]["estimate"] and "rank_unknown" not in tr_bought["riding"], tr_bought)
+adv_b = coach._texts(coach._ns()[1].Trainer.Advice(coach._training_ctx(*coach._ns(), {"level": 20, "money": 100, "class": "PRIEST",
+                     "profile": {"training": {"seenAt": 5, "seenLevel": 20, "levels": []}}})))
+check("training: coach says nothing new to train after buying everything", "Nothing new to train right now." in adv_b, adv_b)
+tr_hid = coach.training_summary({"level": 16, "money": 100, "class": "PRIEST", "profile": {"training": {
+    "seenAt": 5, "seenLevel": 14, "hidesUnavailable": True, "levels": [{"level": 14, "cost": 1200, "count": 1}]}}})
+check("training: hidden filter, a level on -> that level's guess in now, flagged with its levels", tr_hid["now"]["estimate"]
+      and tr_hid["now"]["cost"] == 1200 + EST[16] and tr_hid["now"]["estimate_cost"] == EST[16] and tr_hid["now"]["estimate_levels"] == [16, 16], tr_hid)
 TRAINED = copy.deepcopy(CHAR)
 TRAINED["selftest"] = None
 TRAINED["snapshot"].update({"level": 14, "money": 1500, "class": "PRIEST"})

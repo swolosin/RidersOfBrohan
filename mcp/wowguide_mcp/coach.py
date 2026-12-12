@@ -161,10 +161,15 @@ def _training_ctx(lua, ns, snap: dict):
     t = _training_raw(snap)
     levels = [e for e in (t.get("levels") if isinstance(t.get("levels"), list) else []) if isinstance(e, dict)]
     cache = None
-    if levels:
-        cache = lua.table_from({"hidesUnavailable": bool(t.get("hidesUnavailable")), "levels": lua.table_from([
+    # a visit (seenAt) counts even with an empty list: everything was bought (Trainer.Visited decides)
+    if levels or t.get("seenAt") is not None:
+        c = {"hidesUnavailable": bool(t.get("hidesUnavailable")), "levels": lua.table_from([
             lua.table_from({"level": int(e.get("level") or 0), "cost": int(e.get("cost") or 0), "count": int(e.get("count") or 0)})
-            for e in levels])})
+            for e in levels])}
+        for k in ("seenAt", "seenLevel"):
+            if isinstance(t.get(k), (int, float)):
+                c[k] = int(t[k])
+        cache = lua.table_from(c)
     level = int(snap.get("level") or 1)
     ctx = {"level": level, "money": int(snap.get("money") or 0), "budget": ns.Trainer.Budget(cache, level)}
     riding = ns.Trainer.Riding(t.get("ridingRank"), snap.get("class"))
@@ -187,9 +192,12 @@ def training_summary(snap: dict) -> dict | None:
             "estimate": bool(b.next[i].estimate)} for i in range(1, len(b.next) + 1)]
     now = b.now.cost
     total = now + sum(n["cost"] for n in nxt)
+    now_d = {"cost": now, "count": b.now.count, "gold": fmt(now), "estimate": bool(b.now.estimate)}
+    if b.now.estimate:  # the part of now that is a guess, and for which levels
+        now_d.update(estimate_cost=int(b.now.estCost or 0), estimate_levels=[int(b.now["from"]), int(b.now.to)])
     out = {"source": (f"class trainer list seen at level {t.get('seenLevel')}" if b.cached else
                       "estimate: no class trainer visit yet (rough Classic guess, UNCONFIRMED for Forever)"),
-           "now": {"cost": now, "count": b.now.count, "gold": fmt(now), "estimate": bool(b.now.estimate)},
+           "now": now_d,
            "next": nxt, "money": money, "money_gold": fmt(money), "can_afford_now": money >= now,
            "short_now": max(0, now - money), "short_next": max(0, total - money),
            "hides_unavailable": bool(t.get("hidesUnavailable")), "seen_at": t.get("seenAt")}
@@ -197,4 +205,6 @@ def training_summary(snap: dict) -> dict | None:
     if r:
         out["riding"] = {"level": r.lvl, "cost": r.cost, "honored": r.honored, "name": r.name, "gold": fmt(r.cost),
                          "after_training": max(0, money - total)}
+        if r.unknown:  # the Riding skill couldn't be read (skill ID UNCONFIRMED for Forever): may already be learned
+            out["riding"]["rank_unknown"] = True
     return out

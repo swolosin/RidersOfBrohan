@@ -1,7 +1,7 @@
 -- Class trainer budget: what your next training costs, whether your gold covers it, and the riding goal.
 -- Read-only: when YOU open your class trainer we read its list (never buy) and keep it per character in
 -- ns.char.training; level-ups and the auction house then say what training will cost.
---   Pure (tested, also loaded by mcp/wowguide_mcp/coach.py): Trainer.Parse, Budget, AtLevel, Riding,
+--   Pure (tested, also loaded by mcp/wowguide_mcp/coach.py): Trainer.Parse, Visited, Budget, AtLevel, Riding, Due,
 --   LevelUpLine, AHLine, Advice, PickTrainer, IsClassTrainer, FormatMoney.
 --   Game: Trainer.Scan (TRAINER_SHOW / TRAINER_UPDATE), Trainer.Report (/rob train), Trainer.Profile (AI).
 -- ns.char.training = { seenAt, seenLevel, class, hidesUnavailable, trainerType,
@@ -76,17 +76,40 @@ end
 
 local function Even(l) return l % 2 == 0 end
 
+-- Have you opened your class trainer? A visit time (seenAt) is enough: an empty list means you bought everything.
+function Trainer.Visited(cache)
+	return type(cache) == "table" and (cache.seenAt ~= nil or (type(cache.levels) == "table" and #cache.levels > 0))
+end
+
+-- The last level the visit can vouch for: with the "unavailable" filter off, the level you were then
+-- (the window hid everything above it); otherwise that or the last level it listed, whichever is higher.
+local function KnownThrough(cache, level)
+	local last
+	for _, e in ipairs(type(cache.levels) == "table" and cache.levels or {}) do last = math.max(last or 0, e.level or 0) end
+	if cache.hidesUnavailable then return cache.seenLevel or last or level end
+	if not (cache.seenLevel or last) then return level end
+	return math.max(cache.seenLevel or 0, last or 0)
+end
+
 -- What training costs from the cache (or the estimate when there is none):
--- { now = { cost, count, estimate }, next = { { level, cost, count, estimate } }, cached = bool }.
--- now = everything up to your level; next = the next n training levels. Where the cache can't see
--- (no visit, the trainer's "unavailable" filter was off, or past the last level it lists) the next
--- levels come from Trainer.ESTIMATE, flagged estimate = true.
+-- { now = { cost, count, estimate, estCost, from, to }, next = { { level, cost, count, estimate } }, cached, known }.
+-- now = everything up to your level; next = the next n training levels. cached = you visited (Trainer.Visited);
+-- known = the last level the visit vouches for. Where the cache can't see (no visit, the trainer's
+-- "unavailable" filter was off, or past the last level it lists) even levels come from Trainer.ESTIMATE,
+-- flagged estimate = true: in now for levels you reached since (estCost of now.cost, levels from-to), in next after.
 function Trainer.Budget(cache, level, n)
 	n = n or Trainer.NEXT
-	local levels = cache and cache.levels
-	local cached = type(levels) == "table" and #levels > 0
+	local cached = Trainer.Visited(cache)
+	local levels = cached and type(cache.levels) == "table" and cache.levels or {}
 	local out = { now = { cost = 0, count = 0 }, next = {}, cached = cached }
+	local known = level
+	local function Guess(l)
+		local now = out.now
+		now.cost, now.estCost, now.estimate = now.cost + Trainer.ESTIMATE[l], (now.estCost or 0) + Trainer.ESTIMATE[l], true
+		now.from, now.to = now.from or l, l
+	end
 	if cached then
+		known = KnownThrough(cache, level)
 		for _, e in ipairs(levels) do
 			if e.level <= level then
 				out.now.cost, out.now.count = out.now.cost + (e.cost or 0), out.now.count + (e.count or 0)
@@ -94,13 +117,16 @@ function Trainer.Budget(cache, level, n)
 				out.next[#out.next + 1] = { level = e.level, cost = e.cost or 0, count = e.count or 0 }
 			end
 		end
+		-- levels reached since the visit that its list couldn't show
+		for l = known + 1, level do if Even(l) and Trainer.ESTIMATE[l] then Guess(l) end end
 	elseif Trainer.ESTIMATE[level] then
-		out.now = { cost = Trainer.ESTIMATE[level], count = 0, estimate = true }
+		Guess(level)
 	end
-	-- past the last level the list shows (or with no list), the estimate fills the remaining slots
+	out.known = known
+	-- past the last level the list vouches for (or with no list), the estimate fills the remaining slots
 	if #out.next < n then
-		local l = level + 1
-		for _, e in ipairs(cached and levels or {}) do if e.level >= l then l = e.level + 1 end end
+		local l = math.max(level, known) + 1
+		for _, e in ipairs(levels) do if e.level >= l then l = e.level + 1 end end
 		while #out.next < n and l <= Trainer.MAX_LEVEL do
 			if Even(l) and Trainer.ESTIMATE[l] then out.next[#out.next + 1] = { level = l, cost = Trainer.ESTIMATE[l], count = 0, estimate = true } end
 			l = l + 1
@@ -124,16 +150,28 @@ local function SeesAhead(cache, level)
 end
 
 -- Riding ---------------------------------------------------------------------------------------
--- The next riding goal for you: rank = your Riding skill (nil or 0 = none). -> goal or nil.
+-- The next riding goal for you: rank = your Riding skill (0 = none). -> goal or nil. rank nil means the skill
+-- couldn't be read (Trainer.RIDING_SKILL is UNCONFIRMED for Forever): the first goal for your class comes back
+-- as a copy flagged unknown = true, so the advice says it may already be done instead of assuming rank 0.
 function Trainer.Riding(rank, class)
 	for _, g in ipairs(ns.Upgrades and ns.Upgrades.riding or {}) do
-		if (rank or 0) < g.skill and not (g.noFor and g.noFor[class or ""]) then return g end
+		if not (g.noFor and g.noFor[class or ""]) and (rank == nil or rank < g.skill) then
+			if rank ~= nil then return g end
+			local c = { unknown = true }
+			for k, v in pairs(g) do c[k] = v end
+			return c
+		end
 	end
 end
 
 -- Lines ----------------------------------------------------------------------------------------
 local function Plural(n, one, many) return n == 1 and one or many end
 local GUESS = " (a rough Classic guess until you open your class trainer once)"
+-- the guess note for a budget: before any visit, or past what the visit's list showed
+local function GuessNote(b)
+	if not b.cached then return GUESS end
+	return (" (a rough Classic guess: your trainer's list showed nothing past level %d)"):format(b.known or 0)
+end
 
 -- On level-up: a line when the cache lists spells at this level, or (with no view ahead) on an even level.
 function Trainer.LevelUpLine(cache, level, money)
@@ -141,13 +179,13 @@ function Trainer.LevelUpLine(cache, level, money)
 	local b = Trainer.Budget(cache, level)
 	if Trainer.AtLevel(cache, level) then
 		cost, count = b.now.cost, b.now.count
-	elseif not SeesAhead(cache, level - 1) and Even(level) and Trainer.ESTIMATE[level] then
-		cost = (b.cached and b.now.cost or 0) + Trainer.ESTIMATE[level]
+	elseif not SeesAhead(cache, level - 1) and Even(level) and b.now.estimate and b.now.to == level then
+		cost = b.now.cost -- the list's unbought spells (if any) plus the estimate for the levels it couldn't show
 	end
 	if not cost or cost <= 0 then return nil end
 	local guess = not Trainer.AtLevel(cache, level)
 	local what = count and count > 0 and (" (%d %s)"):format(count, Plural(count, "spell", "spells")) or ""
-	local line = ("New spells at your trainer%s: about %s%s."):format(what, Coin(cost), guess and GUESS or "")
+	local line = ("New spells at your trainer%s: about %s%s."):format(what, Coin(cost), guess and GuessNote(b) or "")
 	if (money or 0) >= cost then
 		return line .. (" Your %s covers it."):format(Coin(money))
 	end
@@ -155,20 +193,25 @@ function Trainer.LevelUpLine(cache, level, money)
 end
 
 -- What training to keep money for: now if anything is due, else the next level within `within` levels.
--- -> cost, level, estimate (nil when nothing is close).
+-- An estimated now (no visit yet, or levels the list couldn't show) adds the next level too.
+-- -> cost, level, estimate, withNow (cost covers now and `level`) (nil when nothing is close).
 function Trainer.Due(b, level, within)
 	if b.now.cost > 0 and not b.now.estimate then return b.now.cost, level, false end
 	local n = b.next[1]
-	if n and n.level <= level + (within or 2) then return n.cost, n.level, n.estimate end
-	if b.now.cost > 0 then return b.now.cost, level, true end
+	local soon = n and n.level <= level + (within or 2)
+	if b.now.cost > 0 then
+		if soon then return b.now.cost + n.cost, n.level, true, true end
+		return b.now.cost, level, true
+	end
+	if soon then return n.cost, n.level, n.estimate end
 end
 
 -- At the auction house: one gentle note when a purchase could leave too little for training.
 -- Says nothing when you have at least twice what the training costs.
 function Trainer.AHLine(b, money, level)
-	local need, at, guess = Trainer.Due(b, level)
+	local need, at, guess, withNow = Trainer.Due(b, level)
 	if not need or need <= 0 or (money or 0) >= 2 * need then return nil end
-	local when = at <= level and "now" or ("at level " .. at)
+	local when = at <= level and "now" or ((withNow and "now and at level " or "at level ") .. at)
 	if (money or 0) < need then
 		return ("Training %s costs about %s%s and you have %s: buy only what you need here."):format(when, Coin(need), guess and " (rough guess)" or "", Coin(money or 0))
 	end
@@ -181,10 +224,19 @@ function Trainer.Advice(ctx)
 	local out = {}
 	local function add(key, text) out[#out + 1] = { key = key, text = text } end
 	local b, money, level = ctx.budget, ctx.money or 0, ctx.level or 1
-	if b.now.cost > 0 and not b.now.estimate then
-		add("now", ("Trainable now: %d %s, about %s."):format(b.now.count, Plural(b.now.count, "spell", "spells"), Coin(b.now.cost)))
-	elseif b.now.estimate then
-		add("now", ("Level %d spells: about %s%s."):format(level, Coin(b.now.cost), GUESS))
+	local nw = b.now
+	if nw.cost > 0 and not nw.estimate then
+		add("now", ("Trainable now: %d %s, about %s."):format(nw.count, Plural(nw.count, "spell", "spells"), Coin(nw.cost)))
+	elseif nw.estimate then
+		local from, to = nw.from or level, nw.to or level
+		local span = from == to and ("level %d"):format(to) or ("levels %d-%d"):format(from, to)
+		local est = nw.estCost or nw.cost
+		if nw.count > 0 then
+			add("now", ("Trainable now: %d %s, about %s from your trainer's list, plus about %s for %s spells%s."):format(nw.count,
+				Plural(nw.count, "spell", "spells"), Coin(nw.cost - est), Coin(est), span, GuessNote(b)))
+		else
+			add("now", ("%s spells: about %s%s."):format(span:sub(1, 1):upper() .. span:sub(2), Coin(est), GuessNote(b)))
+		end
 	elseif b.cached then
 		add("now", "Nothing new to train right now.")
 	end
@@ -207,10 +259,11 @@ function Trainer.Advice(ctx)
 	local r = ctx.riding
 	if r then
 		local spare = money - total
-		add("riding", ("Riding at %d: %s, %s at Honored with your capital (%s). %s"):format(r.lvl, Coin(r.cost), Coin(r.honored), r.note,
+		add("riding", ("Riding at %d: %s, %s at Honored with your capital (%s). %s%s"):format(r.lvl, Coin(r.cost), Coin(r.honored), r.note,
 			spare >= r.cost and "You already have it after training."
 			or spare <= 0 and ("Training comes first; save %s on top of it."):format(Coin(r.cost))
-			or ("After training you'd have %s toward it, %s to go."):format(Coin(spare), Coin(r.cost - spare))))
+			or ("After training you'd have %s toward it, %s to go."):format(Coin(spare), Coin(r.cost - spare)),
+			r.unknown and " (I couldn't read your Riding skill: skip this if you've already learned it.)" or ""))
 	end
 	return out
 end
@@ -237,15 +290,21 @@ function Trainer.IsClassTrainer(tradeskill, npc, class, skillLines, bookLines)
 	return false
 end
 
--- The nearest of your class's trainers: hits = DB.FindService results; dist(npc) -> yards or nil.
-function Trainer.PickTrainer(hits, class, dist)
-	local want, best, bestD = Trainer.ClassName(class), nil, nil
+-- The nearest of your class's trainers: hits = DB.FindService results; dist(npc) -> yards or nil;
+-- sameCont(npc) -> true when the NPC is on your continent (or nil). -> hit, yards (nil when no distance
+-- is known: then a trainer on your continent if one is, else the first hit; say "a trainer", not "nearest").
+function Trainer.PickTrainer(hits, class, dist, sameCont)
+	local want, best, bestD, bestSame = Trainer.ClassName(class), nil, nil, false
 	for _, h in ipairs(hits or {}) do
 		local n = h.npc
 		if n and n.tr == want and n.c then
 			local d = dist and dist(n) or nil
-			if d == nil and h.dist and h.dist < math.huge then d = h.dist end
-			if not best or (d and (not bestD or d < bestD)) then best, bestD = h, d end
+			if d then
+				if not bestD or d < bestD then best, bestD = h, d end
+			elseif not bestD then
+				local same = sameCont and sameCont(n) or false
+				if not best or (same and not bestSame) then best, bestSame = h, same end
+			end
 		end
 	end
 	return best, bestD
@@ -329,11 +388,23 @@ ns:On("TRAINER_SHOW", function() open = true ScanSoon() end)
 ns:On("TRAINER_UPDATE", function() if open then ScanSoon() end end)
 ns:On("TRAINER_CLOSED", function() open = false end)
 
+-- Your Riding skill by its skill line ID (no names matched): the skill list first, as State.Professions reads
+-- it, then a lookup by ID. A table back means the client knows the line (rank 0 = not learned); nil = unreadable.
 function Trainer.RidingRank()
 	local S = C_SkillInfo
-	if not (S and S.GetSkillLineInfoByID) then return nil end
-	local ok, a = pcall(S.GetSkillLineInfoByID, Trainer.RIDING_SKILL)
-	return ok and type(a) == "table" and a.rank or nil
+	if not S then return nil end
+	if S.GetNumSkillLines and S.GetSkillLineInfo then
+		local ok, num = pcall(S.GetNumSkillLines)
+		for i = 1, ok and tonumber(num) or 0 do
+			local ok2, a = pcall(S.GetSkillLineInfo, i)
+			if ok2 and type(a) == "table" and not a.isHeader and a.skillID == Trainer.RIDING_SKILL then return a.rank or 0 end
+		end
+	end
+	if S.GetSkillLineInfoByID then
+		local ok, a = pcall(S.GetSkillLineInfoByID, Trainer.RIDING_SKILL)
+		if ok and type(a) == "table" then return a.rank or 0 end
+	end
+	return nil
 end
 
 function Trainer.Context()
@@ -350,7 +421,9 @@ function Trainer.Nearest(class)
 	if not (qd and qd.Ready() and qd.db.DB.FindService) then return nil end
 	local mapID, x, y = ns.Map.PlayerPos()
 	local hits = qd.db.DB.FindService("trainer", qd.Who().faction, mapID, x and x * 100, y and y * 100)
-	local best, d = Trainer.PickTrainer(hits, class, function(n) return (ns.Map.FromPlayer(n.c[1], n.c[2] / 100, n.c[3] / 100)) end)
+	local pc = mapID and x and ns.Map.World(mapID, x, y)
+	local best, d = Trainer.PickTrainer(hits, class, function(n) return (ns.Map.FromPlayer(n.c[1], n.c[2] / 100, n.c[3] / 100)) end,
+		function(n) local tc = pc and ns.Map.World(n.c[1], n.c[2] / 100, n.c[3] / 100) return tc ~= nil and tc == pc end)
 	return best and best.npc, d
 end
 
@@ -376,9 +449,12 @@ function Trainer.Report()
 	end
 	local npc, d = Trainer.Nearest(ctx.class)
 	if npc then
-		ns.Print(("  Nearest %s trainer: |cffffd100%s|r - %s %.0f, %.0f%s (|cffffff00/rob find %s trainer|r to point the arrow)"):format(
-			Trainer.ClassName(ctx.class), npc.n or "?", ns.Map.Name(npc.c[1]) or "?", npc.c[2], npc.c[3],
-			d and (" (" .. ns.Map.FormatDistance(math.floor(d)) .. ")") or "", Trainer.ClassName(ctx.class):lower()))
+		local cname = Trainer.ClassName(ctx.class)
+		-- "Nearest" only with a real distance; otherwise just one of your class's trainers (your continent first)
+		local lead = d and ("Nearest " .. cname) or ((cname:match("^[AEIOU]") and "An " or "A ") .. cname)
+		ns.Print(("  %s trainer: |cffffd100%s|r - %s %.0f, %.0f%s (|cffffff00/rob find %s trainer|r to point the arrow)"):format(
+			lead, npc.n or "?", ns.Map.Name(npc.c[1]) or "?", npc.c[2], npc.c[3],
+			d and (" (" .. ns.Map.FormatDistance(math.floor(d)) .. ")") or "", cname:lower()))
 	elseif c and c.trainer and c.trainer.mapID and c.trainer.x then
 		ns.Print(("  Your last class trainer: %s %.0f, %.0f."):format(ns.Map.Name(c.trainer.mapID) or "?", c.trainer.x, c.trainer.y))
 	end
@@ -395,7 +471,8 @@ function Trainer.Profile()
 		trainer = c.trainer, levels = c.levels, ridingRank = Trainer.RidingRank(),
 		nowCost = b.now.cost, nowCount = b.now.count, nowEstimate = b.now.estimate or false, next = b.next,
 		money = ctx.money, shortNow = math.max(0, b.now.cost - ctx.money), shortNext = math.max(0, b.now.cost + ahead - ctx.money),
-		riding = ctx.riding and { level = ctx.riding.lvl, cost = ctx.riding.cost, honored = ctx.riding.honored, name = ctx.riding.name } or nil,
+		riding = ctx.riding and { level = ctx.riding.lvl, cost = ctx.riding.cost, honored = ctx.riding.honored, name = ctx.riding.name,
+			unknown = ctx.riding.unknown or false } or nil,
 	}
 end
 

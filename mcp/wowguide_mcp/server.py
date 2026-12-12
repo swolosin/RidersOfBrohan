@@ -790,9 +790,10 @@ def lookup(query: str, kind: str | None = None, zone: str | None = None, faction
     """START HERE for any name or "where is / who drops / what level" question: one offline call over our
     Forever data. Finds quests, NPCs and mobs, items, recipes, zones and dungeons by name with typos,
     partial words, any order, any case, with or without apostrophes ("linnen cloth", "hoggers",
-    "morladim", "thunderbluff", "sfk"). Service questions work too: "nearest innkeeper", "horde flight
-    master ashenvale", "herbalism trainer stormwind" (nearest first; both factions unless one is named
-    or a character is synced). Answer: hits [{kind, id, name, level, at: {zone, x, y}}] and, when one
+    "morladim", "thunderbluff", "sfk"; "dm" and "st" are ambiguous and list both places). Service questions
+    work too: "nearest innkeeper", "horde flight master ashenvale", "herbalism trainer stormwind" (nearest
+    first; both factions unless one is named or a character is synced; a name that only shares a service
+    word, "Kraul Bat", "Innkeeper Farley", is found by name). Answer: hits [{kind, id, name, level, at: {zone, x, y}}] and, when one
     clearly wins, best = its facts (quest: giver, turn-in, goal, XP, drops for its items, best camp and
     progress for the player; NPC: level, camps, quests it gives, drops; item: where it drops or grows,
     what uses it, keep or sell; zone: quest levels, top quests, flight masters, inns; dungeon: entrance
@@ -843,8 +844,10 @@ def zone_info(zone: str, level: int | None = None, faction: str | None = None, c
     w = _maybe_who(character)
     fac = db.FACTION.get((faction or "").title()) or db.FACTION.get(faction or "") or (w or {}).get("faction")
     lvl = level if level is not None else (w or {}).get("level")
-    return lk.zone_brief(mid, lvl, fac, w if level is None or level == (w or {}).get("level") else None,
-                             max(1, min(limit, 30)))
+    # the synced character filters (done, in log, class/race) only when the question is about them: another level
+    # or another faction gets a neutral view for that level and faction
+    mine = w is not None and (level is None or level == w.get("level")) and fac == w.get("faction")
+    return lk.zone_brief(mid, lvl, fac, w if mine else None, max(1, min(limit, 30)))
 
 
 @mcp.tool(annotations=READ)

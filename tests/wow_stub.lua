@@ -82,7 +82,8 @@ LOOT_ITEM_CREATED_SELF_MULTIPLE = "You create: %sx%d."
 -- Skills: WOW.skills = { { "Herbalism", rank, max } } (English names; the IDs below map them).
 -- Like the real client, the list shows each profession twice.
 local SKILL_ID = { Alchemy = 171, Blacksmithing = 164, Cooking = 185, Enchanting = 333, Engineering = 202,
-	["First Aid"] = 129, Fishing = 356, Herbalism = 182, Leatherworking = 165, Mining = 186, Skinning = 393, Tailoring = 197 }
+	["First Aid"] = 129, Fishing = 356, Herbalism = 182, Leatherworking = 165, Mining = 186, Skinning = 393, Tailoring = 197,
+	Riding = 762 }
 local function SkillLines()
 	local lines = { { name = "Professions", isHeader = true } }
 	for _, s in ipairs(WOW.skills) do

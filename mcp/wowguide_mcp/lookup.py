@@ -31,10 +31,13 @@ DUNGEONS = {
     309: ("Zul'Gurub", "Stranglethorn Vale"), 509: ("Ruins of Ahn'Qiraj", "Silithus"), 531: ("Temple of Ahn'Qiraj", "Silithus"),
     533: ("Naxxramas", "Eastern Plaguelands"),
 }
-DUNGEON_ALIASES = {"sfk": 33, "vc": 36, "dm": 36, "wc": 43, "bfd": 48, "gnomer": 90, "rfk": 47, "sm": 189, "rfd": 129,
-                   "ulda": 70, "zf": 209, "mara": 349, "st": 109, "brd": 230, "brs": 229, "ubrs": 229, "lbrs": 229,
+DUNGEON_ALIASES = {"sfk": 33, "vc": 36, "wc": 43, "bfd": 48, "gnomer": 90, "rfk": 47, "sm": 189, "rfd": 129,
+                   "ulda": 70, "zf": 209, "mara": 349, "brd": 230, "brs": 229, "ubrs": 229, "lbrs": 229,
                    "scholo": 289, "strat": 329, "rfc": 389, "mc": 409, "bwl": 469, "zg": 309, "aq20": 509, "aq40": 531,
-                   "naxx": 533, "stocks": 34, "ony": 249}
+                   "naxx": 533, "stocks": 34, "ony": 249, "dim": 429, "dme": 429, "dmw": 429, "dmn": 429}
+# Short names players use for two different places: both come back, flagged ambiguous, no "best".
+# (kind, id): "dm" is The Deadmines or Dire Maul; "st" is Sunken Temple or Stranglethorn Vale (zone 1434).
+ALIAS_AMBIGUOUS = {"dm": (("dungeon", 36), ("dungeon", 429)), "st": (("dungeon", 109), ("zone", 1434))}
 
 # ---------------------------------------------------------------------------------- words
 # Words that say what the player wants, not which thing: optional when matching names.
@@ -184,7 +187,8 @@ def match(query: str, kind: str | None = None, w: dict | None = None, limit: int
         have = set(full)
         whole = {i for i, c in enumerate(idx["compact"]) if c.startswith(qcompact) and i not in have}
         full += list(whole)
-    alias = DUNGEON_ALIASES.get(qcompact)
+    amb_alias = qcompact in ALIAS_AMBIGUOUS
+    targets = ALIAS_AMBIGUOUS.get(qcompact) or ((("dungeon", DUNGEON_ALIASES[qcompact]),) if qcompact in DUNGEON_ALIASES else ())
     in_log = set((w or {}).get("in_log") or [])
     fac = (w or {}).get("faction")
     out = []
@@ -216,13 +220,21 @@ def match(query: str, kind: str | None = None, w: dict | None = None, limit: int
         loc = facts.get("at") or facts.get("giver_at")
         if zone_id and isinstance(loc, dict) and loc.get("mapID") == zone_id:
             score += 6
-        if alias is not None and k == "dungeon" and ident == alias:
+        is_alias = (k, ident) in targets
+        if is_alias:
             score += 30
         out.append({"score": round(score, 1), "kind": k, "id": ident, "name": facts.get("name") or name, "facts": facts,
-                    "partial": (partial and r not in whole) or None})
-    if alias is not None and not any(o["kind"] == "dungeon" and o["id"] == alias for o in out) and kind in (None, "dungeon"):
-        n, z = DUNGEONS[alias]
-        out.append({"score": 100.0, "kind": "dungeon", "id": alias, "name": n, "facts": {"name": n, "zone": z}})
+                    "partial": (partial and r not in whole) or None, "alias_ambiguous": (is_alias and amb_alias) or None})
+    for tk, tid in targets:
+        if kind not in (None, tk) or any(o["kind"] == tk and o["id"] == tid for o in out):
+            continue
+        if tk == "dungeon":
+            n, z = DUNGEONS[tid]
+            facts = {"name": n, "zone": z}
+        else:
+            n = db.zone_name(tid) or str(tid)
+            facts = {"name": n}
+        out.append({"score": 100.0, "kind": tk, "id": tid, "name": n, "facts": facts, "alias_ambiguous": amb_alias or None})
     order = {"zone": 0, "dungeon": 1, "npc": 2, "quest": 3, "item": 4, "recipe": 5}
     out.sort(key=lambda o: (-o["score"], order.get(o["kind"], 9), len(o["name"]), str(o["id"])))
     return out[:limit]
@@ -596,6 +608,42 @@ def _hit_row(h: dict) -> dict:
     return row
 
 
+def _continent(map_id) -> int | None:
+    """1 Kalimdor, 2 Eastern Kingdoms (DB.CONTINENT, Classic maps); None when unknown."""
+    if map_id is None:
+        return None
+    _, ns = db._ns()
+    c = ns.DB.CONTINENT[int(map_id)]
+    return int(c) if c else None
+
+
+def _service_rows(sq: str, zid, faction, w, limit: int) -> dict:
+    """{services, note?} for a service query: in the zone asked about (or the player's), nearest first when we
+    know where the player stands; else elsewhere, the player's continent first (never claimed as nearest)."""
+    here = w if w and zid in (None, w.get("mapID")) else None
+    mid = zid if zid is not None else (w or {}).get("mapID")
+    if mid is None:
+        rows = services_in(sq, None, faction, n=limit)
+        return {"services": rows, "note": "not ordered by distance: no zone or synced position to measure from"} if rows else {}
+    rows = services_in(sq, mid, faction, (here or {}).get("x"), (here or {}).get("y"), n=limit)
+    if rows:
+        return {"services": rows}
+    rows = services_in(sq, None, faction, n=500)
+    if not rows:
+        return {}
+    mine = (w or {}).get("mapID")
+    cont = _continent(mine) if mine is not None else None
+    whose = "your continent"
+    if cont is None:
+        cont, whose = _continent(mid), f"{db.zone_name(mid)}'s continent"
+    if cont is not None:
+        rows.sort(key=lambda r: _continent(db.zone_id((r.get("at") or {}).get("zone") or "")) != cont)   # stable
+        note = f"no {sq} in {db.zone_name(mid)} in our data; these are elsewhere, {whose} first (not ordered by distance)"
+    else:
+        note = f"no {sq} in {db.zone_name(mid)} in our data; these are elsewhere, not ordered by distance"
+    return {"services": rows[:limit], "note": note}
+
+
 def lookup(query: str, kind: str | None = None, zone: str | None = None, faction: str | None = None, limit: int = 5,
            w: dict | None = None, log_by_id: dict | None = None) -> dict:
     """The lookup tool's answer: typed hits and, when one hit clearly wins, its facts (`best`)."""
@@ -608,26 +656,32 @@ def lookup(query: str, kind: str | None = None, zone: str | None = None, faction
         if zid is not None and not norm(rest).split():
             rest = query           # the query is just a zone name
     out: dict = {"query": query}
-    # services: "nearest innkeeper", "horde flight master ashenvale", "herbalism trainer"
+    # services: "nearest innkeeper", "horde flight master ashenvale", "herbalism trainer". A name that only shares a
+    # service word ("Kraul Bat", "Darrowshire Spirit", "Innkeeper Farley") is matched first and wins when it fits well.
     svc = p["service"]
+    name_q = rest if zid is not None and rest != query else query
+    hits = None
     if svc and kind in (None, "npc", "service"):
         sq = svc[0]
-        extra = [x for x in norm(rest).split() if x not in STOP and x not in SERVICES and x not in SERVICE_FILLER]
+        extra = [x for x in norm(rest).split() if x not in STOP and x not in SERVICES and x not in SERVICE_FILLER
+                 and x not in FACTION_WORDS]
         if sq == "trainer" and extra:
             sq = extra[0] + " trainer"
-        here = w if w and zid in (None, w.get("mapID")) else None
-        mid = zid if zid is not None else (w or {}).get("mapID")
-        rows = services_in(sq, mid, faction, (here or {}).get("x"), (here or {}).get("y"), n=limit)
-        if not rows and mid is not None:
-            rows = services_in(sq, None, faction, n=limit)
-            if rows:
-                out["note"] = f"no {sq} in {db.zone_name(mid)} in our data; these are elsewhere"
-        if rows:
-            out["services"] = rows
-            out["service"] = sq
-            out["next"] = "go to services[0].at; find_npc_service for more"
-            return out
-    hits = match(rest if zid is not None and rest != query else query, kind, w, max(limit, 6), zid)
+        # essentially a service request: every other word is a service, zone or faction word, or a trainer's specialty
+        service_request = not extra or (svc[0] == "trainer" and len(extra) == 1)
+        if not service_request and kind != "service":
+            hits = match(name_q, kind, w, max(limit, 6), zid)
+        if service_request or not hits or hits[0]["score"] < 70:
+            got = _service_rows(sq, zid, faction, w, limit)
+            if got:
+                out.update(got)
+                out["service"] = sq
+                out["next"] = "go to services[0].at; find_npc_service for more"
+                if hits:   # weak name matches too, in case a name was meant
+                    out["name_hits"] = [_hit_row(h) for h in hits[:3]]
+                return out
+    if hits is None:
+        hits = match(name_q, kind, w, max(limit, 6), zid)
     if not hits and rest != query:
         hits = match(query, kind, w, max(limit, 6), zid)
     if not hits:
@@ -640,11 +694,15 @@ def lookup(query: str, kind: str | None = None, zone: str | None = None, faction
     same_name = [h for h in hits if norm(h["name"]) == norm(top["name"]) and h["kind"] == top["kind"]]
     log = (log_by_id or {}).get(top["id"]) if top["kind"] == "quest" else None
     twins = len(same_name) > 1 and log is None          # same name, same kind: chain parts, faction copies
-    ambiguous = twins or (second is not None and top["score"] - second["score"] < 2)
+    alias_amb = bool(top.get("alias_ambiguous"))
+    ambiguous = twins or alias_amb or (second is not None and top["score"] - second["score"] < 2)
     out["hits"] = [_hit_row(h) for h in hits[:limit]]
     if top.get("partial"):
         out["note"] = "no name has every word; these have most of them"
-    if not twins and top["score"] >= 70:
+    if alias_amb:
+        both = [h["name"] for h in hits if h.get("alias_ambiguous")]
+        out["note"] = f"'{norm(query)}' is short for more than one place: {' or '.join(both)}. Ask which, or use the full name."
+    elif not twins and top["score"] >= 70:
         out["best"] = brief(top["kind"], top["id"], w, log)
         out["next"] = NEXT.get(top["kind"])
     elif twins and top["kind"] == "quest" and top["score"] >= 70:   # chain parts / faction copies: a short brief each

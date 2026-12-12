@@ -941,6 +941,18 @@ def main():
         check("travel: inn known by name only -> said, not timed", r.hearthNoPos is True and not any(o.how == "hearth" for o in r.options.values()))
         r = trav(1, 0, 0, 1, 9950, 0, lua.eval("{ bind = { n = 'Inn', c = 1, x = 9900, y = 0 } }"))
         check("travel: no hearthstone in the bags -> no hearth option", not any(o.how == "hearth" for o in r.options.values()))
+        r = trav(2, 0, 0, 1, 9950, 0, lua.eval("{ bind = { n = 'Inn', c = 2, x = 0, y = 0 }, hearth = 0 }"))
+        lines = list(LG.TravelLines(r, False).values())
+        check("travel: another continent, inn elsewhere -> says why nothing is timed", r.best is None and r.hearthWhy == "elsewhere"
+              and "can't time it" in lines[0] and "isn't on that continent" in lines[0], lines)
+        lines = list(LG.TravelLines(trav(2, 0, 0, 1, 1, 1), False).values())
+        check("travel: another continent, no hearthstone -> says so", "no Hearthstone in your bags" in lines[0], lines)
+        r = trav(2, 0, 0, 1, 9950, 0, opts(nodes, 600, 9900))
+        lines = list(LG.TravelLines(r, False).values())
+        check("travel: another continent, hearth on cooldown -> the reason is the cooldown", r.hearthWhy == "cooldown"
+              and "on cooldown (ready in 10 min)" in lines[0], lines)
+        r = trav(2, 0, 0, 1, 9950, 0, opts(nodes, 0, None))
+        check("travel: another continent, inn by name only -> that's the reason", "isn't placed yet" in LG.TravelLines(r, False)[1])
         far = trav(1, 0, 0, 1, 10000, 0, lua.eval("function(n) return { nodes = n } end")(nodes))
         near = trav(1, 0, 0, 1, 1400, 0, lua.eval("function(n) return { nodes = n } end")(nodes))
         check("travel nudge: far and much faster yes; close no; crossing only with the hearth", LG.WorthNudge(far) is True
@@ -1716,6 +1728,47 @@ def main():
         { id = 3, npc = { n = 'Near', tr = 'Warrior', c = { 1, 60, 60 } }, dist = math.huge } }""")
     best, d = TR.PickTrainer(hits, "WARRIOR", lua.eval("function(n) return n.n == 'Near' and 100 or 900 end"))
     check("trainer: nearest trainer of your class only", best.npc.n == "Near" and d == 100, (best and best.npc.n, d))
+    # cycle 7 review fixes
+    best, d = TR.PickTrainer(lua.eval("""{ { id = 1, npc = { n = 'Map pct close', tr = 'Warrior', c = { 1, 50, 50 } }, dist = 1 },
+        { id = 2, npc = { n = 'My continent', tr = 'Warrior', c = { 2, 50, 50 } }, dist = math.huge } }"""), "WARRIOR",
+        lua.eval("function() return nil end"), lua.eval("function(n) return n.n == 'My continent' end"))
+    check("trainer: no yards known -> no map-percent 'distance', your continent first", d is None and best.npc.n == "My continent", (best and best.npc.n, d))
+    empty = lua.eval("{ seenAt = 1, seenLevel = 20, hidesUnavailable = false, levels = {} }")
+    b = TR.Budget(empty, 20)
+    adv = {a.key: a.text for a in TR.Advice(lua.table_from({"budget": b, "money": 100, "level": 20})).values()}
+    check("trainer: visited with everything bought -> nothing new, not the Classic estimate", b.cached and b.now.cost == 0 and not b.now.estimate
+          and TR.Visited(empty) and adv.get("now") == "Nothing new to train right now." and TR.LevelUpLine(empty, 20, 100) is None, adv)
+    hid = lua.eval("{ seenAt = 1, seenLevel = 14, hidesUnavailable = true, levels = { { level = 14, cost = 1200, count = 1 } } }")
+    b = TR.Budget(hid, 18)
+    est = TR.ESTIMATE[16] + TR.ESTIMATE[18]
+    check("trainer: hidden filter, levels reached since the visit -> estimated into now, flagged", b.now.estimate and b.now.cost == 1200 + est
+          and b.now.estCost == est and b.now["from"] == 16 and b.now.to == 18 and b.now.count == 1
+          and [n.level for n in b.next.values()] == [20, 22], (b.now.cost, b.now.estCost))
+    adv = {a.key: a.text for a in TR.Advice(lua.table_from({"budget": b, "money": 100, "level": 18})).values()}
+    check("trainer: advice splits the list's spells from the guess for levels 16-18", "plus about" in adv.get("now", "") and "levels 16-18" in adv["now"]
+          and "showed nothing past level 14" in adv["now"] and "Nothing new" not in adv["now"], adv)
+    lu = TR.LevelUpLine(hid, 18, 10 ** 7)
+    check("trainer: level-up past a hidden list counts the estimate once", lu is not None and TR.FormatMoney(1200 + est) in lu, lu)
+    b = TR.Budget(lua.eval("{ seenAt = 1, seenLevel = 14, hidesUnavailable = true, levels = {} }"), 16)
+    adv = {a.key: a.text for a in TR.Advice(lua.table_from({"budget": b, "money": 100, "level": 16})).values()}
+    check("trainer: hidden filter, all bought, one level on -> 'Level 16 spells' guess", adv.get("now", "").startswith("Level 16 spells: about"), adv)
+    b = TR.Budget(None, 14)
+    need, at, guess, both = TR.Due(b, 14)
+    check("trainer: before the first visit, money due counts this level's guess and the next", need == TR.ESTIMATE[14] + TR.ESTIMATE[16]
+          and at == 16 and guess and both, (need, at, guess, both))
+    ah = TR.AHLine(b, need + 1, 14)
+    check("trainer: AH note says now and at the next level", ah is not None and "now and at level 16" in ah, ah)
+    r = TR.Riding(None, "PRIEST")
+    check("trainer: unreadable Riding skill -> goal marked unknown, not rank 0", r.unknown is True and r.lvl == 40 and TR.Riding(0, "PRIEST").unknown is None
+          and TR.Riding(None, "PALADIN").lvl == 60, r and r.lvl)
+    adv = {a.key: a.text for a in TR.Advice(lua.table_from({"budget": TR.Budget(cache, 14), "money": 3000, "level": 14, "riding": r})).values()}
+    check("trainer: unknown riding says so", "couldn't read your Riding skill" in adv.get("riding", ""), adv)
+    lua.execute("WOW._skills = WOW.skills WOW.skills = { { 'Riding', 75, 150 } }")
+    rank_list = TR.RidingRank()
+    lua.execute("WOW.skills = {}")
+    rank_none = TR.RidingRank()
+    lua.execute("WOW.skills = WOW._skills")
+    check("trainer: Riding read by skill line ID from the skill list; unreadable -> nil", rank_list == 75 and rank_none is None, (rank_list, rank_none))
     # the window: an unknown NPC counts only when a service is one of your spellbook tabs; profession trainers never
     lua.execute("WOW.trKept, WOW.printed, WOW.trLevel, WOW.level = WOW.printed, {}, WOW.level, 14")
     lua.execute("RidersOfBrohan.char.training = nil WOW.trainer = { services = " + SVC + " }")
@@ -1755,6 +1808,11 @@ def main():
     out = lua.eval("table.concat(WOW.printed, '\\n')")
     check("trainer: /rob train shows now, next, gold, riding and the last trainer", "Trainable now: 2 spells, about 20s" in out and "Level 16" in out
           and "Gold: 1g 23s" in out and "Riding at 40" in out and "Your last class trainer: Westfall 50, 50" in out, out)
+    lua.execute("""WOW.realNearest = RidersOfBrohan.Trainer.Nearest
+        RidersOfBrohan.Trainer.Nearest = function() return { n = 'Far Away', c = { 1436, 40, 40 }, tr = 'Priest' }, nil end
+        WOW.printed = {} SlashCmdList.RIDERSOFBROHAN('train') RidersOfBrohan.Trainer.Nearest = WOW.realNearest""")
+    out = lua.eval("table.concat(WOW.printed, '\\n')")
+    check("trainer: /rob train says 'A Priest trainer', not 'Nearest', with no distance", "A Priest trainer: " in out and "Nearest" not in out, out)
     lua.execute("WOW.trainer.hideUnavailable = true WOW.trainer.services = { { name = 'Renew', kind = 'available', cost = 1200, level = 14 } }")
     lua.execute("""C_SpellBook.GetNumSpellBookSkillLines = function() return 3 end
         C_SpellBook.GetSpellBookSkillLineInfo = function(i) return { name = ({ 'General', 'Holy', 'Shadow' })[i], itemIndexOffset = 0, numSpellBookItems = 0 } end

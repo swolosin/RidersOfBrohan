@@ -31,7 +31,10 @@ RidersOfBrohan/        the guide (always on)               -> junctioned into th
     ClassCoach        class coach (/rob class): pet, totem, stance and form quests, class pacing notes
     Trainer           training budget (/rob train): reads the class trainer list you open (never buys) into
                       ns.char.training; cost now / next two levels, level-up and auction house reminders,
-                      riding goal (Data/Upgrades.lua), nearest class trainer; coach.py loads the same file
+                      riding goal (Data/Upgrades.lua; Riding read by skill line ID, marked unknown when unreadable),
+                      a class trainer ("nearest" only with a real distance, else your continent first);
+                      an empty list after a visit means all bought; levels the list couldn't show are estimated;
+                      coach.py loads the same file
     Party             party coach (/rob party, once per session on GROUP_ROSTER_UPDATE): shared kills vs
                       per-player quest drops, level gaps and dungeon XP; State.Party snapshots size, raid
                       flag and each member's level and class (no names)
@@ -145,7 +148,9 @@ loads the same `Logistics.lua`, so its answer and the game's can't differ. Every
   UNCONFIRMED for Forever), or approximately when you walk through the subzone whose client name equals
   `GetBindLocation()` (both client strings, so any language). Until then the inn is "known by name only". A
   changed bind forgets the old spot. Hearthstone toys are left out: no verified Forever list.
-* **Another continent**: no boat or zeppelin data, so only the hearthstone is timed.
+* **Another continent**: no boat or zeppelin data, so only the hearthstone is timed. When even that can't be,
+  the first line says why (`L.HearthWhyText`: no Hearthstone in your bags, inn unknown or not placed yet, inn not
+  on that continent or its continent unknown, or on cooldown); `travel_plan` returns the same words as `why_not_timed`.
 * For the AI, `/rob sync` saves `profile.logistics.travel`: your position and the known flight nodes in world
   yards, the inn, the cooldown, your ground speed and every zone's world corners (`rects`), which is how
   Python turns a zone and map percent into yards without the client.
