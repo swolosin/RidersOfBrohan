@@ -173,6 +173,22 @@ line "text to speech" says whether this client has it and which call works: writ
 | V10 | Voice on: open a quest, and while it reads, open another quest (or close and reopen). | The new quest is read from its title; no line of it is skipped. |
 | V11 | Voice on, ideally on a laggy connection: open a quest and accept it at once. | The reading carries on after the window closes; declining a quest still stops it (within about 1.5 s). |
 
+## 7d. Grouping (party coach, `Modules/Party.lua`; new file, so restart the game once)
+
+Needs a friend. The coach's facts: quest items drop per player while kills count for the party (Icy
+Veins, 4 Oct 2026, beta; that kills are shared is standard WoW, UNCONFIRMED for Forever), and dungeon
+kills give the party no XP when a member is more than 12 levels above the mob (Blizzard, 14 Nov 2026;
+"more than 12" vs "12 or more" UNCONFIRMED).
+
+| Id | Do | Expect |
+|---|---|---|
+| G1 release | Join a party. | Within a few seconds one guide line: kill objectives count for everyone, quest items drop per player, favour kill quests. Someone else joining or leaving doesn't repeat it; after `/reload` it comes once more. |
+| G2 | A party member more than 10 levels from you (above or below). | A second line naming the gap and "only mobs of level N or higher count" in dungeons. Exactly 10 apart: no such line. |
+| G3 | `/rob party` solo, in a party, and after converting to a raid. | "You're solo", then "Party of N, levels ...", then "Raid of N" with the same advice lines. |
+| G4 release | Grouped: `/rob sync`, then `python tools/read_state.py` (or ask your AI for `get_character`). | `party` has size (counting you), raid true/false, each other member's level and class token, `level_gap`, and a note. No names anywhere in it. |
+| G5 (UNCONFIRMED) | Both take the same kill quest and the same collect quest; kill the mobs together. | Write down: does one kill count for both of you? Does each quest item go to one player only? It decides whether the coach and the AI's kill-quest preference stay. |
+| G6 (UNCONFIRMED) | In a dungeon with a member 12 levels above a mob, then 13 above. | Write down whether anyone got XP at 12 and at 13. `Party.DUNGEON_TRIVIAL` is 12 ("more than 12"). |
+
 ## 8. Companion and AI (on the machine)
 
 | Id | Do | Expect |

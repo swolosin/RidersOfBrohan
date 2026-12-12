@@ -63,6 +63,19 @@ feels like someone who knows the zone is driving.
 - Where to quest next: `recommend_zones` already prefers staying in the current zone, then the same
   continent, over a boat ride. Plan one crossing per band of levels, not several.
 
+## Grouped (`get_character` → `snapshot.party`)
+- `party.size` counts the player; 2 or more means grouped. Kill objectives count for the whole party,
+  but quest items drop for each player on their own (Icy Veins, 4 Oct 2026; Blizzard has since made
+  only some named items drop for the whole party), so a collect quest takes longer the bigger the
+  group. While grouped, put kill quests first and leave low-drop collect quests for solo play. The
+  local-model planner does the same with a modest weight: kill quests score 20% more XP when grouped
+  (`coach.quest_score`), so a collect quest worth much more still wins.
+- `party.level_gap` over 10: say so in `tips`. In dungeons nobody gets kill XP from a mob when any
+  member is more than 12 levels above it (Blizzard, 14 Nov 2026; exact edge UNCONFIRMED). Outdoors
+  each player's XP follows their own level. `coach_advice` → `party` has the same lines the player
+  sees in game.
+- Group quests (elites) and dungeons are fine to plan while grouped, if the group's levels fit.
+
 ## Forever rules that change the plan (read 2026-12-12; sources in docs/research/2026-12-12_forever_spot_check_and_hotfixes.md)
 - **Cooked food:** Well Fed from cooked food (not vendor food) gives 5% more kill XP for 15 minutes.
   A cook's cheap fish food counts. So keep cooking reagents (eggs, spider legs, meat) and tell them to

@@ -114,6 +114,8 @@ Routing rules (the player's own): finish zones nearly whole; pick up every quest
 same place before leaving town (recommend_zones / quest_details show them); send them to the camp
 that matches their level (quest_spots), even if another camp is closer; when a quest's next part is
 done at the same place, plan for it; dungeon and group (elite) quests only with a group - say so.
+Grouped (get_character snapshot.party.size >= 2): kills count for everyone but quest items drop per
+player, so prefer kill quests (playbook_leveling.md, "Grouped").
 """
 
 mcp = MCPServer(name="wow-forever-guide", title="WoW: Forever Guide", instructions=INSTRUCTIONS, version="0.1.0")
@@ -137,7 +139,9 @@ def get_character(character: str | None = None, include_bags: bool = False, incl
     include_profile adds gear (ilvl, durability), reputations, learned recipes, the bank (as of the
     last time the bank window was open) and every completed quest ID. Always there: race, gender,
     hearth, played time (as of the player's last /played), the completed count, a bank summary and
-    logistics (quest log space with what to drop, the flight masters known). Data is as of the last
+    logistics (quest log space with what to drop, the flight masters known), and party (group size,
+    raid or not, each member's level and class, the widest level gap, and a note when grouped: prefer
+    kill quests, quest items drop per player). Data is as of the last
     /rob sync (see synced_minutes_ago)."""
     c = game.load_character(character)
     snap = dict(c["snapshot"])
@@ -148,6 +152,7 @@ def get_character(character: str | None = None, include_bags: bool = False, incl
     if not include_bars:
         snap.pop("bars", None)
     snap.pop("talentApi", None)
+    snap["party"] = coach.party_summary(snap)   # size, raid, member levels/classes, level gap, grouping note
     prof = snap.get("profile") or {}
     if not include_profile and prof:
         done = prof.get("completed") or []
