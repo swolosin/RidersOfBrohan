@@ -225,7 +225,4 @@ function L.Profile()
 end
 
 ns:On("QUEST_ACCEPTED", function() C_Timer.After(1, function() ns.Safe("quest log", LogNudge) end) end)
-ns:On("CG_READY", function()
-	local f = CreateFrame("Frame")
-	f:SetScript("OnUpdate", function(_, e) ns.Safe("flights", L.Tick, e) end)
-end)
+ns:On("CG_READY", function() ns.OnTick("flights", L.Tick) end)

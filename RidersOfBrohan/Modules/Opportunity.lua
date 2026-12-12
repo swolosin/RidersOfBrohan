@@ -215,7 +215,4 @@ function O.Tick(elapsed)
 	O.Add(O.Find())
 end
 
-ns:On("CG_READY", function()
-	local f = CreateFrame("Frame")
-	f:SetScript("OnUpdate", function(_, e) O.Tick(e) end)
-end)
+ns:On("CG_READY", function() ns.OnTick("extras", O.Tick) end)

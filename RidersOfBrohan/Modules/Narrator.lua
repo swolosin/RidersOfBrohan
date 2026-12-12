@@ -329,7 +329,7 @@ local function Next()
 	local mine = N.seq
 	if not N.SpeakNow(text, sex) then N.queue, N.speaking = {}, false return end
 	local wait = Seconds(text, Cfg().rate) * (N.sawFinished and 3 or 1.4) + (N.sawFinished and 5 or 2)
-	if C_Timer then C_Timer.After(wait, function() if N.seq == mine then Next() end end) end
+	if C_Timer then C_Timer.After(wait, function() if N.seq == mine then ns.Safe("narrator", Next) end end) end
 end
 
 -- Speak lines now (replace = drop what was queued) or after what's playing. sex: nil = narrator,
@@ -391,7 +391,7 @@ ns:On("QUEST_ACCEPTED", function(_, a, b)
 		N.Say(lines)
 	end
 	-- after the quest text (if it's still being read), as you walk away
-	if wasOpen and C_Timer then C_Timer.After(1.5, speak) else speak() end
+	if wasOpen and C_Timer then C_Timer.After(1.5, ns.Guard("narrator", speak)) else speak() end
 end)
 
 -- Closed the quest window without accepting: stop reading it.

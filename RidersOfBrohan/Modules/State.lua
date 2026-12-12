@@ -322,7 +322,7 @@ local function SnapSoon()
 	C_Timer.After(3, function() pendingSnap = false ns.Safe("snapshot", State.Snapshot) end)
 end
 ns:On("CG_READY", function()
-	C_Timer.After(5, State.Snapshot)
+	C_Timer.After(5, ns.Guard("snapshot", State.Snapshot))
 	C_Timer.NewTicker(120, function() ns.Safe("snapshot", State.Snapshot) end)
 end)
 ns:On("PLAYER_MONEY", SnapSoon)

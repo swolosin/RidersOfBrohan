@@ -269,13 +269,13 @@ end
 local function Watch() -- TSM can swap windows at any time
 	if not open then return end
 	ns.Safe("auction list", AH.Refresh)
-	C_Timer.After(1.5, Watch)
+	C_Timer.After(1.5, ns.Guard("auction list", Watch))
 end
 
 ns:On("AUCTION_HOUSE_SHOW", function()
 	if open then return end
 	open, closed = true, false
-	C_Timer.After(0.5, Watch)
+	C_Timer.After(0.5, ns.Guard("auction list", Watch))
 end)
 ns:On("AUCTION_HOUSE_CLOSED", function()
 	open, filled = false, nil
@@ -295,4 +295,4 @@ local function VendorReport()
 	end
 end
 
-ns:On("MERCHANT_SHOW", function() C_Timer.After(0.5, VendorReport) end)
+ns:On("MERCHANT_SHOW", function() C_Timer.After(0.5, ns.Guard("vendor report", VendorReport)) end)

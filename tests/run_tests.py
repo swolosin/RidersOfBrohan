@@ -1071,6 +1071,14 @@ def main():
     errs_saved = [e for e in ns.char.errors.values() if "boom" in e.msg]
     check("errors captured for Claude", len(errs_saved) == 1)
     lua.execute("for k, v in pairs(RidersOfBrohan.char.errors) do if v.msg:find('boom') then RidersOfBrohan.char.errors[k] = nil end end")
+    # OnUpdate and timer callbacks are guarded too: an error is recorded once, never thrown every frame
+    lua.execute("""WOW.tickF = RidersOfBrohan.OnTick('tick test', function(e) if e > 1 then error('tickboom') end WOW.ticked = e end)
+        WOW.tickF._script_OnUpdate(WOW.tickF, 0.5) WOW.tickF._script_OnUpdate(WOW.tickF, 2)
+        RidersOfBrohan.Guard('guard test', function(a) error('guardboom ' .. a) end)('x')""")
+    errs_saved = {e.where: e.msg for e in ns.char.errors.values() if "boom" in e.msg}
+    check("OnTick passes elapsed and records errors", lua.eval("WOW.ticked") == 0.5 and "tickboom" in errs_saved.get("tick test", ""), errs_saved)
+    check("Guard records errors with arguments", "guardboom x" in errs_saved.get("guard test", ""), errs_saved)
+    lua.execute("for k, v in pairs(RidersOfBrohan.char.errors) do if v.msg:find('boom') then RidersOfBrohan.char.errors[k] = nil end end")
 
     out = "\n".join(lua.eval("table.concat(WOW.printed, '\\n')").split("\n"))
     check("printed coaching", "Herb" in out or "herb" in out)

@@ -351,7 +351,7 @@ function Guide:Arrived(t)
 		ns.Say(("%s should be right here."):format(t.npc or "The NPC"), "here:" .. t.key)
 		return
 	end
-	C_Timer.After(0.2, function() Guide:Recompute() end)
+	C_Timer.After(0.2, function() ns.Safe("arrived", Guide.Recompute, Guide) end)
 end
 
 function Guide:SetManual(t)
@@ -468,7 +468,7 @@ local pendingRecompute = false
 local function Soon()
 	if pendingRecompute then return end
 	pendingRecompute = true
-	C_Timer.After(0.5, function() pendingRecompute = false Guide:Recompute() end)
+	C_Timer.After(0.5, function() pendingRecompute = false ns.Safe("recompute", Guide.Recompute, Guide) end)
 end
 
 ns:On("CG_READY", function()
@@ -503,6 +503,6 @@ end)
 ns:On("QUEST_LOG_UPDATE", Soon)
 ns:On("QUEST_TURNED_IN", function() availCache = nil Soon() end)
 ns:On("QUEST_ACCEPTED", function() availCache = nil Soon() end)
-ns:On("ZONE_CHANGED_NEW_AREA", function() availCache = nil C_Timer.After(2, ZoneAdvice) Soon() end)
-ns:On("PLAYER_LEVEL_UP", function(_, level) availCache = nil C_Timer.After(1, function() LevelAdvice(level) end) Soon() end)
+ns:On("ZONE_CHANGED_NEW_AREA", function() availCache = nil C_Timer.After(2, ns.Guard("zone advice", ZoneAdvice)) Soon() end)
+ns:On("PLAYER_LEVEL_UP", function(_, level) availCache = nil C_Timer.After(1, function() ns.Safe("level advice", LevelAdvice, level) end) Soon() end)
 ns:On("SKILL_LINES_CHANGED", function() if ns.char.mode == "gather" then Soon() end end)
