@@ -71,12 +71,18 @@ ns.Upgrades = {
 	-- Free bag space and trinkets any class can pick up (ConquestCapped tips, 09 Dec 2026; community).
 	freebies = {
 		{ lvl = 1, text = "Free backpack slots: attach an authenticator to your account and turn on phone notifications for 4 more slots." },
-		{ lvl = 14, text = "The Cozy Sleeping Bag chain starts at 14: two 12-slot bags and up to 3% more XP while you rest in it." },
+		-- Sleeping Bag chain: ConquestCapped said two 12-slot bags; Warcraft Tavern's Cozy Sleeping Bag guide
+		-- (read 2026-12-12) names one. Low-medium confidence: UNCONFIRMED. The chain runs through Stonetalon,
+		-- Loch Modan and Arathi (30-40 zone) per warcraft.wiki.gg, so it's a careful trip at 14.
+		{ lvl = 14, text = "The Cozy Sleeping Bag chain starts at 14: a 12-slot bag on the way (maybe two) and up to 3% more XP for 2 hours after a nap. It visits Arathi, so go carefully or wait a few levels." },
 		{ lvl = 55, text = "A late-50s quest chain in Tanaris gives a 16-slot bag." },
 		{ lvl = 56, text = "Mount Hyjal's Top of the Post chain gives an 18-slot bag and a run-speed trinket." },
 	},
-	-- Gold goals while leveling (ConquestCapped tips, 09 Dec 2026; riding cost UNCONFIRMED).
+	-- Gold goals while leveling (ConquestCapped tips, 09 Dec 2026; riding costs: Warcraft Tavern riding
+	-- guide, read 2026-12-12 - Apprentice 100 g with the first mount free from "Learning to Ride",
+	-- Journeyman 1000 g plus a 200 g swift mount, 10% off both at Honored). UNCONFIRMED in game.
 	gold = {
-		{ lvl = 30, by = 40, need = 1500000, text = "Save about 150 gold by 40: riding is 100 (90 at Honored with your capital) and dual spec 50." },
+		{ lvl = 30, by = 40, need = 1500000, text = "Save about 150 gold by 40: riding is 100 (90 at Honored with your capital; the first mount is free from the Learning to Ride quest) and dual spec 50." },
+		{ lvl = 50, by = 60, need = 12000000, text = "Save about 1200 gold for 60: Journeyman riding is 1000 and a swift mount 200 (10% off both at Honored with your capital)." },
 	},
 }
