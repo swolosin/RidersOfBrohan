@@ -244,6 +244,55 @@ with tempfile.TemporaryDirectory() as tmp:
     check("installer: remembered the folder for the AI tools", any(where.rglob("config.json")), where)
     r = run("--check")
     check("installer --check reports", r.returncode == 0 and "RidersOfBrohan:" in r.stdout, r.stdout[-200:])
+    check("installer: the player's plan backed up outside the game folder before an update",
+          any(p.read_text(encoding="utf-8") == "-- my plan\n" for p in where.rglob("Plan.lua")), list(where.rglob("*"))[:10])
+    check("installer: no staging folders left behind", not [p.name for p in addons.iterdir() if p.name.startswith(".")])
+
+    def run_at(folder, *a):
+        return subprocess.run([sys.executable, str(REPO / "tools" / "install.py"), "--wow", str(folder), "--no-ai-help", *a],
+                              capture_output=True, text=True, encoding="utf-8", errors="replace", env=env, timeout=120, check=False)
+    cfg_before = [p.read_text(encoding="utf-8") for p in where.rglob("config.json")]
+    bare = home / "Other WoW"
+    (bare / "_retail_").mkdir(parents=True)
+    for target, what in ((bare, "a root without _forever_"), (bare / "_retail_", "_retail_")):
+        r = run_at(target)
+        check(f"installer: refuses {what}", r.returncode == 1 and "Launch WoW Forever once" in r.stdout
+              and not (target / "Interface").exists() and not (bare / "Interface").exists(), r.stdout[-300:])
+    check("installer: ... and doesn't remember it", [p.read_text(encoding="utf-8") for p in where.rglob("config.json")] == cfg_before)
+    # Wine on Linux: a hand-made lowercase interface/addons is reused, not doubled
+    wine = home / "Wine WoW" / "_forever_"
+    (wine / "interface" / "addons").mkdir(parents=True)
+    r = run_at(wine)
+    check("installer: reuses an existing lowercase interface/addons", r.returncode == 0 and os.listdir(wine) == ["interface"]
+          and (wine / "interface" / "addons" / "RidersOfBrohan" / "RidersOfBrohan.toc").exists(), (os.listdir(wine), r.stdout[-300:]))
+    # SavedVariables that aren't valid UTF-8 are carried over byte for byte
+    sv = wine / "WTF" / "Account" / "B" / "SavedVariables"
+    sv.mkdir(parents=True)
+    (sv / "ClaudeGuide.lua").write_bytes(b"ClaudeGuideDB = {\n\t[\"n\"] = \"\xff\xfe\",\n}\n")
+    r = run_at(wine)
+    check("installer: odd bytes in old settings don't stop the install", r.returncode == 0
+          and (sv / "RidersOfBrohan.lua").read_bytes() == b"RidersOfBrohanDB = {\n\t[\"n\"] = \"\xff\xfe\",\n}\n", r.stdout[-300:])
+
+    # a swap that fails puts the old copy back, plan included
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("rob_install", REPO / "tools" / "install.py")
+    inst = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(inst)
+    real_replace, calls = os.replace, []
+
+    def flaky(a, b):
+        calls.append((a, b))
+        if len(calls) == 2:  # old -> .old worked, .new -> live fails
+            raise PermissionError("in use")
+        return real_replace(a, b)
+    with mock.patch.object(inst.wp, "data_dir", return_value=home / "bk"), mock.patch.object(inst.os, "replace", side_effect=flaky):
+        try:
+            inst.install_addon("RidersOfBrohan", addons, False)
+            check("installer: failed swap restores the old copy", False)
+        except SystemExit as e:
+            check("installer: failed swap restores the old copy", "unchanged" in str(e)
+                  and (addons / "RidersOfBrohan" / "Data" / "Plan.lua").read_text(encoding="utf-8") == "-- my plan\n"
+                  and not [p.name for p in addons.iterdir() if p.name.startswith(".")], str(e))
 
 # ---------------------------------------------------------------- connecting AI apps (clients.py)
 import json  # noqa: E402

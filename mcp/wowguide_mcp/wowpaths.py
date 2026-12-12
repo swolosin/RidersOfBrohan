@@ -161,7 +161,8 @@ def find_wow(flavor: str = FLAVOR) -> Path | None:
     if env:
         return _as_flavor_dir(Path(env), flavor)
     remembered = _config().get("wow_dir")
-    if remembered and Path(remembered).is_dir():
+    # an older installer could remember a root or _retail_ folder: only trust a real flavor folder
+    if remembered and Path(remembered).name.lower() == flavor and Path(remembered).is_dir():
         return Path(remembered)
     for root in candidates():
         d = root / flavor
@@ -174,7 +175,7 @@ def how_found() -> str:
     if os.environ.get("WOW_FOREVER_DIR"):
         return "WOW_FOREVER_DIR"
     r = _config().get("wow_dir")
-    if r and Path(r).is_dir():
+    if r and Path(r).name.lower() == FLAVOR and Path(r).is_dir():
         return "remembered"
     return "detected" if find_wow() else "not found"
 

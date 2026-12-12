@@ -65,6 +65,27 @@ def make_link(target: Path, src: Path) -> None:
         os.symlink(src, target, target_is_directory=True)
 
 
+def backup_player_files(dst: Path, name: str) -> dict[str, bytes]:
+    """The player's plan and companion state from an installed copy, also written to
+    <data_dir>/backup/<addon>/ first, so a crash halfway through an update can't lose them."""
+    kept: dict[str, bytes] = {}
+    for rel in PRESERVE.get(name, []):
+        f = dst / rel
+        if f.is_file():
+            kept[rel] = f.read_bytes()
+            b = wp.data_dir() / "backup" / name / rel
+            b.parent.mkdir(parents=True, exist_ok=True)
+            b.write_bytes(kept[rel])
+    return kept
+
+
+def _clear(p: Path) -> None:
+    if p.is_symlink() or p.is_file():
+        p.unlink()
+    elif p.exists():
+        shutil.rmtree(p)
+
+
 def install_addon(name: str, addons: Path, link: bool) -> None:
     src, dst = ROOT / name, addons / name
     if not src.is_dir():
@@ -78,20 +99,34 @@ def install_addon(name: str, addons: Path, link: bool) -> None:
     elif dst.exists():
         if not ours(dst):
             raise SystemExit(f"{dst} exists but isn't ours - not touching it. Move it away and run again.")
-        for rel in PRESERVE.get(name, []):
-            f = dst / rel
-            if f.exists():
-                kept[rel] = f.read_bytes()
-        shutil.rmtree(dst)
+        kept = backup_player_files(dst, name)
     if link:
+        _clear(dst)
         ensure_player_files(src, name)
         make_link(dst, src)
         say(f"  {name}: linked -> {src}")
         return
-    shutil.copytree(src, dst, ignore=shutil.ignore_patterns("__pycache__", "*.bak", "*.pyc", ".DS_Store"))
+    # Copy the new version next to the old one, then swap with renames: the installed addon is never
+    # half-deleted, and the old copy comes back if the swap fails (e.g. the game still has it open).
+    # The dot names don't match their .toc, so WoW ignores a leftover.
+    stage, old = addons / f".{name}.new", addons / f".{name}.old"
+    _clear(stage)
+    _clear(old)
+    shutil.copytree(src, stage, ignore=shutil.ignore_patterns("__pycache__", "*.bak", "*.pyc", ".DS_Store", "*.tmp"))
     for rel, data in kept.items():
-        (dst / rel).write_bytes(data)
-    ensure_player_files(dst, name)
+        (stage / rel).parent.mkdir(parents=True, exist_ok=True)
+        (stage / rel).write_bytes(data)
+    ensure_player_files(stage, name)
+    if dst.exists():
+        os.replace(dst, old)
+    try:
+        os.replace(stage, dst)
+    except OSError as e:
+        if old.exists() and not dst.exists():
+            os.replace(old, dst)
+        _clear(stage)
+        raise SystemExit(f"Couldn't replace {dst} ({e}). Your installed copy is unchanged; close WoW and run this again.") from e
+    _clear(old)
     say(f"  {name}: installed" + (" (kept your current plan)" if kept else ""))
 
 
@@ -104,6 +139,20 @@ def ensure_player_files(folder: Path, name: str) -> None:
             f.parent.mkdir(parents=True, exist_ok=True)
             f.write_text("-- Per-player file, written by your AI / the companion. Empty until then.\nlocal _, ns = ...\n",
                          encoding="utf-8")
+
+
+NOT_FOREVER = ("{wow} isn't WoW Forever's folder. Launch WoW Forever once so the _forever_ folder exists, "
+               "then point --wow at it (or at the World of Warcraft folder that holds it).")
+
+
+def as_forever(p: Path) -> Path | None:
+    """The _forever_ folder for a path the player gave: the folder itself, or the World of Warcraft
+    root holding it. Anything else (a root without _forever_, _retail_, _classic_...) is None, so we
+    never install into another game version's AddOns or remember that folder."""
+    if p.name.lower() == wp.FLAVOR:
+        return p
+    inner = wp.ci_path(p, wp.FLAVOR)
+    return inner if inner.is_dir() else None
 
 
 def ask_for_wow() -> Path | None:
@@ -201,16 +250,17 @@ def main() -> int:
     if info["os"] == "linux":
         say("  Linux isn't an official WoW platform; looking inside Wine/Lutris/Proton/Bottles prefixes.")
 
-    wow = Path(a.wow).expanduser() if a.wow else wp.find_wow()
-    if wow and wow.name != wp.FLAVOR and (wow / wp.FLAVOR).is_dir():
-        wow = wow / wp.FLAVOR
-    if not wow and not a.check:
-        picked = ask_for_wow()
-        wow = (picked if picked and picked.name == wp.FLAVOR else picked / wp.FLAVOR) if picked else None
+    given = Path(a.wow).expanduser() if a.wow else None
+    if not given and not wp.find_wow() and not a.check:
+        given = ask_for_wow()
+    wow = as_forever(given) if given else wp.find_wow()
+    if given and not wow:
+        say(NOT_FOREVER.format(wow=given))
+        return 1
     if not wow or not wow.is_dir():
         say(f"WoW Forever not found{f' at {wow}' if wow else ''}. Run again with --wow \"<your World of Warcraft folder>\".")
         return 1
-    addons = wow / "Interface" / "AddOns"
+    addons = wp.addons_dir(wow)  # reuses a lowercase interface/addons on Linux (Wine) instead of making a second one
     say(f"  WoW Forever: {wow}")
     others = [f for f in wp.flavors(wow.parent) if f != wp.FLAVOR]
     if others:

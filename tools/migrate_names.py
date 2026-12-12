@@ -27,7 +27,7 @@ def _wowpaths():
 
 
 def migrate(wow: Path, log=print) -> int:
-    wtf = wow / "WTF" / "Account"
+    wtf = _wowpaths().ci_path(wow, "WTF", "Account")
     if not wtf.exists():
         return 0
     done = 0
@@ -36,10 +36,12 @@ def migrate(wow: Path, log=print) -> int:
             new = old.with_name(new_name)
             if new.exists():
                 continue
-            text = old.read_text(encoding="utf-8")
+            # SavedVariables hold whatever the game wrote (player names, chat text, odd bytes): keep any
+            # byte that isn't UTF-8 exactly as it was instead of failing the whole install
+            text = old.read_bytes().decode("utf-8", errors="surrogateescape")
             for a, b in names.items():
                 text = re.sub(rf"^{re.escape(a)}(\s*=)", rf"{b}\1", text, flags=re.M)
-            new.write_text(text, encoding="utf-8")
+            new.write_bytes(text.encode("utf-8", errors="surrogateescape"))
             log(f"  carried over saved settings: {old.relative_to(wtf)} -> {new.name}")
             done += 1
     return done
