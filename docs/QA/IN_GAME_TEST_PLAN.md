@@ -173,6 +173,23 @@ line "text to speech" says whether this client has it and which call works: writ
 | V10 | Voice on: open a quest, and while it reads, open another quest (or close and reopen). | The new quest is read from its title; no line of it is skipped. |
 | V11 | Voice on, ideally on a laggy connection: open a quest and accept it at once. | The reading carries on after the window closes; declining a quest still stops it (within about 1.5 s). |
 
+## 7d. Other addons' chores and busy camps
+
+`Modules/Clash.lua` reads other addons' saved settings to tell whether they do our chores too. The
+option names come from their public source and are UNCONFIRMED on the builds Forever players run:
+write down what `/rob selftest` line "other automation addons" says for each addon you have.
+
+| Id | Do | Expect |
+|---|---|---|
+| O1 release | Leatrix Plus with "Automate quests" ticked and our `/rob autoquest on`. Log in (or `/reload`) and wait 10 seconds. | One chat line: "Other addons do the same chores as ours (quest turn-in: Leatrix Plus ...)" naming `/rob autoquest off`. Untick theirs, `/reload`: no line. |
+| O2 | Leatrix Plus "Sell junk automatically" on, our `/rob autosell on`. `/rob clash`. | The line lists vendor selling: Leatrix Plus and `/rob autosell off`. Open a vendor once: write down whether both sold (any "item is locked" or missing-item errors). |
+| O3 | Questie with Auto Complete on (Questie options > Auto), or AutoTurnIn / RestedXP if you use them. `/rob clash`. | The addon is named for quest turn-in without "(maybe)". With their option off it isn't named. If it says "(maybe)" or "(settings not readable)" in `/rob selftest`, write down the addon's version: its option name differs from the one we read. |
+| O4 | Zygor or Guidelime loaded. `/rob clash`. | Named as "(maybe)" for quest turn-in (we can't read their settings). Write down whether they really auto turn in, and where the option is. |
+| O5 | None of those addons, or our `/rob auto off`. `/rob clash`. | "No other addon is doing our quest or vendor chores." Nothing printed at login. |
+| Y1 release | A kill or collect quest as the arrow's goal, at a camp where other players take every spawn. Stay within about 150 yards of the arrow's spot for 8 minutes without getting a kill or loot that counts. | One line: "No progress on <quest> for 8 minutes: the camp looks busy. Try your next step and come back (/rob skip parks it for 5 minutes)." Only once for that quest this session. `/rob skip` sends the arrow elsewhere. |
+| Y2 | Same camp, but get a count every few minutes, or walk away and come back. | No line while counts go up; time spent away from the camp doesn't count. Write down if 8 minutes feels too short or too long on a busy layer (`Crowded.WAIT`, UNCONFIRMED). |
+| Y3 | `/rob busy off`, repeat Y1. | No line. `/rob busy on` brings it back. |
+
 ## 8. Companion and AI (on the machine)
 
 | Id | Do | Expect |

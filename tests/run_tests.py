@@ -1068,6 +1068,10 @@ def main():
         check("/rob story 57 prints the chain", "part 2 of 3" in lua.eval("table.concat(WOW.printed, ' ')"))
         lua.execute("for _, l in ipairs(WOW.printed) do table.insert(WOW._kept, l) end WOW.printed = WOW._kept")
         lua.execute("WOW.questDialog = {} RidersOfBrohan.char.journal = {}")
+        # crowded camp nudge: only kill / collect quests by our data's QuestKind (Crowded.lua)
+        qof = lua.eval("function(id) return RidersOfBrohan.Crowded.QuestOf({ kind = 'quest', questID = id }) end")
+        check("crowded: our data says kill (7 Kobold Camp Cleanup) yes, delivery (5 Jitters' Growling Gut) no", qof(7) == 7 and qof(5) is None,
+              (qof(7), qof(5), lua.eval("RidersOfBrohan.QuestData.Ready()"), lua.eval("RidersOfBrohan.QuestData.Quest(5) and RidersOfBrohan.QuestData.db.DB.QuestKind(RidersOfBrohan.QuestData.Quest(5))")))
         lua.execute("WOW.quests = {} ROBDB = nil")
         ns.QuestData.db = None
 
@@ -1264,6 +1268,121 @@ def main():
     check("bars place unranked + ranked spells", lua.eval("WOW.actions[62]") == 2651 and lua.eval("WOW.actions[63]") == 2096)
     check("bars create + place macro", lua.eval("WOW.macros[1] and WOW.macros[1].name") == "SP Dots" and lua.eval("WOW.actions[64]") == "macro:1")
     lua.execute("RidersOfBrohan.Plan.macros = nil RidersOfBrohan.Plan.bars = nil WOW.actions = {} WOW.book = {}")
+
+    # --- other automation addons doing our chores (Clash.lua) ---
+    CL = ns.Clash
+    lua.execute("WOW.keepPrinted = WOW.printed")  # the coaching check at the end reads these
+    others = lua.eval("""{
+        { label = 'Leatrix Plus', can = { turnin = true, accept = true, sell = true, repair = true },
+          opts = { turnin = true, accept = true, sell = true, repair = false } },
+        { label = 'Questie', can = { turnin = true, accept = true }, opts = { turnin = false, accept = true } },
+        { label = 'Zygor Guides', can = { turnin = true, accept = true } },
+    }""")
+    ours = lua.eval("{ turnin = true, accept = false, sell = true, repair = true }")
+    found = list(CL.Find(others, ours).values())
+    by = {f.key: f for f in found}
+    check("clash: only chores both do, ours on", sorted(by) == ["sell", "turnin"], sorted(by))
+    check("clash: option on = sure, unreadable = maybe, off = not listed",
+          list(by["turnin"].sure.values()) == ["Leatrix Plus"] and list(by["turnin"].maybe.values()) == ["Zygor Guides"])
+    check("clash: their auto-accept doesn't clash while ours is off", "accept" not in by)
+    msg = CL.Message(CL.Find(others, ours))
+    check("clash: one line names the addons and our off commands",
+          msg is not None and "\n" not in msg and "Leatrix Plus" in msg and "Zygor Guides (maybe)" in msg
+          and "/rob autoquest off" in msg and "/rob autosell off" in msg and "/rob autorepair off" not in msg, msg)
+    check("clash: nothing to say without overlap", CL.Message(CL.Find(lua.eval("{}"), ours)) is None)
+    check("clash: our addon off -> no chores of ours",
+          len(CL.Find(others, CL.Ours(lua.eval("{ enabled = false, autoQuest = true, autoSell = true }")))) == 0)
+    o = CL.Ours(lua.eval("{ enabled = true, autoQuest = true, autoAccept = true, autoSell = false, autoRepair = true }"))
+    check("clash: ours from settings", o.turnin and o.accept and not o.sell and o.repair)
+    # reading their saved settings: shapes from their public source, errors never escape
+    read = lua.eval("""function()
+        local loaded = { Questie = true, Leatrix_Plus = true, RXPGuides = true, ZygorGuidesViewerClassic = true, AutoTurnIn = true }
+        local G = {
+            Questie = { db = { profile = { autocomplete = true, autoAccept = { enabled = false } } } },
+            LeaPlusDB = { AutomateQuests = 'Off', AutoSellJunk = 'On', AutoRepairGear = 'Off' },
+            RXPSettings = { profileKeys = { ['Tester - TestRealm'] = 'Mine' },
+                profiles = { Mine = { enableQuestAutomation = false, autoSellJunk = true } } },
+            AutoTurnIn = { db = { profile = { enabled = true, completeonly = true, sell_junk = 1, auto_repair = true } } },
+        }
+        local out = {}
+        for _, r in ipairs(RidersOfBrohan.Clash.Read(function(f) return loaded[f] end, G, 'Tester - TestRealm')) do
+            out[r.label] = r.opts or 'unreadable'
+        end
+        return out
+    end""")()
+    q, lp, rxp, ati = read["Questie"], read["Leatrix Plus"], read["RestedXP"], read["AutoTurnIn"]
+    check("clash read: Questie autocomplete / autoAccept.enabled", q.turnin is True and q.accept is False)
+    check("clash read: Leatrix Plus On/Off strings", lp.turnin is False and lp.accept is False and lp.sell is True and lp.repair is False)
+    check("clash read: RestedXP raw AceDB profile for this character", rxp.turnin is False and rxp.sell is True)
+    check("clash read: AutoTurnIn turn-in only, no junk selling", ati.turnin is True and ati.accept is False and ati.sell is False and ati.repair is True)
+    check("clash read: Zygor loaded, settings unknown", read["Zygor Guides"] == "unreadable")
+    check("clash read: not loaded -> not listed", read["Guidelime"] is None)
+    check("clash read: older Questie boolean autoaccept", lua.eval("""RidersOfBrohan.Clash.Read(function(f) return f == 'Questie' end,
+        { Questie = { db = { profile = { autoaccept = true } } } })[1].opts.accept""") is True)
+    bad = lua.eval("""RidersOfBrohan.Clash.Read(function(f) if f == 'Guidelime' then error('nope') end return f == 'Questie' end,
+        { Questie = { db = setmetatable({}, { __index = function() error('broken addon') end }) } })""")
+    check("clash read: a broken addon table or loader is survived", len(bad) == 1 and bad[1].opts is None)
+    # live: an addon really loaded at login -> one line in chat
+    lua.execute("""WOW.loaded = { Leatrix_Plus = true } LeaPlusDB = { AutomateQuests = 'On', AutoSellJunk = 'Off', AutoRepairGear = 'Off' }
+        WOW.printed = {} RidersOfBrohan.db.autoQuest, RidersOfBrohan.db.autoSell = true, true""")
+    CL.Report(False)
+    lines = [x for x in lua.eval("WOW.printed").values() if "Other addons" in x]
+    ok_st, detail = CL.SelfTest()
+    check("clash live: Leatrix auto quests -> one line with /rob autoquest off", len(lines) == 1 and "/rob autoquest off" in lines[0], lines)
+    check("clash selftest line names the overlap", ok_st is False and "Leatrix Plus" in detail and "quest turn-in" in detail, detail)
+    lua.execute("WOW.loaded = nil LeaPlusDB = nil WOW.printed = {}")
+    CL.Report(True)
+    check("/rob clash all clear", any("No other addon" in x for x in lua.eval("WOW.printed").values()))
+    check("clash selftest passes with nothing loaded", CL.SelfTest()[0] is True)
+    lua.execute("WOW.printed = WOW.keepPrinted WOW.keepPrinted = nil")
+
+    # --- crowded camp nudge (Crowded.lua) ---
+    CR = ns.Crowded
+    check("crowded due: 8 min at the camp", CR.Due(100, 580, True, 480) is True and CR.Due(100, 579, True, 480) is False)
+    check("crowded due: never away from the camp or without a start", CR.Due(100, 9999, False, 480) is False and CR.Due(None, 9999, True, 480) is False)
+    st = lua.eval("{}")
+    steps = [CR.Step(st, "q1", 2, True, t, 480) for t in (0, 300, 470)]
+    progressed = CR.Step(st, "q1", 3, True, 500, 480)
+    later = CR.Step(st, "q1", 3, True, 979, 480), CR.Step(st, "q1", 3, True, 980, 480)
+    check("crowded step: progress restarts the clock", steps == [False] * 3 and progressed is False and later == (False, True), (steps, later))
+    left = CR.Step(st, "q1", 3, False, 1500, 480), CR.Step(st, "q1", 3, True, 1900, 480), CR.Step(st, "q1", 3, True, 1980, 480)
+    check("crowded step: time away doesn't count", left == (False, False, True), left)
+    check("crowded step: a new step starts over", CR.Step(st, "q2", 3, True, 2000, 480) is False)
+    # end to end: a kill quest at its camp, counts stuck, the ticker runs
+    lua.execute("""RidersOfBrohan.Crowded.Reset()
+        WOW.saidLines = {} WOW.realSay = RidersOfBrohan.Say
+        RidersOfBrohan.Say = function(m, key) table.insert(WOW.saidLines, m) end
+        WOW.realObjs, WOW.objCount = C_QuestLog.GetQuestObjectives, 2
+        C_QuestLog.GetQuestObjectives = function() return { { text = 'x', finished = false, numFulfilled = WOW.objCount, numRequired = 8 } } end
+        WOW.zoneMap, WOW.px, WOW.py, WOW.combat, WOW.dead = 1436, 0.5, 0.5, false, false
+        WOW.keepCurrent = RidersOfBrohan.Guide.current
+        RidersOfBrohan.Guide.current = { kind = 'quest', key = 'q990001', questID = 990001, title = 'Busy Camp', mapID = 1436, x = 0.55, y = 0.5 }
+        function WOW.Run(sec) for _ = 1, sec / 5 do WOW.time = WOW.time + 5 RidersOfBrohan.Crowded.Tick(5) end end""")
+    said = lambda: list(lua.eval("WOW.saidLines").values())  # noqa: E731
+    lua.execute("WOW.Run(420)")
+    n7 = len(said())
+    lua.execute("WOW.objCount = 3 WOW.Run(420)")
+    n14 = len(said())
+    lua.execute("WOW.Run(90)")
+    first = said()
+    lua.execute("WOW.Run(900)")
+    check("crowded e2e: quiet while counts move", n7 == 0 and n14 == 0, (n7, n14))
+    check("crowded e2e: says it once after 8 still minutes, offers /rob skip",
+          len(first) == 1 and "Busy Camp" in first[0] and "8 minutes" in first[0] and "/rob skip" in first[0] and len(said()) == 1, said())
+    lua.execute("""RidersOfBrohan.Crowded.Reset() WOW.saidLines = {} WOW.px = 0.95 WOW.Run(1500)""")
+    away = len(said())
+    lua.execute("WOW.px = 0.5 WOW.Run(400)")
+    back = len(said())
+    lua.execute("WOW.Run(100)")
+    check("crowded e2e: away from the camp the clock waits", away == 0 and back == 0 and len(said()) == 1, (away, back, len(said())))
+    lua.execute("RidersOfBrohan.Crowded.Reset() WOW.saidLines = {} RidersOfBrohan.db.crowdNudge = false WOW.Run(1200)")
+    check("/rob busy off silences it", len(said()) == 0)
+    lua.execute("""RidersOfBrohan.db.crowdNudge = true RidersOfBrohan.Crowded.Reset()
+        RidersOfBrohan.Guide.current = { kind = 'turnin', key = 'q990001', title = 'Turn in', mapID = 1436, x = 0.55, y = 0.5 }
+        WOW.Run(1200)""")
+    check("crowded: only kill/collect steps, not turn-ins", len(said()) == 0)
+    lua.execute("""RidersOfBrohan.Say = WOW.realSay C_QuestLog.GetQuestObjectives = WOW.realObjs
+        RidersOfBrohan.Guide.current = WOW.keepCurrent RidersOfBrohan.Crowded.Reset() WOW.Run = nil""")
 
     # error capture: a failing handler is recorded, not thrown
     lua.execute("RidersOfBrohan:On('CG_TEST', function() error('boom') end) RidersOfBrohan:Fire('CG_TEST')")

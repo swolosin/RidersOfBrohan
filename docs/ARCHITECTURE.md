@@ -27,6 +27,9 @@ RidersOfBrohan/        the guide (always on)               -> junctioned into th
     Professions       profession coach (/rob prof): rank caps, training due, gathering behind level
     ClassCoach        class coach (/rob class): pet, totem, stance and form quests, class pacing notes
     Gathering, Auction, Ranks, Bars, Automation   herb/ore, AH prices + form filling, spell ranks, bar layout, chores
+    Clash             other addons doing our chores (Questie, Leatrix Plus, AutoTurnIn, RestedXP, Zygor, Guidelime):
+                      reads their saved settings defensively, one line at login, /rob clash, selftest line
+    Crowded           busy camp nudge: kill/collect goal, at its spot, no count gained for 8 min -> say once, offer /rob skip
     Panel             the companion window (/rob panel): guide lines (ns.Say goes here while it's shown),
                       lore, bag notes (DB.KeepReason/ItemUses), next wand, free upgrades, rep, quest story
     Narrator          quest journal (ns.char.journal: text, giver, zone, times) and quest narration with

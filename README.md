@@ -44,6 +44,8 @@ Works on **Windows, macOS and Linux**.
 | **Gathering** | Herb and ore hotspots for your skill level on the map; every node you gather is remembered. |
 | **Your own quest database** | Every Forever quest, NPC, trainer, vendor, herb and ore spot and recipe, built in. No Questie needed. `/rob find innkeeper`, `/rob recipes`. |
 | **Chores, the allowed way** | Once *you* open the window: accept/turn in quests, sell junk, repair, swap new spell ranks onto your bars. It never sells what a quest in your log needs, an item that starts a quest, a reagent your professions will want in the next 100 skill points, or something the auction house pays more for, and it only hands in quests that are in your log (repeatable hand-ins are left to you). Hold Shift to do it yourself. |
+| **Plays nice with other addons** | At login it checks whether Questie, Leatrix Plus, AutoTurnIn, RestedXP, Zygor or Guidelime also accept, turn in, sell or repair for you, and if two addons would do the same chore it says so once, with the command to switch ours off (`/rob clash` to check again). It never changes their settings. |
+| **Busy camp? Move on** | Forever's layers are crowded. If your kill or loot counts haven't moved for 8 minutes while you're at the camp, it says the camp looks busy and offers `/rob skip` so you can do your next step and come back. `/rob busy off` to silence it. |
 
 **Your AI can look things up.** It searches the Forever data by name (any quest, NPC, item, recipe or
 zone), asks EverlookDB and Blizzard's API, and uses your AI app's web search for Wowhead comments, guides
@@ -111,6 +113,8 @@ Blizzard's design, and it keeps your account safe.
 | `/rob plan` | ask the companion for a new plan (`/reload` when ready) |
 | `/rob ask <question>` | ask your AI; the answer appears after the next `/reload` |
 | `/rob next`, `/rob skip` | repeat the current step, skip it for 5 minutes |
+| `/rob clash` | other addons doing the same chores as ours (quest accept / turn-in, selling, repair) and how to switch ours off |
+| `/rob busy on\|off` | the "camp looks busy" reminder when a kill or collect quest shows no progress for 8 minutes |
 | `/rob map focus\|nearby\|all` | how busy the map is |
 | `/rob map herbs on\|off`, `/rob extras on\|off` | gathering layer, adding good quests on your way |
 | `/rob find <what>` | nearest trainer, vendor, flight master, innkeeper... |

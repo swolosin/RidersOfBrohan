@@ -20,6 +20,7 @@ local function Help()
 		"|cffffff00/rob panel|r - show/hide the companion window (|cffffff00/rob panel chat on|off|r also print its lines in chat, |cffffff00/rob panel reset|r)",
 		"|cffffff00/rob tracker on|off|r - our quest tracker  |  |cffffff00/rob pins on|off|r - map pins",
 		"|cffffff00/rob auto on|off|r - quest turn-in, vendor selling, repair, spell ranks (|cffffff00/rob autoquest|autoaccept|autosell|autorepair on|off|r)",
+		"|cffffff00/rob clash|r - other addons doing the same chores (Questie, Leatrix Plus...)   |cffffff00/rob busy on|off|r - say when a camp shows no progress",
 		"|cffffff00/rob cleanup|r - list quests not on your plan   |cffffff00/rob cleanup yes|r - abandon them",
 		"|cffffff00/rob route|r - leveling route   |cffffff00/rob dungeons|r - dungeons for your level",
 		"|cffffff00/rob camp|r - what camping can do for you now (campfire, your profession's object, rested XP)",
@@ -344,6 +345,8 @@ Handle = function(msg)
 		ns.Print("Quest tracker: " .. (db.trackerOn and "|cff00ff00ours|r (Shift-drag to move)" or "Blizzard's"))
 	elseif cmd == "pins" then Toggle("pins", "Map pins", rest:lower()) if ns.Pins then ns.Pins.Refresh() end
 	elseif cmd == "autorepair" then Toggle("autoRepair", "Auto repair", rest:lower())
+	elseif cmd == "clash" then ns.Clash.Report(true)
+	elseif cmd == "busy" then Toggle("crowdNudge", "Busy camp reminder", rest:lower())
 	elseif cmd == "cleanup" then Cleanup(rest:lower())
 	elseif cmd == "route" then Route()
 	elseif cmd == "dungeons" then Dungeons()

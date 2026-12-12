@@ -206,6 +206,7 @@ function T.Run()
 	end)
 	check("achievement api", true, ("GetAchievementInfo=%s C_AchievementInfo=%s"):format(tostring(_G.GetAchievementInfo ~= nil), tostring(_G.C_AchievementInfo ~= nil)))
 	check("auctionator api", _G.Auctionator and _G.Auctionator.API and _G.Auctionator.API.v1 and true or false)
+	try("other automation addons", function() return ns.Clash.SelfTest() end)
 	check("tomtom", _G.TomTom ~= nil, _G.TomTom and (_G.TomTom._claudeGuide and "RidersOfBrohan stand-in" or "real TomTom") or "none")
 
 	try("single-button assistant", function()

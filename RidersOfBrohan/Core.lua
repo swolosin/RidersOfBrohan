@@ -28,6 +28,7 @@ ns.defaults = {
 	autoAccept    = false,     -- also auto-accept? off: you read the quest and click Accept
 	autoSell      = true,      -- sell greys + sell-plan "vendor" items when you open a vendor
 	autoRepair    = true,      -- repair at vendors that can
+	crowdNudge    = true,      -- say when a kill/collect camp shows no progress for a while (/rob busy off)
 	pins          = true,      -- world map pins from our quest data (needs RidersOfBrohan_Data)
 	trackerOn     = false,     -- our quest tracker instead of Blizzard's (/rob tracker on)
 	tracker       = { point = "TOPRIGHT", x = -60, y = -260 },

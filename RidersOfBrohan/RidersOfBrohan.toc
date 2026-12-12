@@ -57,7 +57,9 @@ Modules\Auction.lua
 Modules\Ranks.lua
 Modules\Bars.lua
 Modules\Automation.lua
+Modules\Clash.lua
 Modules\Guide.lua
+Modules\Crowded.lua
 Modules\Logistics.lua
 Modules\Camp.lua
 Modules\Professions.lua

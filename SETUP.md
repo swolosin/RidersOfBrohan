@@ -143,6 +143,7 @@ screenshot key (Print Screen) and the AI reads the newest picture from the game'
 | `/rob cleanup` then `/rob cleanup yes` | drop quests that aren't on your plan |
 | `/rob ranks` | put your newest spell ranks on your bars (also happens automatically) |
 | `/rob auto on` / `/rob auto off` | quest accept/turn-in, vendor selling, repair (hold Shift at an NPC to do it yourself) |
+| `/rob clash` | other addons (Questie, Leatrix Plus, AutoTurnIn...) doing the same chores, and how to switch ours off |
 | `/rob ah` | what's worth posting on the auction house. At the AH a list opens next to the window: click an item and the amount and price are filled in, then you press Create Auction (with TSM, switch to the WoW UI first) |
 | `/rob skip`, `/rob next` | skip the current step, repeat the instruction |
 | Shift-drag the arrow | move it (`/rob arrow reset` puts it back) |
