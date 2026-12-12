@@ -169,7 +169,9 @@ with tempfile.TemporaryDirectory() as tmp:
     (addons / "RidersOfBrohan_Data" / "x.lua").write_text("", encoding="utf-8")
     r = run()
     check("installer: refuses to delete a folder that isn't ours", r.returncode != 0 and (addons / "RidersOfBrohan_Data" / "x.lua").exists())
-    check("installer: remembered the folder for the AI tools", any((home / "appdata").rglob("config.json")))
+    # Windows: %LOCALAPPDATA%, Linux: $XDG_DATA_HOME, macOS: ~/Library/Application Support (from HOME)
+    where = home / "Library" / "Application Support" if sys.platform == "darwin" else home / "appdata"
+    check("installer: remembered the folder for the AI tools", any(where.rglob("config.json")), where)
     r = run("--check")
     check("installer --check reports", r.returncode == 0 and "RidersOfBrohan:" in r.stdout, r.stdout[-200:])
 
