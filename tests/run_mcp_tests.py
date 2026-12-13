@@ -435,7 +435,7 @@ with tempfile.TemporaryDirectory() as tmp:
           and (uni / "Interface" / "AddOns" / "RidersOfBrohan" / "Data" / "Companion.lua").read_text(encoding="utf-8") == "-- mine\n", (r2.stdout + r2.stderr)[-300:])
 
 # launchers run from a folder missing tools/install.py (zip not fully extracted): say so, exit 1
-if shutil.which("bash"):
+if shutil.which("bash") and os.name != "nt":  # on Windows "bash" can be the WSL stub with no Linux installed
     with tempfile.TemporaryDirectory() as tmp:
         for name in ("install.sh", "Install.command"):
             shutil.copy(REPO / name, tmp)
