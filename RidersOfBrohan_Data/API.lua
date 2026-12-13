@@ -106,6 +106,8 @@ end
 function DB.Quest(id) return ns.quests and ns.quests[id] end
 function DB.NPC(id) return ns.npcs and ns.npcs[id] end
 function DB.Item(id) return ns.items and ns.items[id] end
+-- True for a quest Classic Era doesn't have: id above QuestieDB's Classic list (QuestieQuests.lua sets nf).
+function DB.NewInForever(q) return q ~= nil and q.nf == true end
 
 -- Service NPCs. query = words like "herbalism trainer", "flight master", "innkeeper", "mage trainer".
 -- Matches services, trainer specialty, title and name; only NPCs friendly to your faction.

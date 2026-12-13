@@ -340,6 +340,11 @@ def main():
         ns.QuestData.Load()
         ns.QuestData.Invalidate()
         check("quest data ready", ns.QuestData.Ready() is True)
+        lua.execute("WOW.quests = { { title = 'The Visiting Mage', questID = 93464, level = 38, isHeader = false }, { title = 'The Night Watch', questID = 56, level = 24, isHeader = false } }")
+        tl = [l.text for l in ns.QuestTooltips.LinesFor("Defias Thug").values()]
+        check("tooltip marks a quest new in Forever, not a Classic one",
+              tl == ["Quest: The Visiting Mage 3/8 (new in Forever)", "Quest: The Night Watch 3/8"], tl)
+        lua.execute("WOW.quests = {}")
         pins = list(ns.Pins.Collect(1431).values())
         check("duskwood shows available quests", any(p.questID == 56 and p.kind == "available" for p in pins), len(pins))
         check("pins are 0-1 coords", all(0 <= p.x <= 1 and 0 <= p.y <= 1 for p in pins))

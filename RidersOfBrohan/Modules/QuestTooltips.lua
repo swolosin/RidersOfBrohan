@@ -1,5 +1,5 @@
 -- Tooltip lines from our quest data: on mobs "Quest: The Night Watch  3/8", on items
--- "Needed for: ..." / "Starts a quest". Names are matched against your quest log objectives
+-- "Needed for: ..." / "Starts a quest"; "(new in Forever)" on quests Classic Era doesn't have. Names are matched against your quest log objectives
 -- (no GUID parsing: Forever obfuscates creature GUIDs, and unit identity can be secret).
 local _, ns = ...
 local QT = {}
@@ -13,7 +13,9 @@ function QT.LinesFor(name)
 		for _, o in ipairs(q.objectives or {}) do
 			if o.text and not o.done and o.text:find(name, 1, true) then
 				local prog = (o.have and o.need) and (" %d/%d"):format(o.have, o.need) or ""
-				out[#out + 1] = { text = ("Quest: %s%s"):format(q.title or "?", prog) }
+				local db = ns.QuestData and ns.QuestData.Ready() and ns.QuestData.db.DB
+				local nf = db and db.NewInForever and db.NewInForever(db.Quest(q.id)) and " (new in Forever)" or ""
+				out[#out + 1] = { text = ("Quest: %s%s%s"):format(q.title or "?", prog, nf) }
 			end
 		end
 	end

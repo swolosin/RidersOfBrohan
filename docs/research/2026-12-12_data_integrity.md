@@ -55,3 +55,32 @@ The NPC and item additions come from `tools/import_questie_drops.py` (now also q
 names, no date in the output). A zone-based continent check (quest zone vs. its spots) was tried and
 dropped: it flags 199 quests, all real cross-continent chains (The Scythe of Elune: Ashenvale to
 Duskwood).
+
+## 3. New in Forever
+
+Signal: QuestieDB's Classic Era quest list (`data/Classic/classicQuestDB.lua`) has 4,244 quests, the
+highest id 9665, and its Forever list (`data/Forever/foreverQuestDB.lua`) has exactly the same ids.
+The rest of our quests sit at 60860-66318 (25), 70000s (201), 80000s (742), 90000s (1,667) and
+100000+ (5). So a quest of ours with an id above 9665 is not a
+Classic Era quest. `tools/import_questie_quests.py` writes `nf = true` for those into
+`QuestieQuests.lua` (deterministic; the file no longer carries a date). It refuses to tag if either
+Questie list ever holds an id of 10000 or more, since the cut-off would stop meaning "not in Classic".
+
+| | Quests |
+|---|---|
+| ours | 6,872 |
+| tagged new in Forever (id > 9665) | 2,640 |
+| ids <= 9665 that Questie doesn't list (not tagged) | 49 |
+
+Caveats:
+* The 25 ids in 60860-66318 (warlock summoning, Book of Deathstones and the like) are retail-era ids
+  that Classic Era doesn't have; they are tagged because Questie's Classic list doesn't have them. Some
+  may be old content that Forever re-added rather than new content (UNCONFIRMED).
+* The 49 low ids without Questie data are old Classic ids (removed or unused quests); they stay untagged.
+* "Changed in Forever" (a Classic quest with new levels, rewards or objectives) has no reliable offline
+  signal: EverlookDB is unreachable (proxy 403, no cache), and the 2026-12-12 spot check found Questie's
+  levels equal to ours on every Classic quest. Not tagged.
+
+Exposed as `DB.NewInForever(q)`, `new_in_forever` in MCP quest_details and lookup's quest brief, and
+"(new in Forever)" on the quest tooltip line (test D-INT-5).
+

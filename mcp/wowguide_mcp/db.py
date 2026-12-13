@@ -442,7 +442,8 @@ def quest_summary(qid: int, w: dict | None = None) -> dict | None:
             "kill": [{"npc": k[0], "name": npc(k[0]), "count": k[1], "mob_level": _mob_level(k[0])} for k in _py(q.k) or []],
             "items": [{"item": it[0], "name": ns.DB.ItemName(it[0]), "count": it[1]} for it in _py(q.it) or []],
             "goal": q.g, "dungeon": bool(q.im), "previous": _py(q.pre), "previous_any_one": _py(q.preAny), "pick_one_of": _py(q.ex), "next": _py(q.nx),
-            "repeatable": bool(q.rep), "category": q.cat, "starts_from_item": start_item(qid)}
+            "repeatable": bool(q.rep), "category": q.cat, "starts_from_item": start_item(qid),
+            "new_in_forever": bool(ns.DB.NewInForever(q))}
 
 
 def keep_reason(item_id: int, w: dict | None) -> tuple[str, str] | None:

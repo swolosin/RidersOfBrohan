@@ -91,6 +91,7 @@ Forever may have retuned some. Target each mob and compare its level with the ad
 | D-INT-2 | With Herbalism, Dun Morogh, Coldridge Valley: show gathering spots on the map (`/rob map herbs on`). Then any starting zone. | No Silverleaf or Earthroot pin by the campfire chest at 26,51 (those spots were chest spawns). The pins left sit on herbs; write down any that never have one. |
 | D-INT-3 | Horde, Mulgore: Gathering Leather (768) in the log. | The arrow sends you to mobs that drop Light Leather, never to a chest. Same for a cloth donation quest (A Donation of Wool, 7791/7792/7802). |
 | D-INT-4 | Dwarf shaman level 4: Call of Earth (94375). | The giver arrow points in Dun Morogh (our spot). Write down the giver's name: our data names the Durotar NPC (5891), which Forever may have copied for dwarves (UNCONFIRMED). |
+| D-INT-5 | Take a kill quest whose id is above 9665 (MCP quest_details shows new_in_forever), mouse over a target mob. A Classic kill quest too. | The Forever quest's tooltip line ends in "(new in Forever)"; the Classic one has no mark. Off while Questie is loaded (Questie draws these lines). |
 
 ## 4. Fewer trips to town (batching and follow-ups)
 

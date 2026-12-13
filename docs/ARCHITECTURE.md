@@ -54,7 +54,8 @@ RidersOfBrohan_Data/      baked data, load-on-demand (generated - never hand-edi
   NPCLevels           mob level and rank <- bake_db.py (EverlookDB), tools/import_npc_levels.py (QuestieDB)
   QuestieDrops        every dropper of quest items EverlookDB cuts off at 3 <- tools/import_questie_drops.py
   QuestieQuests       prerequisites as the game checks them: preAny (any one of), ex (pick one, locks
-                      the others) <- tools/import_questie_quests.py (classic ids only)
+                      the others), nf (new in Forever: id above QuestieDB's Classic list)
+                      <- tools/import_questie_quests.py (classic ids only)
   Fixes.lua           hand-made, source-cited corrections (Forever follow-ups, Camping 101); loaded
                       after the generated files, before API.lua
   API.lua             pure lookups (Eligible, Available, FindService, LevelingRecipes...) and the

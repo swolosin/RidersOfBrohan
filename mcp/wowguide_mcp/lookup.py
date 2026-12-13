@@ -383,7 +383,7 @@ def quest_brief(qid: int, w: dict | None = None, log: dict | None = None) -> dic
     out = {"id": qid, "name": s["name"], "level": s["level"], "min_level": s["min_level"], "xp": s["xp"], "kind": s["kind"],
            "giver": s["giver"], "giver_at": at(s["start"]), "turn_in_to": s["turn_in_to"], "turn_in_at": at(s["end"]),
            "goal": s["goal"], "kill": goal or None, "collect": items or None, "starts_from_item": s["starts_from_item"],
-           "previous": s["previous"], "next": s["next"]}
+           "previous": s["previous"], "next": s["next"], "new_in_forever": s["new_in_forever"] or None}
     if w:
         bs = s.get("best_spot")
         out["best_spot"] = {k: bs[k] for k in ("zone", "x", "y", "what", "mob_level", "fit") if bs.get(k) is not None} if bs else None

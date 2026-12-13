@@ -202,6 +202,13 @@ for name, known in integrity.KNOWN.items():
     check(f"integrity: {name} only the {len(known)} known", name not in new, new.get(name, [])[:8])
 check("integrity: quest giver from QuestieDB (Stone Watcher of Norgannon)", DB.NPC(7918) is not None and DB.NPC(7918).n == "Stone Watcher of Norgannon")
 check("integrity: quest item names from QuestieDB (Fine Thread)", DB.Item(2321) is not None and DB.Item(2321).n == "Fine Thread")
+# new in Forever: id above QuestieDB's Classic Era list (9665), set by QuestieQuests.lua
+nf = [i for i, q in ns["quests"].items() if DB.NewInForever(q)]
+check("new in Forever: the Forever quests are tagged", DB.NewInForever(DB.Quest(93464)) and DB.NewInForever(DB.Quest(95613)))
+check("new in Forever: Classic quests are not", not DB.NewInForever(DB.Quest(56)) and not DB.NewInForever(DB.Quest(9665)), nf[:3])
+check("new in Forever: every tagged id is above 9665, every id above it tagged",
+      min(nf) > 9665 and len(nf) == sum(1 for i, _ in ns["quests"].items() if i > 9665) > 2500, (min(nf), len(nf)))
+check("new in Forever: nil quest is not", DB.NewInForever(None) is False)
 # quest chains for the narrator and quest_story (DB.Chain)
 c = DB.Chain(57, human_priest, None)
 check("chain: Night Watch part 2 of 3", c.pos == 2 and c.total == 3 and list(c.before.values()) == [56] and list(c.after.values()) == [58])

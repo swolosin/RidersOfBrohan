@@ -366,7 +366,8 @@ def available_quests(zone: str | None = None, character: str | None = None, abov
 @mcp.tool(annotations=READ)
 def quest_details(quest_ids: list[int | str], character: str | None = None) -> dict:
     """Baked quest data (offline, instant): giver/turn-in with map positions, objectives (with mob
-    levels), XP, chain, kind (dungeon / group / kill / collect / delivery / talk). For a synced
+    levels), XP, chain, kind (dungeon / group / kill / collect / delivery / talk), new_in_forever
+    (true when Classic Era has no such quest: id above QuestieDB's Classic list). For a synced
     character also best_spot (the objective camp that suits their level, not just the nearest) and
     next_part_returns_here (follow-ups done at the same place). start / end carry reported_wrong and
     wrong_spot_reports lists the player's /rob wrong reports when they marked this quest's spots.

@@ -568,6 +568,10 @@ check("lookup: no random-loot chest spots for an item mobs drop (fixed in the ba
       not r["best"].get("objects"), r["best"].get("objects"))
 ob = lk.item_brief(4363).get("objects") or []
 check("item_info: object spots carry the object's name (Copper Modulator)", {o["what"] for o in ob} == {"Box of Assorted Parts"}, ob)
+check("quest_details: new_in_forever for a Forever quest, false for a Classic one",
+      db.quest_summary(93464)["new_in_forever"] is True and db.quest_summary(56)["new_in_forever"] is False)
+check("lookup: quest brief says new in Forever only when it is",
+      lk.quest_brief(93464).get("new_in_forever") is True and "new_in_forever" not in lk.quest_brief(56))
 r = lk.lookup("mankrik")
 check("lookup: NPC best lists the quests it gives", r["best"]["id"] == 3432 and r["best"].get("gives_quests"), r["best"])
 r = lk.lookup("silverleaf")
