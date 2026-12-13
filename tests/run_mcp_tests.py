@@ -1126,6 +1126,36 @@ with tempfile.TemporaryDirectory() as tmp, mock.patch.object(game, "load_charact
     check("training: coach_advice carries the /rob train lines, no colour codes", any("Trainable now: 2 spells, about 20s" in t for t in tl)
           and any("5s short" in t for t in tl) and any("Riding at 40" in t for t in tl) and not any("|c" in t for t in tl), tl)
 
+# Docs can't drift: every /rob subcommand in Commands.lua and every MCP tool must be in README.md,
+# and README's command table names no subcommand that doesn't exist.
+_root = pathlib.Path(__file__).resolve().parent.parent
+_readme = (_root / "README.md").read_text(encoding="utf-8")
+_cmds_lua = (_root / "RidersOfBrohan" / "Modules" / "Commands.lua").read_text(encoding="utf-8")
+_subs = set(re.findall(r'cmd == "([a-z]+)"', _cmds_lua))
+_aliases = {"help", "camping", "profs", "professions", "training", "trainer", "group", "test", "fp", "on", "off"}
+_readme_cmds = set(re.findall(r"/rob ([a-z]+)", _readme))
+check("docs: every /rob subcommand is in README.md", not (_subs - _aliases - _readme_cmds), sorted(_subs - _aliases - _readme_cmds))
+_cmd_table = _readme[_readme.index("## Commands"):_readme.index("## Make it better")]
+_ghost = set(re.findall(r"/rob ([a-z]+)", _cmd_table)) - _subs
+check("docs: README's command table names no missing /rob command", not _ghost, sorted(_ghost))
+_missing_tools = sorted(t for t in tools if f"`{t}`" not in _readme)
+check("docs: every MCP tool is in README.md", not _missing_tools, _missing_tools)
+_agents = (_root / "AGENTS.md").read_text(encoding="utf-8")
+_missing_agents = sorted(t for t in tools if f"`{t}`" not in _agents)
+check("docs: every MCP tool is in AGENTS.md", not _missing_agents, _missing_agents)
+_tool_table = _readme[_readme.index("## MCP tools"):_readme.index("## Commands")]
+_first_cells = re.findall(r"^\| ([^|]+) \|", _tool_table, re.M)
+_stale = sorted({t for c in _first_cells for t in re.findall(r"`([a-z_]+)`", c)} - tools)
+check("docs: README's tool table names no missing tool", not _stale, _stale)
+_arch = (_root / "docs" / "ARCHITECTURE.md").read_text(encoding="utf-8")
+_toc = (_root / "RidersOfBrohan" / "RidersOfBrohan.toc").read_text(encoding="utf-8")
+_mods = set(re.findall(r"^Modules[\\/](\w+)\.lua", _toc, re.M))
+_files = {f.stem for f in (_root / "RidersOfBrohan" / "Modules").glob("*.lua")}
+check("docs: toc lists every file in Modules/", _mods == _files, sorted(_mods ^ _files))
+_py = {f.stem for f in (_root / "mcp" / "wowguide_mcp").glob("*.py")} - {"__init__"}
+_no_arch = sorted(n for n in _mods | _py if not re.search(rf"\b{n}\b", _arch))
+check("docs: ARCHITECTURE.md names every module and mcp file", not _no_arch, _no_arch)
+
 print()
 print(f"{failed} failed" if failed else "All MCP tests passed.")
 sys.exit(1 if failed else 0)

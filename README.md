@@ -43,6 +43,9 @@ Works on **Windows, macOS and Linux**.
 | **No quest homework** | The plan already decided which quests are worth it. If it missed a good one on your way, it quietly joins the route. No pop-ups, no asking. |
 | **A map that isn't a mess** | Map modes: **focus** (only your plan), **nearby**, or **all**. Your AI can switch them for you. |
 | **The NPC is the truth** | If a quest giver turns out not to have the quest, the arrow says so once and moves on. Quests that start from a dropped item are never sent to an NPC. |
+| **Wrong spot? Say so** | `/rob wrong` when the quest giver isn't there, the camp is empty or the item doesn't drop: the spot is marked for all your characters, the arrow moves to the next camp, and your AI sees the reports (`wrong_spots`). `/rob wrong undo` takes it back. |
+| **New in Forever** | Quests Classic Era doesn't have say "(new in Forever)" on the quest tooltip line, and your AI sees `new_in_forever` on them. "Changed in Forever" has no offline signal, so it isn't tagged. |
+| **Checks its own speed** | `/rob perf on` times the addon's own work per module and event handler; `/rob perf` shows the busiest. Off by default and costs nothing when off. |
 | **Auction house maths** | At the auction house, a short list shows what beats the vendor after the 5% cut, and what your quests still need. Click an item and the sell window is filled in: amount and price, matched to the cheapest listing. You press Create Auction. (Needs TradeSkillMaster or Auctionator for prices.) |
 | **Gathering** | Herb and ore hotspots for your skill level on the map; every node you gather is remembered. |
 | **Your own quest database** | Every Forever quest, NPC, trainer, vendor, herb and ore spot and recipe, built in. No Questie needed. `/rob find innkeeper`, `/rob recipes`. |
@@ -101,7 +104,7 @@ Local support is new and bigger AIs still write smarter routes, so tell us which
 - **MCP server** (`mcp/`): the bridge any MCP-capable AI uses to read your character and write your plan:
   quest data, XP, NPC services, profession plans, gathering spots, map focus. Most questions take one
   offline call: `answer_context` to start, `lookup` for anything by name (typos fine). Full tool list
-  in [SETUP.md](SETUP.md#what-the-ai-can-do-mcp-tools).
+  below.
 - **Companion** (`Start Companion`): runs the AI in the background with whichever app you're signed in
   to: Claude Code, Codex (ChatGPT plan), Gemini CLI, Grok Build, a local model (Ollama, llama.cpp,
   LM Studio), or an OpenAI API key as a last resort.
@@ -109,27 +112,71 @@ Local support is new and bigger AIs still write smarter routes, so tell us which
 WoW addons can't touch the internet, so the game and the AI only talk through saved files. That's
 Blizzard's design, and it keeps your account safe.
 
+## MCP tools
+
+What your AI can call. Offline unless marked online.
+
+| Tool | What it does |
+|---|---|
+| `answer_context` | one call to start: level, XP and rested, zone and position, quest log with where to go, quests nearby, nearest inn / flight master / repair, best zones, alerts |
+| `lookup` | any quest, NPC, item, recipe, zone, dungeon or service by name (typos fine), with its facts in the same call |
+| `item_info` | items by id or name: who drops them, herb or ore zones, vendors, what uses them, keep or sell |
+| `zone_info` | a zone at a glance: quest levels, best quests by XP for your level, flight masters, inns |
+| `list_characters` | characters with synced data on this PC, newest first |
+| `get_character` | the synced state: level, XP, rested, zone, quests with XP, professions, bags, spells, talents, party, training, recent events, addon errors |
+| `get_plan`, `set_plan` | read or write the arrow's plan; you `/reload` after a write |
+| `set_bars` | propose bar placements and macros; nothing changes until you type `/rob bars yes` |
+| `set_focus` | map mode, gathering spots and whether the addon may add quests (keeps the plan; `/reload`) |
+| `available_quests` | quests you can pick up now (faction, class, race, level, prerequisites done) |
+| `quest_details` | giver, turn-in, objectives, mob camps, XP, `new_in_forever` (takes names too) |
+| `quest_spots` | every place to work on a quest, best first for your level |
+| `quest_story` | why you're on a chain and how you got here, from your quest journal |
+| `quest_history` | your quest journal, newest first |
+| `wrong_spots` | spots you marked with `/rob wrong` |
+| `coach_advice` | what `/rob camp`, `/rob prof`, `/rob class`, `/rob party` and `/rob train` would tell you now |
+| `recommend_zones` | where to quest now: zones ranked by solo quest XP at your level |
+| `travel_plan` | fastest way to a zone x/y or a quest: run or ride, known flight paths, hearthstone (same planner as `/rob travel`) |
+| `find_npc_service` | nearest NPCs for a service: "herbalism trainer", "innkeeper", "flight master"... |
+| `profession_plan` | what to craft next to level a profession, with reagents and where to learn recipes |
+| `gathering_spots` | best herb or ore areas in a zone for your skill |
+| `get_quest_xp`, `best_xp_quests` | real Forever quest XP and level; highest-XP quests in a level range |
+| `search_forever_db` | plain list of name matches with ids in the Forever data |
+| `get_prices` | auction prices (needs TradeSkillMaster and its desktop app) |
+| `screenshot_game` | a picture of the WoW window only (Windows); on macOS/Linux the newest in-game screenshot |
+| `system_info` | which system this is, where WoW is, whether the addons are installed, which AI apps are connected |
+| `list_research`, `read_research` | saved Forever notes and playbooks: routes, walkthroughs, class notes |
+| `source_links` | the Wowhead Forever and EverlookDB pages for an id, to read or cite |
+| `how_to_research` | which sources to trust, when to search the web, how to tell a page is about Forever |
+| `everlook_search`, `everlook_query` | online: EverlookDB's Forever search and lists ("rare trinkets by item level") |
+| `quest_locations`, `npc_info`, `item_sources` | online: where quest NPCs, mobs and drops are (EverlookDB) |
+| `blizzard_quests`, `blizzard_zone_quests` | online: Blizzard's official Forever quest data by id, or every quest Blizzard lists for a zone |
+
 ## Commands
 
 | Command | What it does |
 |---|---|
-| `/rob` | help |
-| `/rob sync` | save your state for your AI (reloads UI) |
-| `/rob plan` | ask the companion for a new plan (`/reload` when ready) |
+| `/rob`, `/rob help` | this list |
+| `/rob sync` | save your state for your AI (also runs `/rob selftest`; reloads UI) |
+| `/rob plan` | ask the companion for a new plan (syncs; `/reload` when it's ready) |
 | `/rob ask <question>` | ask your AI; the answer appears after the next `/reload` |
+| `/rob questing on\|off` | questing mode: off hides the arrow and the guidance; on re-syncs and finds your place in the plan |
 | `/rob next`, `/rob skip` | repeat the current step, skip it for 5 minutes |
-| `/rob clash` | other addons doing the same chores as ours (quest accept / turn-in, selling, repair) and how to switch ours off |
-| `/rob busy on\|off` | the "camp looks busy" reminder when a kill or collect quest shows no progress for 8 minutes |
 | `/rob wrong [note]` | the arrow's spot is wrong (quest giver not there, empty camp, item doesn't drop): marks it for all your characters and the arrow moves to the next spot; your AI sees the reports. `/rob wrong undo` reverts the last one, `list` shows them, `clear` empties |
-| `/rob map focus\|nearby\|all` | how busy the map is |
-| `/rob map herbs on\|off`, `/rob extras on\|off` | gathering layer, adding good quests on your way |
+| `/rob level`, `/rob herb`, `/rob mine` | leveling mode, herbalism or mining mode |
+| `/rob way [zone] x y [title]`, `/rob clear` | point the arrow anywhere, clear it |
+| `/rob map focus\|nearby\|all\|ai` | how busy the map is (`ai`: let your AI choose) |
+| `/rob map herbs on\|off` | herb and ore hotspots on the map |
+| `/rob extras on\|off\|ai` | quietly add good quests that are on your way |
 | `/rob find <what>` | nearest trainer, vendor, flight master, innkeeper... |
 | `/rob recipes [profession]` | what to craft next: recipes you know first, reagents you carry, how many you can make, where to learn the rest (open your profession window once so it knows your recipes) |
 | `/rob quests` | your quest log ranked by XP |
 | `/rob cleanup` / `/rob cleanup yes` | list / abandon quests that aren't on your plan |
-| `/rob herb`, `/rob mine` | gathering mode |
-| `/rob way [zone] x y`, `/rob clear` | point the arrow anywhere, clear it |
-| `/rob ranks`, `/rob bars` | newest spell ranks on your bars, preview the AI's bar plan |
+| `/rob ranks [on\|off]` | put the newest spell ranks on your bars now; on/off for doing it by itself |
+| `/rob bars` / `/rob bars yes` | preview the AI's bar and macro plan (empty slots only) / apply it |
+| `/rob auto on\|off` | all chores at once: quest turn-in, selling, repair, spell ranks (hold Shift at an NPC to do it yourself) |
+| `/rob autoquest on\|off`, `/rob autoaccept on\|off`, `/rob autosell on\|off`, `/rob autorepair on\|off` | one chore at a time: turn-in, accept, sell greys and the plan's vendor items, repair |
+| `/rob clash` | other addons doing the same chores as ours (quest accept / turn-in, selling, repair) and how to switch ours off |
+| `/rob busy on\|off` | the "camp looks busy" reminder when a kill or collect quest shows no progress for 8 minutes |
 | `/rob route`, `/rob dungeons` | leveling route and dungeons for your level |
 | `/rob camp` | camping: unlock quest, your campfire and camp objects, rested XP |
 | `/rob log` | quest log space and which quests are worth dropping (gray, too high, dungeon) |
@@ -140,12 +187,18 @@ Blizzard's design, and it keeps your account safe.
 | `/rob train` | class training: what's trainable now and the next two training levels, their cost, your gold and shortfall, the riding savings goal, the nearest class trainer |
 | `/rob party` | what grouping changes: shared kills, per-player quest drops, level gaps and XP |
 | `/rob completionist on\|off` | take every at-level quest in your area (on, the default) or only the best XP |
-| `/rob ah` | what's worth selling (at the auction house the list opens by itself) |
+| `/rob ah` | what's worth selling (at the auction house the list opens by itself; click an item and the form is filled in) |
 | `/rob panel [on\|off\|chat on\|chat off\|reset]` | the companion window: show/hide, also print in chat, move it back |
-| `/rob voice on\|off\|test\|stop` | read quests aloud (`/rob voice voices`, `narrator <n>`, `male <n>`, `female <n>`, `acted on\|off`, `speed <-10..10>`, `volume <0..100>`, `read accept`) |
+| `/rob tracker on\|off`, `/rob pins on\|off` | our quest tracker, our map pins |
+| `/rob voice on\|off\|test\|stop` | read quests aloud (`/rob voice voices`, `narrator <n>`, `male <n>`, `female <n>`, `acted on\|off`, `speed <-10..10>`, `volume <0..100>`, `read open\|read accept`, `chain on\|off`, `done on\|off`) |
 | `/rob story [questID]` | the quest's chain and how you got here, from your quest journal |
+| `/rob arrow lock\|unlock\|reset\|hide\|show\|scale <n>` | the arrow: lock it (shift-drag to move when unlocked), reset, hide, size 0.4 to 3 |
+| `/rob chat on\|off`, `/rob banner on\|off`, `/rob pin on\|off` | chat coaching, the banner, Blizzard's own map pin |
+| `/rob on`, `/rob off` | switch the whole guide on or off |
+| `/rob status` | mode, whether Questie and Auctionator are ready, the current goal |
 | `/rob selftest` | check everything works |
 | `/rob perf on\|off\|reset` | time the addon's own work (off by default, no cost when off); `/rob perf` shows the busiest modules and handlers |
+| `/rob debug` | toggle debug output |
 
 ## Make it better
 

@@ -43,6 +43,35 @@ exact command to run themselves.
   lookup tools, update `docs/research/2026-12-12_mcp_retrieval_audit.md`). `RidersOfBrohan_Data/Fixes.lua` is hand-made: add a line only with a source and a date,
   mark it UNCONFIRMED, and add an in-game test for it.
 
+## MCP tools
+Every tool `mcp/wowguide_mcp/server.py` registers (offline unless marked online):
+- `answer_context`: one call to start: character, quest log with where to go, quests nearby, services, best zones, alerts.
+- `lookup`: anything by name (quest, NPC, item, recipe, zone, dungeon, service), typos fine, facts in one call.
+- `item_info`, `zone_info`: an item's drops, nodes, vendors, uses and keep/sell; a zone's quests for the level, flight masters, inns.
+- `list_characters`, `get_character`: synced characters; one character's full state (quests, bags, spells, party, training, errors).
+- `get_plan`, `set_plan`: read or write the arrow's plan (player `/reload`s).
+- `set_bars`: propose bars and macros (applied only by `/rob bars yes`).
+- `set_focus`: map mode, gathering spots, whether the addon may add quests.
+- `available_quests`: quests the character can pick up now.
+- `quest_details`, `quest_spots`: giver, turn-in, objectives, XP, `new_in_forever`; every place to work a quest, best first.
+- `quest_story`, `quest_history`: the chain and how the player got here; the quest journal.
+- `wrong_spots`: spots the player marked with `/rob wrong`.
+- `coach_advice`: the camp, profession, class, party and training coaches' lines.
+- `recommend_zones`: zones ranked by solo quest XP at the level.
+- `travel_plan`: fastest way to a zone x/y or a quest (run or ride, known flight paths, hearthstone), via `Logistics.lua`, the same planner as `/rob travel`.
+- `find_npc_service`: nearest NPCs for a service.
+- `profession_plan`, `gathering_spots`: what to craft next; best herb/ore areas for a skill.
+- `get_quest_xp`, `best_xp_quests`: Forever quest XP and level; highest-XP quests in a level range.
+- `search_forever_db`: plain name matches with ids.
+- `get_prices`: TradeSkillMaster auction prices.
+- `screenshot_game`: the WoW window only (ask the player first).
+- `system_info`: OS, WoW folder, installed addons, installed and connected AI apps.
+- `list_research`, `read_research`: notes in `docs/research/` and the `ai/` playbooks.
+- `source_links`, `how_to_research`: Wowhead Forever / EverlookDB pages for ids; the source order.
+- `everlook_search`, `everlook_query`: online, EverlookDB search and table queries.
+- `quest_locations`, `npc_info`, `item_sources`: online, EverlookDB positions, spawns, drops.
+- `blizzard_quests`, `blizzard_zone_quests`: online, Blizzard's Game Data API for Forever quests.
+
 ## Steps
 
 ### 1. Install uv (runs the Python side)
@@ -163,6 +192,9 @@ the spirit and the short ground rules.
   say so. New app: add it to `clients.CLIENTS` with its settings path per OS from the vendor's docs, a
   test in `run_mcp_tests.py`, and a row in SETUP.md and the research note.
 - Before committing: `uv run --directory mcp python ../tests/run_all.py` must say "All checks passed."
+  It runs luacheck, ruff, `check_api`, `lint`, `run_tests` (guide Lua), `run_db_tests` (API.lua and the
+  baked data), `run_mcp_tests` (Python side, plus the README check: every `/rob` command and MCP tool
+  must be in README.md), `run_e2e` (one player's session) and `tools/spot_check.py --strict`.
   CI runs the same file on Windows, macOS and Linux. Text files are LF (`.gitattributes`); the lint
   rejects CRLF, a byte-order mark, or TOCs with different Interface numbers.
 - Hot paths stay cheap (`docs/research/2026-12-12_performance.md`): no new table or closure per frame or per

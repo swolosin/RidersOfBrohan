@@ -7,7 +7,8 @@ the AI is the deep brain (reasons on synced state, writes plans/settings the pla
 RidersOfBrohan/        the guide (always on)               -> junctioned into the game's AddOns
   Core.lua            namespace, events (ns:On), saved vars, error capture, ns.Log (events for the AI),
                       SavedVariables caps (ns.Prune), the /rob perf profiler (ns.Perf, off by default)
-  Data/               AI-written plan (Plan.lua), companion status, static tables;
+  Data/               AI-written plan (Plan.lua), companion status (Companion.lua), their blanks (Defaults.lua);
+                      static tables: Zones.lua, ZoneIDs.lua, Routes.lua, Dungeons.lua, Gathering.lua;
                       Camping.lua, Professions.lua, ClassMilestones.lua: the facts the coaches use (with sources);
                       Lore.lua (zone and town lore, our own words), Upgrades.lua (wands, free bag and gear upgrades)
   Modules/
@@ -49,7 +50,7 @@ RidersOfBrohan/        the guide (always on)               -> junctioned into th
                       the game's TTS (C_VoiceChat.SpeakText, both signatures probed); chain lines from DB.Chain;
                       quest givers' words in a voice matching UnitSex("npc"), the rest in the narrator voice
     QuestieBridge     optional: reads Questie if installed, TomTom stand-in
-    SelfTest, Commands
+    SelfTest, Commands   /rob selftest (every client API check, run by /rob sync); every /rob command and its help
 RidersOfBrohan_Data/      baked data, load-on-demand (generated - never hand-edit except API.lua and Fixes.lua)
   Meta, Quests, NPCs, Items, Services, Nodes, Recipes   <- tools/bake_db.py
   NPCLevels           mob level and rank <- bake_db.py (EverlookDB), tools/import_npc_levels.py (QuestieDB)
