@@ -8,7 +8,12 @@ ns.State = State
 
 -- Quest log ------------------------------------------------------------------
 -- Forever is the modern engine: C_QuestLog only (GetQuestLogTitle no longer exists).
+-- Inside State.Pass (one Guide:Recompute) the list is read once and shared: Guide, the plan status
+-- and the detours each asked for it, a fresh table per quest and objective every time. Callers only
+-- read it. Outside a pass every call reads the log again.
+local passQuests, passDepth = nil, 0
 function State.Quests()
+	if passQuests then return passQuests end
 	local out = {}
 	for i = 1, C_QuestLog.GetNumQuestLogEntries() do
 		local info = C_QuestLog.GetInfo(i)
@@ -22,7 +27,19 @@ function State.Quests()
 			out[#out + 1] = q
 		end
 	end
+	if passDepth > 0 then passQuests = out end
 	return out
+end
+
+-- fn(arg) with State.Quests() read at most once; nests. Returns fn's first two results. The pass
+-- always ends, also when fn fails (the error, with its stack, goes on to the caller).
+function State.Pass(fn, arg)
+	passDepth = passDepth + 1
+	local ok, a, b = xpcall(function() return fn(arg) end, ns.Traceback)
+	passDepth = passDepth - 1
+	if passDepth == 0 then passQuests = nil end
+	if not ok then error(a, 0) end
+	return a, b
 end
 
 -- Professions ------------------------------------------------------------------
@@ -427,12 +444,24 @@ ns:On("PLAYER_DEAD", function() ns.Log("death", "Died in " .. (GetZoneText() or 
 -- At logout the client has already emptied money/bags (2026-12-05: a logout overwrote a good
 -- snapshot with money=0 and no bags). So never snapshot at logout; instead keep it fresh while
 -- playing: shortly after login, every 2 minutes, and when money or bags change.
-local pendingSnap = false
+-- Looting fires BAG_UPDATE_DELAYED every few seconds while you fight, and a snapshot reads the whole
+-- character (spells, talents, bags, bars), so bag and money changes wait SNAP_WAIT seconds and never
+-- run in combat: they run when combat ends instead.
+State.SNAP_WAIT = 15
+local pendingSnap, snapAfterCombat = false, false
 local function SnapSoon()
 	if pendingSnap then return end
+	if InCombatLockdown() then snapAfterCombat = true return end
 	pendingSnap = true
-	C_Timer.After(3, function() pendingSnap = false ns.Safe("snapshot", State.Snapshot) end)
+	C_Timer.After(State.SNAP_WAIT, function()
+		pendingSnap = false
+		if InCombatLockdown() then snapAfterCombat = true return end
+		ns.Safe("snapshot", State.Snapshot)
+	end)
 end
+ns:On("PLAYER_REGEN_ENABLED", function()
+	if snapAfterCombat then snapAfterCombat = false SnapSoon() end
+end)
 ns:On("CG_READY", function()
 	C_Timer.After(5, ns.Guard("snapshot", State.Snapshot))
 	C_Timer.NewTicker(120, function() ns.Safe("snapshot", State.Snapshot) end)

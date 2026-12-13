@@ -34,6 +34,7 @@ local function Help()
 		"|cffffff00/rob ah|r - what's worth selling; at the AH, click an item and the form is filled in",
 		"|cffffff00/rob voice on|off|test|voices|narrator <n>|male <n>|female <n>|r - read quests aloud   |cffffff00/rob story|r - your quest's chain and how you got here",
 		"|cffffff00/rob sync|r - save your state for your AI (reloads UI)   |cffffff00/rob selftest|r - check everything works",
+		"|cffffff00/rob perf on|off|reset|r - time the addon's own work (off by default)   |cffffff00/rob perf|r - show where the time went",
 		"|cffffff00/rob arrow lock|unlock|reset|hide|show|scale <n>|r",
 		"|cffffff00/rob chat on|off|r, |cffffff00/rob banner on|off|r, |cffffff00/rob pin on|off|r (Blizzard map pin), |cffffff00/rob on|off|r",
 	}
@@ -305,6 +306,37 @@ ns:On("CG_READY", function()
 	end)
 end)
 
+-- /rob perf [on|off|reset]: the profiler in Core.lua (ns.Perf). Session only: /reload turns it off.
+local PERF_ROWS = 10
+local function Perf(rest)
+	local P = ns.Perf
+	if rest == "on" then
+		if P.Set(true) then ns.Print("Profiler on. Play a while, then |cffffff00/rob perf|r. |cffffff00/rob perf off|r when done.")
+		else ns.Print("Profiler unavailable: this client has no debugprofilestop.") end
+		return
+	elseif rest == "off" then P.Set(false) ns.Print("Profiler off (no cost now). Its numbers stay until |cffffff00/rob perf reset|r.") return
+	elseif rest == "reset" then P.Reset() ns.Print("Profiler numbers cleared.") return
+	elseif rest ~= "" then ns.Print("Usage: /rob perf on|off|reset, or /rob perf for the report") return end
+	local rows, mods = P.Rows()
+	local QD = ns.QuestData
+	if QD and QD.loadMs then ns.Print(("Quest data addon loaded in %.0f ms at login."):format(QD.loadMs)) end
+	if #rows == 0 then
+		ns.Print(P.on and "Profiler on, nothing measured yet." or "Profiler off. |cffffff00/rob perf on|r to measure the addon's own work.")
+		return
+	end
+	ns.Print("Profiler " .. P.Summary() .. " (times include nested calls)")
+	ns.Print("By module:")
+	for i, m in ipairs(mods) do
+		if i > PERF_ROWS then break end
+		ns.Print(("  %-14s %8.1f ms  %6d calls"):format(m.key, m.ms, m.n))
+	end
+	ns.Print("Busiest handlers (total / calls / avg / max):")
+	for i, r in ipairs(rows) do
+		if i > PERF_ROWS then break end
+		ns.Print(("  %s: %.1f ms / %d / %.2f / %.1f"):format(r.key, r.ms, r.n, r.avg, r.max))
+	end
+end
+
 local Handle
 
 SLASH_RIDERSOFBROHAN1, SLASH_RIDERSOFBROHAN2 = "/rob", "/brohan"
@@ -363,6 +395,7 @@ Handle = function(msg)
 	elseif cmd == "completionist" then Toggle("completionist", "Completionist (do every at-level quest in your area)", rest:lower())
 	elseif cmd == "ah" then ns.Auction.Report()
 	elseif cmd == "selftest" or cmd == "test" then ns.SelfTest.Print()
+	elseif cmd == "perf" then Perf(rest:lower())
 	elseif cmd == "sync" then Sync()
 	elseif cmd == "questing" then Questing(rest:lower())
 	elseif cmd == "plan" then PlanRequest()

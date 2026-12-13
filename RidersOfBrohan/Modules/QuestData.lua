@@ -11,9 +11,14 @@ ns.QuestData = QD
 
 local cache = {}
 
+-- QD.loadMs: how long loading the data addon took (it happens at login, before /rob perf can be
+-- turned on; /rob perf shows it). Two clock reads, once.
 function QD.Load()
 	if ROBDB then QD.db = ROBDB return true end
+	local clock = type(debugprofilestop) == "function" and debugprofilestop
+	local t0 = clock and clock()
 	pcall(C_AddOns.LoadAddOn, "RidersOfBrohan_Data")
+	QD.loadMs = t0 and clock() - t0 or nil
 	QD.db = ROBDB
 	return QD.db ~= nil
 end

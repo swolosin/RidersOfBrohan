@@ -22,6 +22,8 @@ ns.Narrator = N
 
 N.JOURNAL_MAX = 400       -- quests kept per character
 N.TEXT_MAX = 1200         -- characters of quest text kept per quest
+N.JOURNAL_FULL = 150      -- newest quests that keep their full text; older handed-in ones keep OLD_TEXT
+N.OLD_TEXT = 300          -- (a story's earlier steps only quote a sentence or two; SavedVariables stay small)
 N.CHUNK = 260             -- longest piece handed to the voice at once
 N.OTHER_VOICE_ADDONS = { "VoiceOver", "AI_VoiceOver", "ForeverTTS", "Forever_TTS", "ForeverTTSVoice", "SpeakStone", "SpeakStoneForever" }
 
@@ -143,6 +145,30 @@ function N.Record(journal, id, fields, now, max)
 	end
 	if n > max and oldID ~= id then journal[oldID] = nil end
 	return e
+end
+
+-- Shorten old entries: past the newest `full` (by last seen), quests already handed in keep `cut`
+-- characters of their quest and completion text and drop the progress text. Returns how many
+-- entries changed. Run once per login. (tested)
+function N.Trim(journal, full, cut)
+	if type(journal) ~= "table" then return 0 end
+	full, cut = full or N.JOURNAL_FULL, cut or N.OLD_TEXT
+	local list = {}
+	for id, e in pairs(journal) do if type(e) == "table" then list[#list + 1] = { id = id, s = tonumber(e.s) or 0 } end end
+	if #list <= full then return 0 end
+	table.sort(list, function(a, b) return a.s > b.s end)
+	local changed = 0
+	for i = full + 1, #list do
+		local e = journal[list[i].id]
+		if e.d then
+			local before = (e.x and #e.x or 0) + (e.r and #e.r or 0) + (e.p and 1 or 0)
+			if e.x and #e.x > cut then e.x = e.x:sub(1, cut) end
+			if e.r and #e.r > cut then e.r = e.r:sub(1, cut) end
+			e.p = nil
+			if (e.x and #e.x or 0) + (e.r and #e.r or 0) ~= before then changed = changed + 1 end
+		end
+	end
+	return changed
 end
 
 local function QName(DB, id, journal)
@@ -481,6 +507,7 @@ ns:On("QUEST_LOG_UPDATE", function()
 	pending = true
 	C_Timer.After(1, function() pending = false ns.Safe("narrator", CheckDone) end)
 end)
+ns:On("CG_INIT", function() N.Trim(ns.char.journal) end)
 ns:On("CG_READY", function()
 	if C_Timer then C_Timer.After(4, function() ns.Safe("narrator", CheckDone) end) end
 end)

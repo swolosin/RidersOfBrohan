@@ -247,6 +247,25 @@ line ID (762), and the rough per-level estimate used before your first visit (Cl
 | TR10 (UNCONFIRMED) | `/rob selftest`, "trainer api" line, before and after learning Apprentice Riding. | The riding skill reads a number (0 or nil before, 75 after). If it says nil after learning, skill line 762 is wrong on Forever: `/rob train`'s riding line then says it couldn't read your Riding skill. Write the real number down. |
 | TR11 | Inside an instance (no map position), `/rob train`. | "A <Class> trainer: ..." (not "Nearest"), one on your continent when the game knows it. |
 
+## 7g. Performance (`/rob perf`, the caches, SavedVariables caps)
+
+Compare with the addon disabled (AddOns list, untick both Riders of Brohan addons) where a row asks.
+The profiler is session only: `/reload` turns it off. Its times include nested calls, so module totals
+can add up to more than the real time. UNCONFIRMED until this section passes: the stack format the
+profiler reads module names from (handlers show as the bare event name when it can't tell), and that
+the cached camp choice (kept until you move 40 yards) never sends you somewhere visibly worse.
+
+| Id | Do | Expect |
+|---|---|---|
+| PF1 | `/rob perf` before turning it on. | "Profiler off", plus "Quest data addon loaded in N ms at login". Write N down (a few hundred ms at most on a normal PC). |
+| PF2 | `/rob perf on`, quest 10 minutes (a kill quest with looting, a turn-in, a zone change), then `/rob perf`. | A module list and a handler list. The busiest handler's average stays under ~2 ms, and the total ms/s in the first line stays under ~1. Write down the top three lines. |
+| PF3 | With the profiler on, stand still at a camp for 2 minutes, then `/rob perf`. | `tick` grows by about one call every 2 seconds, but its time barely moves (it rests while you stand still), and `recompute` grows by only a few calls. |
+| PF4 | `/rob perf on`, `/rob selftest`. Then `/rob perf off`, `/rob selftest` again. | The first report has a "profiler" line with the summary; the second has none. After `off`, `/rob perf` still shows the old numbers until `/rob perf reset`. |
+| PF5 | Framerate: in a busy town and at a quest camp, watch the FPS (Ctrl+R or Game Menu > Options > Display) for 30 s with the addons on, then off (untick, restart). | No visible difference (within 1-2 FPS). Note both numbers. |
+| PF6 | Memory: `/run UpdateAddOnMemoryUsage() print(GetAddOnMemoryUsage("RidersOfBrohan"))` twice, 60 s apart while running around with the arrow up (and once for `RidersOfBrohan_Data`). | The guide's number (KB) climbs slowly between garbage collections, not by megabytes a minute; the data addon's stays flat. Write down all three numbers. |
+| PF7 | Long session: after 2+ hours of play, log out and look at the size of `WTF\Account\<account>\SavedVariables\RidersOfBrohan.lua` and the per-character `RidersOfBrohan.lua`. | The character file stays well under 1 MB; the account file grows only with gathered nodes (300 per map at most). A login after that has no longer loading screen than before. |
+| PF8 | Fight a pack while a quest completes (loot fills bags). | The arrow still switches to the turn-in. No hitch when combat ends (the character snapshot waits for combat to end). |
+
 ## 8. Companion and AI (on the machine)
 
 | Id | Do | Expect |

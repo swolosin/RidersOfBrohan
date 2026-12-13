@@ -54,11 +54,25 @@ end
 
 -- Distance (yards) + bearing from the player to a map point.
 -- Returns nil if positions are unknown (instances) or on another continent.
+-- Every World() call builds two Vector2D objects and the arrow asks every frame, so the player's
+-- world position is reused while the map position read this call is the same, and so is the last
+-- target's (the arrow's own target, frame after frame). Exact matches only: never stale.
+local lp = { } -- last player: map, x, y -> c, wx, wy
+local lt = { } -- last target: map, x, y -> c, wx, wy
+local function WorldMemo(m, mapID, x, y)
+	if m.map ~= mapID or m.x ~= x or m.y ~= y then
+		m.map, m.x, m.y = mapID, x, y
+		m.c, m.wx, m.wy = Map.World(mapID, x, y)
+	end
+	return m.c, m.wx, m.wy
+end
+function Map.ResetMemo() lp, lt = {}, {} end
+
 function Map.FromPlayer(mapID, x, y)
 	local pMap, px, py = Map.PlayerPos()
 	if not px then return nil, "noposition" end
-	local pc, pwx, pwy = Map.World(pMap, px, py)
-	local tc, twx, twy = Map.World(mapID, x, y)
+	local pc, pwx, pwy = WorldMemo(lp, pMap, px, py)
+	local tc, twx, twy = WorldMemo(lt, mapID, x, y)
 	if not (pc and tc) then return nil, "noworld" end
 	if pc ~= tc then return nil, "continent" end
 	local dist, bearing = Map.Vector(pwx, pwy, twx, twy)

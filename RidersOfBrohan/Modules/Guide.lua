@@ -54,8 +54,11 @@ end
 local notOffered = {}
 local turnedInAt = -60
 function Guide.NotOffered(id) return notOffered[id] == true end
--- the pickup list is cached for 10 s; /rob wrong changes what it may hold
-function Guide.InvalidateAvailable() availCache = nil end
+-- the pickup list is cached for 10 s, objective spots until you move; /rob wrong changes both
+function Guide.InvalidateAvailable()
+	availCache = nil
+	if ns.QuestLoc and ns.QuestLoc.ResetCache then ns.QuestLoc.ResetCache() end
+end
 
 local function StepDone(w, inLog)
 	if w.pickup then
@@ -291,8 +294,9 @@ local function NeedNewPlanText(st)
 end
 Guide.NeedNewPlanText = NeedNewPlanText
 
-function Guide:Recompute()
-	if not ns.Active() then ns.Arrow.SetTarget(nil) self.current, self.line = nil, nil return end
+local lastPos = {} -- where you stood at the last pick (map, x, y), for Guide.Tick
+
+local function RecomputePass(self)
 	local ps = self:PlanStatus()
 	if (ps.status == "finished" or ps.status == "outleveled") and ns.char.planDoneSaid ~= ps.updated then
 		ns.char.planDoneSaid = ps.updated
@@ -310,6 +314,13 @@ function Guide:Recompute()
 		if t and t.title then ns.Banner(t.title) end
 	end
 	lastPick = GetTime()
+	lastPos.map, lastPos.x, lastPos.y = ns.Map.PlayerPos()
+end
+
+-- One pick. The quest log is read once for the whole pass (State.Pass), not once per question.
+function Guide:Recompute()
+	if not ns.Active() then ns.Arrow.SetTarget(nil) self.current, self.line = nil, nil return end
+	ns.State.Pass(RecomputePass, self)
 end
 
 function Guide:Announce(force)
@@ -475,13 +486,32 @@ local function Soon()
 	C_Timer.After(0.5, function() pendingRecompute = false ns.Safe("recompute", Guide.Recompute, Guide) end)
 end
 
+-- The 2-second check. Events (quest log, zone, level) recompute on their own through Soon, so this
+-- only catches what changes without one: where you stand, and skips running out. Nothing to do while
+-- the guide is off (one pick hides the arrow), in combat (PLAYER_REGEN_ENABLED catches up), or while
+-- you stand still: then once every IDLE seconds. MOVED = yards that count as moving. (tested)
+Guide.IDLE, Guide.MOVED, Guide.EVERY = 30, 10, 4
+local function Moved()
+	if not lastPos.map then return true end
+	local d = ns.Map.FromPlayer(lastPos.map, lastPos.x, lastPos.y)
+	return d == nil or d > Guide.MOVED
+end
+function Guide.Tick()
+	if not ns.Active() then
+		if Guide.current then Guide:Recompute() end
+		return
+	end
+	if InCombatLockdown() then return end
+	-- travel goals finish when you enter the zone
+	local c = Guide.current
+	if c and c.kind == "travel" and c.zoneName == ns.Map.CurrentZone() then Soon() return end
+	local since = GetTime() - lastPick
+	if since <= Guide.EVERY or (since < Guide.IDLE and not Moved()) then return end
+	Guide:Recompute()
+end
+
 ns:On("CG_READY", function()
-	C_Timer.NewTicker(2, function() ns.Safe("tick", function()
-		-- travel goals finish when you enter the zone
-		local c = Guide.current
-		if c and c.kind == "travel" and c.zoneName == ns.Map.CurrentZone() then Soon() return end
-		if GetTime() - lastPick > 4 then Guide:Recompute() end
-	end) end)
+	C_Timer.NewTicker(2, ns.Guard("tick", Guide.Tick))
 	C_Timer.NewTicker(30, function() ns.Safe("periodic", Periodic) end)
 	C_Timer.After(3, function() ns.Safe("startup", function()
 		local notes = ns.Plan
@@ -510,3 +540,4 @@ ns:On("QUEST_ACCEPTED", function() availCache = nil Soon() end)
 ns:On("ZONE_CHANGED_NEW_AREA", function() availCache = nil C_Timer.After(2, ns.Guard("zone advice", ZoneAdvice)) Soon() end)
 ns:On("PLAYER_LEVEL_UP", function(_, level) availCache = nil C_Timer.After(1, function() ns.Safe("level advice", LevelAdvice, level) end) Soon() end)
 ns:On("SKILL_LINES_CHANGED", function() if ns.char.mode == "gather" then Soon() end end)
+ns:On("PLAYER_REGEN_ENABLED", Soon) -- the tick rests in combat
