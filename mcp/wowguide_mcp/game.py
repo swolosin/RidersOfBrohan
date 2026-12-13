@@ -223,7 +223,10 @@ def validate_waypoints(wps: list[dict]) -> list[dict]:
 def validate_bars(bars: list[dict]) -> list[dict]:
     out = []
     for i, b in enumerate(bars, 1):
-        slot = int(b["slot"])
+        try:
+            slot = int(b["slot"])
+        except (KeyError, TypeError, ValueError):
+            slot = 0  # missing or not a number: same clear error as out of range
         if not 1 <= slot <= 180:
             raise ValueError(f"bar entry {i}: slot must be 1-180")
         if bool(b.get("spell")) == bool(b.get("macro")):
