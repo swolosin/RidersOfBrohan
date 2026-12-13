@@ -1126,6 +1126,58 @@ with tempfile.TemporaryDirectory() as tmp, mock.patch.object(game, "load_charact
     check("training: coach_advice carries the /rob train lines, no colour codes", any("Trainable now: 2 spells, about 20s" in t for t in tl)
           and any("5s short" in t for t in tl) and any("Riding at 40" in t for t in tl) and not any("|c" in t for t in tl), tl)
 
+# --- edge cases for the Lua writers / readers and the bar validators (game.py) ---
+_rt = game._runtime()
+_nasty = ['plain', 'quote " and \\ backslash', 'line\nbreak', 'tab\tbell\x07nul\x00end', '\x01' + '5 digit after escape',
+          ']] long bracket [[', 'unicode caf\u00e9 \u2028 sep', '-- not a comment', 'del\x7f']
+_back = [_rt.eval(game.lua_str(t)) for t in _nasty]
+check("cover: lua_str round-trips through Lua 5.1 (quotes, controls, digits after escapes, unicode)", _back == _nasty,
+      [(a, b) for a, b in zip(_nasty, _back, strict=True) if a != b])
+check("cover: lua_str drops \\r and never emits a raw control character",
+      _rt.eval(game.lua_str("a\rb")) == "ab" and not game._CTRL.search(game.lua_str("x\x01\n\r\x1fy")))
+_cm = game.lua_comment("why\ros.execute('x')\n  more\x00")
+check("cover: lua_comment leaves no control characters, so a reason can't become code",
+      not game._CTRL.search(_cm) and _cm == "why os.execute('x') more", _cm)
+with tempfile.TemporaryDirectory() as _tmp:
+    _sv = pathlib.Path(_tmp) / "sv.lua"
+    _sv.write_text("A = { 1, 2, 3 }\nB = {}\nC = { [1] = 'x', [3] = 'y' }\nD = { n = 1, [2] = 'z' }\nE = os ~= nil or io ~= nil or print ~= nil\n",
+                   encoding="utf-8")
+    _g = game.load_saved_vars(_sv)
+    check("cover: load_saved_vars runs with no os/io/print in reach", _g.get("E") is False, _g.get("E"))
+    check("cover: lua_to_py: sequence -> list, sparse / mixed -> dict with int keys",
+          _g["A"] == [1, 2, 3] and _g["C"] == {1: "x", 3: "y"} and _g["D"] == {"n": 1, 2: "z"}, _g)
+    check("cover: lua_to_py: an empty table is an empty dict or list (falsy either way)", _g["B"] in ({}, []) and not _g["B"], _g["B"])
+    _sv.write_text("os.execute('echo hi')\n", encoding="utf-8")
+    try:
+        game.load_saved_vars(_sv)
+        check("cover: load_saved_vars: a file calling os.execute fails instead of running it", False)
+    except Exception:  # noqa: BLE001
+        check("cover: load_saved_vars: a file calling os.execute fails instead of running it", True)
+
+
+def _raises(fn, *a):
+    try:
+        fn(*a)
+    except ValueError as e:
+        return str(e)
+    return None
+
+
+check("cover: validate_bars: slot out of range, both or neither of spell/macro -> clear errors",
+      "1-180" in (_raises(game.validate_bars, [{"slot": 0, "spell": "x"}]) or "")
+      and "1-180" in (_raises(game.validate_bars, [{"slot": 181, "spell": "x"}]) or "")
+      and "exactly one" in (_raises(game.validate_bars, [{"slot": 1, "spell": "a", "macro": "b"}]) or "")
+      and "exactly one" in (_raises(game.validate_bars, [{"slot": 1}]) or ""))
+check("cover: validate_bars: missing or non-number slot -> the same clear ValueError, not KeyError",
+      all("1-180" in (_raises(game.validate_bars, [b]) or "") for b in ({"spell": "x"}, {"slot": "abc", "spell": "x"}, {"slot": None, "spell": "x"})))
+check("cover: validate_bars: keeps only known keys, replace only when true, slot from a string",
+      game.validate_bars([{"slot": "12", "spell": "Smite", "replace": False, "junk": 1}, {"slot": 13, "macro": "M", "replace": 1}])
+      == [{"slot": 12, "spell": "Smite"}, {"slot": 13, "macro": "M", "replace": True}])
+check("cover: validate_macros: empty / long name, empty / long body -> clear errors, 16 and 255 chars allowed",
+      _raises(game.validate_macros, [{"name": "", "body": "x"}]) and _raises(game.validate_macros, [{"name": "x" * 17, "body": "x"}])
+      and _raises(game.validate_macros, [{"name": "m", "body": ""}]) and _raises(game.validate_macros, [{"name": "m", "body": "x" * 256}])
+      and game.validate_macros([{"name": "x" * 16, "body": "y" * 255, "icon": 134400}]) == [{"name": "x" * 16, "body": "y" * 255, "icon": "134400"}])
+
 print()
 print(f"{failed} failed" if failed else "All MCP tests passed.")
 sys.exit(1 if failed else 0)
