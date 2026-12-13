@@ -19,12 +19,18 @@ Python 3.11+ for you. Standard library only. Close the game first (WoW only read
 from __future__ import annotations
 
 import argparse
+import contextlib
 import importlib.util
 import os
 import shutil
+import stat
 import subprocess
 import sys
 from pathlib import Path
+
+if sys.version_info < (3, 11):  # noqa: UP036 - run with an old python directly: say so, not a confusing error later
+    raise SystemExit(f"Riders of Brohan needs Python 3.11 or newer (this is {sys.version.split()[0]}). "
+                     "Use the Install launcher (it can use uv), or install Python 3.11+ from python.org.")
 
 ROOT = Path(__file__).resolve().parents[1]
 # Files the AI writes inside the addon folders; an update must not wipe the player's plan.
@@ -50,7 +56,38 @@ def say(msg: str = "") -> None:
 
 
 def is_link(p: Path) -> bool:
-    return p.is_symlink() or (hasattr(os.path, "isjunction") and os.path.isjunction(p))
+    """A symlink, or a Windows junction (os.path.isjunction only exists from Python 3.12, and on 3.11
+    is_symlink() is False for a junction, so read the reparse tag ourselves)."""
+    if p.is_symlink():
+        return True
+    try:
+        st = os.lstat(p)
+    except OSError:
+        return False
+    return bool(getattr(st, "st_file_attributes", 0) & 0x400) and getattr(st, "st_reparse_tag", 0) == 0xA0000003
+
+
+def _long(p: Path) -> str:
+    """On Windows, the long-path (backslash-backslash-?) form of a path, so copies and deletes deep
+    inside the addon work past the 260-character limit (WoW on a long path, e.g. a nested Games folder). Elsewhere unchanged."""
+    s = os.path.abspath(str(p))
+    if wp.system() != "windows" or s.startswith("\\\\?\\"):
+        return s
+    s = s.replace("/", "\\")
+    return "\\\\?\\UNC\\" + s[2:] if s.startswith("\\\\") else "\\\\?\\" + s
+
+
+def _force(func, path, _exc) -> None:
+    """rmtree retry for read-only entries (Windows read-only attribute, or a read-only folder)."""
+    for q in (os.path.dirname(path), path):
+        with contextlib.suppress(OSError):
+            os.chmod(q, os.stat(q).st_mode | stat.S_IWRITE | (stat.S_IXUSR | stat.S_IRUSR if os.path.isdir(q) else 0))
+    func(path)
+
+
+def _rmtree(p: Path) -> None:
+    kw = {"onexc": _force} if sys.version_info >= (3, 12) else {"onerror": _force}
+    shutil.rmtree(_long(p), **kw)
 
 
 def ours(p: Path) -> bool:
@@ -80,10 +117,12 @@ def backup_player_files(dst: Path, name: str) -> dict[str, bytes]:
 
 
 def _clear(p: Path) -> None:
-    if p.is_symlink() or p.is_file():
+    if is_link(p):  # never recurse into a link's target
+        os.unlink(p) if p.is_symlink() else os.rmdir(p)
+    elif p.is_file():
         p.unlink()
     elif p.exists():
-        shutil.rmtree(p)
+        _rmtree(p)
 
 
 def install_addon(name: str, addons: Path, link: bool) -> None:
@@ -112,11 +151,17 @@ def install_addon(name: str, addons: Path, link: bool) -> None:
     stage, old = addons / f".{name}.new", addons / f".{name}.old"
     _clear(stage)
     _clear(old)
-    shutil.copytree(src, stage, ignore=shutil.ignore_patterns("__pycache__", "*.bak", "*.pyc", ".DS_Store", "*.tmp"))
-    for rel, data in kept.items():
-        (stage / rel).parent.mkdir(parents=True, exist_ok=True)
-        (stage / rel).write_bytes(data)
-    ensure_player_files(stage, name)
+    try:
+        shutil.copytree(_long(src), _long(stage),
+                        ignore=shutil.ignore_patterns("__pycache__", "*.bak", "*.pyc", ".DS_Store", "*.tmp"))
+        for rel, data in kept.items():
+            (stage / rel).parent.mkdir(parents=True, exist_ok=True)
+            (stage / rel).write_bytes(data)
+        ensure_player_files(stage, name)
+    except OSError as e:
+        with contextlib.suppress(OSError):
+            _clear(stage)
+        raise SystemExit(no_write(addons, e)) from e
     try:
         if dst.exists():
             os.replace(dst, old)
@@ -128,6 +173,12 @@ def install_addon(name: str, addons: Path, link: bool) -> None:
         raise SystemExit(f"Couldn't replace {dst} ({e}). Your installed copy is unchanged; close WoW and run this again.") from e
     _clear(old)
     say(f"  {name}: installed" + (" (kept your current plan)" if kept else ""))
+
+
+def no_write(addons: Path, e: OSError) -> str:
+    return (f"Can't write to {addons} ({e.strerror or e}). Your installed copy is unchanged. Make that folder "
+            "writable for your user (WoW under Program Files: right-click > Properties > Security, or run the "
+            "Battle.net 'Repair'), close WoW, and run this again.")
 
 
 def ensure_player_files(folder: Path, name: str) -> None:
@@ -276,9 +327,17 @@ def main() -> int:
             say(f"  old-name folders still present: {', '.join(old)} (safe to delete)")
         return 0
 
-    addons.mkdir(parents=True, exist_ok=True)
-    for n in wp.OUR_ADDONS:
-        install_addon(n, addons, a.link)
+    try:
+        addons.mkdir(parents=True, exist_ok=True)
+    except OSError as e:  # read-only drive / folder, or a dangling AddOns link
+        say(no_write(addons, e))
+        return 1
+    try:
+        for n in wp.OUR_ADDONS:
+            install_addon(n, addons, a.link)
+    except OSError as e:
+        say(no_write(addons, e))
+        return 1
     migrate = _load("migrate_names", ROOT / "tools" / "migrate_names.py")
     migrate.migrate(wow, log=say)
     old = [n for n in OLD_NAMES if (addons / n).exists()]

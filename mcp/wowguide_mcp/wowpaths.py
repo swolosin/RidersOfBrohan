@@ -152,8 +152,8 @@ def candidates() -> list[Path]:
 
 
 def _as_flavor_dir(p: Path, flavor: str) -> Path:
-    """Accept either the root or the flavor folder."""
-    return p if p.name == flavor else p / flavor
+    """Accept either the root or the flavor folder (any letter case: Wine on Linux is case-sensitive)."""
+    return p if p.name.lower() == flavor.lower() else ci_path(p, flavor)
 
 
 def find_wow(flavor: str = FLAVOR) -> Path | None:
@@ -165,7 +165,7 @@ def find_wow(flavor: str = FLAVOR) -> Path | None:
     if remembered and Path(remembered).name.lower() == flavor and Path(remembered).is_dir():
         return Path(remembered)
     for root in candidates():
-        d = root / flavor
+        d = ci_path(root, flavor)  # a "_Forever_" made by hand in a Wine prefix still counts
         if d.is_dir():
             return d
     return None

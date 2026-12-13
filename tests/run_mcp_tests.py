@@ -360,6 +360,80 @@ with tempfile.TemporaryDirectory() as tmp:
                   and (addons / "RidersOfBrohan" / "Data" / "Plan.lua").read_text(encoding="utf-8") == "-- my plan\n"
                   and not [p.name for p in addons.iterdir() if p.name.startswith(".")], str(e))
 
+    # junctions on Python 3.11 (no os.path.isjunction, is_symlink() False): still seen as links
+    class _St:
+        st_file_attributes, st_reparse_tag = 0x400, 0xA0000003
+    with mock.patch.object(inst.os, "lstat", return_value=_St()):
+        check("installer: a Windows junction counts as a link on any Python", inst.is_link(home / "j"))
+    check("installer: a plain folder isn't a link", not inst.is_link(addons))
+    # _clear never recurses into a link's target (a dev link must not delete the repo)
+    tgt = home / "linktarget"
+    (tgt / "keep").mkdir(parents=True)
+    os.symlink(tgt, addons / ".lnk", target_is_directory=True)
+    inst._clear(addons / ".lnk")
+    check("installer: clearing a link leaves its target alone", (tgt / "keep").is_dir() and not (addons / ".lnk").exists())
+    # read-only leftovers (Windows read-only attribute, read-only folder) are removed on retry
+    ro = home / "ro"
+    ro.mkdir()
+    (ro / "f.lua").write_text("", encoding="utf-8")
+    os.chmod(ro / "f.lua", 0o444)
+    os.chmod(ro, 0o555)
+    inst._force(os.unlink, str(ro / "f.lua"), None)
+    check("installer: read-only file deleted after making it writable", not (ro / "f.lua").exists())
+    with mock.patch.object(inst.shutil, "rmtree") as rt:
+        inst._rmtree(ro)
+        check("installer: rmtree retries read-only entries", rt.call_args.kwargs.get("onexc" if sys.version_info >= (3, 12) else "onerror") is inst._force)
+    # Windows long paths: copies/deletes use the \\?\ form (local drive and UNC share)
+    with mock.patch.object(inst.wp, "system", return_value="windows"), mock.patch.object(inst.os.path, "abspath", side_effect=lambda x: x):
+        check("installer: long-path prefix on a drive", inst._long(pathlib.PurePath("D:/Games/World of Warcraft")).startswith("\\\\?\\D:"),
+              inst._long(pathlib.PurePath("D:/Games/World of Warcraft")))
+        check("installer: long-path prefix on a network share", inst._long("\\\\nas\\wow") == "\\\\?\\UNC\\nas\\wow")
+    check("installer: paths unchanged off Windows", inst._long(addons) == str(addons) or sys.platform == "win32")
+    # read-only AddOns (or one that can't be created): clear message, exit 1, no traceback
+    with mock.patch.object(inst.shutil, "copytree", side_effect=PermissionError(13, "Permission denied")), \
+         mock.patch.object(inst.wp, "data_dir", return_value=home / "bk"):
+        try:
+            inst.install_addon("RidersOfBrohan", addons, False)
+            check("installer: unwritable AddOns gives a clear message", False)
+        except SystemExit as e:
+            check("installer: unwritable AddOns gives a clear message", "Can't write" in str(e) and "unchanged" in str(e)
+                  and (addons / "RidersOfBrohan" / "Data" / "Plan.lua").exists()
+                  and not [p.name for p in addons.iterdir() if p.name.startswith(".")], str(e))
+    blocker = home / "blocked"
+    blocker.write_text("", encoding="utf-8")  # a file where the folder should be: mkdir fails
+    r = run_at(blocker / "_forever_")
+    check("installer: AddOns that can't be made -> message, not a traceback", r.returncode == 1 and "Traceback" not in r.stderr, (r.stdout + r.stderr)[-300:])
+    # running it with an old python says what to install
+    with mock.patch.object(sys, "version_info", (3, 9, 0)):
+        old = importlib.util.module_from_spec(importlib.util.spec_from_file_location("rob_install_old", REPO / "tools" / "install.py"))
+        try:
+            old.__spec__.loader.exec_module(old)
+            check("installer: too-old python is refused clearly", False)
+        except SystemExit as e:
+            check("installer: too-old python is refused clearly", "3.11" in str(e), str(e))
+    # a _forever_ folder in other letter case (Wine on Linux is case-sensitive)
+    odd = home / "Games" / "wow" / "drive_c" / "Program Files (x86)" / "World of Warcraft" / "_Forever_"
+    odd.mkdir(parents=True)
+    with mock.patch.object(wowpaths, "system", return_value="linux"), mock.patch.object(wowpaths.Path, "home", return_value=home), \
+         mock.patch.object(wowpaths, "_config", return_value={}), mock.patch.dict(os.environ, clean_env, clear=True):
+        check("linux: finds a _Forever_ folder in other case", wowpaths.find_wow() == odd, wowpaths.find_wow())
+    with mock.patch.dict(os.environ, {"WOW_FOREVER_DIR": str(odd.parent)}):
+        check("env override reuses a _Forever_ folder in other case", wowpaths.find_wow() == odd, wowpaths.find_wow())
+    with mock.patch.dict(os.environ, {"WOW_FOREVER_DIR": str(odd)}):
+        check("env override takes the flavor folder in any case", wowpaths.find_wow() == odd)
+    # unicode and spaces in the WoW path: a full install works
+    uni = home / "Jeux vidéo" / "Wörld of Warcraft ✓" / "_forever_"
+    uni.mkdir(parents=True)
+    r = run_at(uni.parent)
+    check("installer: unicode + spaces in the WoW path", r.returncode == 0 and (uni / "Interface" / "AddOns" / "RidersOfBrohan" / "RidersOfBrohan.toc").exists(), (r.stdout + r.stderr)[-300:])
+    # an old install with extra files: stale modules go, the player's files stay; running twice is fine
+    stale = uni / "Interface" / "AddOns" / "RidersOfBrohan" / "Modules" / "Removed.lua"
+    stale.write_text("", encoding="utf-8")
+    (uni / "Interface" / "AddOns" / "RidersOfBrohan" / "Data" / "Companion.lua").write_text("-- mine\n", encoding="utf-8")
+    r1, r2 = run_at(uni.parent), run_at(uni.parent)
+    check("installer: update drops stale modules, keeps Companion.lua, twice in a row", r1.returncode == 0 and r2.returncode == 0 and not stale.exists()
+          and (uni / "Interface" / "AddOns" / "RidersOfBrohan" / "Data" / "Companion.lua").read_text(encoding="utf-8") == "-- mine\n", (r2.stdout + r2.stderr)[-300:])
+
 # ---------------------------------------------------------------- the zip for friends (tools/package.py)
 sys.path.insert(0, str(REPO / "tools"))
 import zipfile  # noqa: E402
