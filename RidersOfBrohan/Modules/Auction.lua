@@ -298,6 +298,6 @@ end
 ns:On("MERCHANT_SHOW", function()
 	-- auto-sell (Automation.lua) is selling the greys right now: nothing to tell. Shift = manual visit.
 	local autoSelling = ns.db.enabled and ns.db.autoSell and not (IsShiftKeyDown and IsShiftKeyDown())
-	if autoSelling then return end
+	if autoSelling or not ns.Active() then return end
 	C_Timer.After(0.5, ns.Guard("vendor report", VendorReport))
 end)

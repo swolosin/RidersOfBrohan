@@ -99,7 +99,7 @@ tools/              install.py (any OS installer + --ai/--connect), update_forev
                     wrong_spots_report (player /rob wrong reports -> a data-fix checklist)
 Install.* / Start Companion.* / *.sh   launchers: .cmd Windows, .command macOS, .sh Linux
 tests/              run_all.py runs everything: luacheck, ruff, check_api (every name exists on Forever),
-                    lint, guide/DB/MCP suites, spot check
+                    lint, guide/DB/MCP suites, run_e2e (one player's session, below), spot check
 .github/workflows/  ci.yml: run_all.py on Windows, macOS and Linux for every push and PR
 docs/QA/            QA_PLAN.md (the cycle), IN_GAME_TEST_PLAN.md, results/, data-coverage.md, route-simulation.md
 ```
@@ -182,6 +182,20 @@ We looked at restructuring (Steve gave the go-ahead) and kept the layout. What d
 What changed instead: the routing core moved into `API.lua` as pure functions with tests, the
 coaches got their facts split into `Data/` (with sources), and every tool that rewrites data or
 reports has its output under `docs/QA/`.
+
+## Tests
+* `run_tests.py` (guide), `run_db_tests.py` (API.lua) and `run_mcp_tests.py` (Python) test one thing at a
+  time on `tests/wow_stub.lua`, a fake client that may only define names the Forever client has.
+* `run_e2e.py` plays features together as one player: a fresh Human Warrior (Northshire) and Orc Warrior
+  (Valley of Trials) from first login, with real starting quests from the data, level-ups and the class
+  trainer, a vendor, the flight map, a zone change, a party, combat, `/rob off`, every command in `/rob help`
+  and `/reload`s. Each login or reload is a fresh Lua state; the SavedVariables pass between them in the
+  client's own file format and are read at the end by `game.py` / `server.get_character`. Its harness (on
+  top of the stub) runs timers and tickers after their real delay, OnUpdate frames, a quest log with
+  objectives and an NPC's quest list. It checks: no captured errors, no line repeated within a minute,
+  silence while off, valid arrow targets, the round-trips, and caps on chat lines. `--transcript` prints
+  what the player saw. A new event, window or command belongs in its script (a command missing from it
+  fails the test). Findings: `docs/research/2026-12-12_e2e_session.md`.
 
 ## Rules of thumb for new work
 * **One source of truth.** Logic lives in Lua; the MCP server loads the same Lua (db.py)

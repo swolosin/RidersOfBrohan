@@ -3,7 +3,7 @@
     uv run --directory mcp python ../tests/run_all.py
 
 luacheck (when it's on PATH, or at C:\\Dev\\tools\\luacheck), ruff (when it's on PATH), the Forever API
-check, the lint, all four suites and the data spot-check. Exit 1 if any fail.
+check, the lint, all four suites, the end-to-end session (run_e2e) and the data spot-check. Exit 1 if any fail.
 CI runs this same file on Windows, macOS and Linux (.github/workflows/ci.yml).
 """
 import os
@@ -21,7 +21,7 @@ if os.path.exists(LUACHECK):
     steps.append(("luacheck", [LUACHECK, "RidersOfBrohan", "RidersOfBrohan_Data/API.lua", "RidersOfBrohan_Data/Fixes.lua", "--codes", "-q"]))
 if RUFF:  # Python lint (rules in ruff.toml); optional like luacheck, CI installs it
     steps.append(("ruff", [RUFF, "check", ".", "--quiet"]))
-for name in ("check_api", "lint", "run_tests", "run_db_tests", "run_mcp_tests"):
+for name in ("check_api", "lint", "run_tests", "run_db_tests", "run_mcp_tests", "run_e2e"):
     steps.append((name, [sys.executable, os.path.join(ROOT, "tests", name + ".py")]))
 steps.append(("spot_check", [sys.executable, os.path.join(ROOT, "tools", "spot_check.py"), "--strict"]))
 

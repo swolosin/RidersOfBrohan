@@ -420,7 +420,7 @@ Handle = function(msg)
 		local sub, arg = rest:match("^(%S*)%s*(.-)$")
 		if sub == "lock" then db.arrow.locked = true
 		elseif sub == "unlock" then db.arrow.locked = false ns.Print("Shift-drag the arrow to move it.")
-		elseif sub == "reset" then db.arrow.point, db.arrow.x, db.arrow.y, db.arrow.scale = "CENTER", 0, 170, 1
+		elseif sub == "reset" then local d = ns.defaults.arrow db.arrow.point, db.arrow.x, db.arrow.y, db.arrow.scale = d.point, d.x, d.y, d.scale
 		elseif sub == "hide" then db.arrow.shown = false
 		elseif sub == "show" then db.arrow.shown = true
 		elseif sub == "scale" then db.arrow.scale = math.max(0.4, math.min(3, tonumber(arg) or 1))
