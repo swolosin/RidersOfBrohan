@@ -434,6 +434,15 @@ with tempfile.TemporaryDirectory() as tmp:
     check("installer: update drops stale modules, keeps Companion.lua, twice in a row", r1.returncode == 0 and r2.returncode == 0 and not stale.exists()
           and (uni / "Interface" / "AddOns" / "RidersOfBrohan" / "Data" / "Companion.lua").read_text(encoding="utf-8") == "-- mine\n", (r2.stdout + r2.stderr)[-300:])
 
+# launchers run from a folder missing tools/install.py (zip not fully extracted): say so, exit 1
+if shutil.which("bash"):
+    with tempfile.TemporaryDirectory() as tmp:
+        for name in ("install.sh", "Install.command"):
+            shutil.copy(REPO / name, tmp)
+            r = subprocess.run(["bash", str(pathlib.Path(tmp) / name)], capture_output=True, text=True, stdin=subprocess.DEVNULL,
+                               env=dict(os.environ, HOME=tmp), timeout=30, check=False)
+            check(f"{name}: unextracted folder -> clear message", r.returncode == 1 and "Unzip the whole folder" in r.stdout, r.stdout + r.stderr)
+
 # ---------------------------------------------------------------- the zip for friends (tools/package.py)
 sys.path.insert(0, str(REPO / "tools"))
 import zipfile  # noqa: E402

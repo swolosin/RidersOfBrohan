@@ -23,6 +23,7 @@ if %errorlevel%==0 (
   py -3 "%~dp0tools\install.py" %*
   goto done
 )
+echo No uv and no Python 3.11 or newer found (py -3).
 echo Needs uv (one-time install). Paste this into PowerShell, then run Install again:
 echo   powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
 set RC=1
