@@ -2046,6 +2046,7 @@ def main():
     lua.execute("for k, v in pairs(RidersOfBrohan.char.errors) do if v.msg:find('boom') then RidersOfBrohan.char.errors[k] = nil end end")
 
     perf_tests(lua, ns)
+    cover_edge_tests(lua, ns)
 
     out = "\n".join(lua.eval("table.concat(WOW.printed, '\\n')").split("\n"))
     check("printed coaching", "Herb" in out or "herb" in out)
@@ -2058,6 +2059,81 @@ def main():
     print()
     print(f"{len(failures)} failure(s)" if failures else "All tests passed.")
     sys.exit(1 if failures else 0)
+
+
+def cover_edge_tests(lua, ns):
+    """Edge cases for small helpers nothing else exercised: nil inputs, empty data, old SavedVariables."""
+    lua.execute("WOW._ckept = WOW.printed WOW.printed = {}")
+    M = ns.Map
+    check("cover: FormatDistance nil -> ?, yards, kilo-yards, fractional yards truncated",
+          M.FormatDistance(None) == "?" and M.FormatDistance(999) == "999 yd" and M.FormatDistance(1500) == "1.5k yd"
+          and M.FormatDistance(12.7) == "12 yd" and M.FormatDistance(0) == "0 yd",
+          (M.FormatDistance(None), M.FormatDistance(999), M.FormatDistance(1500), M.FormatDistance(12.7)))
+    TR = ns.Trainer
+    check("cover: FormatMoney nil/negative/junk -> 0c, gold hides copper",
+          TR.FormatMoney(None) == "0c" and TR.FormatMoney(-5) == "0c" and TR.FormatMoney("x") == "0c"
+          and TR.FormatMoney(10203) == "1g 2s" and TR.FormatMoney(203) == "2s 3c")
+    lua.execute("C_CurrencyInfo = { GetCoinText = function() error('no coin') end }")
+    coin_err = TR.Coin(250)
+    lua.execute("C_CurrencyInfo = { GetCoinText = function() return '' end }")
+    coin_empty = TR.Coin(250)
+    lua.execute("C_CurrencyInfo = { GetCoinText = function(c, sep) return 'C' .. c .. sep end }")
+    coin_client, coin_nil = TR.Coin(250), TR.Coin(None)
+    lua.execute("C_CurrencyInfo = nil")
+    check("cover: Coin falls back to ours when the client errors or says nothing, clamps nil to 0",
+          coin_err == "2s 50c" and coin_empty == "2s 50c" and coin_client == "C250 " and coin_nil == "C0 " and TR.Coin(250) == "2s 50c",
+          (coin_err, coin_empty, coin_client, coin_nil))
+    P = ns.Party
+    def wg(ctx):
+        return P.WidestGap(lua.eval(ctx))
+    check("cover: WidestGap no members / levelless members -> nil", wg("{ level = 20 }")[0] is None and wg("{ level = 20, members = { {}, { level = 20 } } }")[0] is None)
+    gap, who = wg("{ level = 30, members = { { name = 'a', level = 33 }, { name = 'b', level = 24 } } }")
+    check("cover: WidestGap picks the widest either way, signed", gap == -6 and who.name == "b", gap)
+    check("cover: WidestGap with no level treats you as level 1", wg("{ members = { { level = 9 } } }")[0] == 8)
+    L = ns.Logistics
+    def hw(t):
+        return L.HearthWhyText(lua.eval(t) if t else None)
+    check("cover: HearthWhyText nil / unknown code -> nil", hw(None) is None and hw("{}") is None and hw("{ hearthWhy = 'zzz' }") is None)
+    check("cover: HearthWhyText every reason has words", all(hw(f"{{ hearthWhy = '{w}' }}") for w in ("nohearth", "noinn", "nopos", "unknown", "elsewhere")))
+    check("cover: HearthWhyText cooldown with and without the hearth option",
+          hw("{ hearthWhy = 'cooldown' }") == "your Hearthstone is on cooldown"
+          and "ready in 5 min" in hw("{ hearthWhy = 'cooldown', options = { { how = 'walk' }, { how = 'hearth', cooldown = 300 } } }"))
+    check("cover: Duration nil/negative -> under a minute, hours padded",
+          L.Duration(None) == "under a minute" and L.Duration(-9) == "under a minute" and L.Duration(3900) == "1 h 05 min")
+    hid = lua.eval("RidersOfBrohan.Logistics.TRAVEL.hearthItem")
+    lua.execute("WOW._cbag, WOW._ccd = WOW.bagCount, WOW.hearthCD WOW.bagCount = {}")
+    no_stone = L.HearthCooldown()
+    lua.execute(f"WOW.bagCount = {{ [{hid}] = 1 }} WOW.hearthCD = {{ 0, 0 }}")
+    ready = L.HearthCooldown()
+    lua.execute("WOW._cgcd = C_Container.GetItemCooldown C_Container.GetItemCooldown = function() error('cd') end")
+    errored = L.HearthCooldown()
+    lua.execute("C_Container.GetItemCooldown = function() return GetTime() - 1, 2.5 end")
+    gcd = L.HearthCooldown()
+    lua.execute("C_Container.GetItemCooldown = function() return GetTime() - 10, 1810 end")
+    left = L.HearthCooldown()
+    lua.execute("C_Container.GetItemCooldown = WOW._cgcd WOW.bagCount, WOW.hearthCD = WOW._cbag, WOW._ccd")
+    check("cover: HearthCooldown no stone -> nil, ready / API error / global cooldown -> 0, real cooldown -> seconds",
+          no_stone is None and ready == 0 and errored == 0 and gcd == 0 and abs(left - 1800) < 1e-6, (no_stone, ready, errored, gcd, left))
+    W = ns.WrongSpots
+    lua.execute("WOW._cws = RidersOfBrohan.db.wrongSpots RidersOfBrohan.db.wrongSpots = 'old'")
+    check("cover: wrong spots: a non-table list from an older version is reset", W.Excluded(5, "giver", 1436, 50, 50) is False
+          and len(W.List()) == 0 and lua.eval("type(RidersOfBrohan.db.wrongSpots)") == "table")
+    check("cover: wrong spots: Excluded with no quest id -> false", W.Excluded(None, "giver", 1436, 50, 50) is False)
+    lua.execute("WOW.printed = {}")
+    check("cover: wrong spots: undo with nothing to undo says so", W.Undo() is None and "No wrong spots to undo" in lua.eval("table.concat(WOW.printed, ' ')"))
+    lua.execute("WOW.printed = {} RidersOfBrohan.WrongSpots.Clear()")
+    check("cover: wrong spots: clearing none reports 0", "Cleared 0" in lua.eval("table.concat(WOW.printed, ' ')"))
+    lua.execute("""WOW._cplan, WOW._cidx = RidersOfBrohan.Plan.updated, RidersOfBrohan.char.noteIndex
+        RidersOfBrohan.Plan.updated = 'stampX' RidersOfBrohan.char.noteIndex = 4
+        RidersOfBrohan.WrongSpots.Add(RidersOfBrohan.WrongSpots.List(), { questID = 5, kind = 'giver', mapID = 1436, x = 50, y = 50, key = 'plan:stampX:3' })""")
+    r = W.Undo()
+    check("cover: wrong spots: undoing a plan step you just passed steps back to it", r is not None and lua.eval("RidersOfBrohan.char.noteIndex") == 3)
+    lua.execute("""RidersOfBrohan.char.noteIndex = 6
+        RidersOfBrohan.WrongSpots.Add(RidersOfBrohan.WrongSpots.List(), { questID = 5, kind = 'giver', mapID = 1436, x = 50, y = 50, key = 'plan:stampX:3' })""")
+    W.Undo()
+    check("cover: wrong spots: undo leaves the plan alone once you've moved on", lua.eval("RidersOfBrohan.char.noteIndex") == 6)
+    lua.execute("""RidersOfBrohan.Plan.updated, RidersOfBrohan.char.noteIndex = WOW._cplan, WOW._cidx
+        RidersOfBrohan.db.wrongSpots = WOW._cws WOW.printed = WOW._ckept""")
 
 
 if __name__ == "__main__":
