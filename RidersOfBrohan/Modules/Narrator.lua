@@ -6,7 +6,9 @@
 --            voices Windows or macOS gives the client). When you open a quest: its title and text.
 --            When you accept and walk off: your task, where it sits in its chain ("part 3 of 5,
 --            before this you did ..."), and who takes it back. When the objectives are done: where
---            to hand it in. Off by default: /rob voice on. Reads nothing you didn't open; never
+--            to hand it in. The first time you enter a zone or town: its lore (Data/Lore.lua). A quest
+--            in your AI's plan can bring its own lore (ns.Plan.lore), and the AI's answer to /rob ask
+--            is read after the /reload. Off by default: /rob voice on. Reads nothing you didn't open; never
 --            presses anything.
 -- Who speaks: the quest giver's own words (quest text, progress and completion text) in a voice that
 -- matches the NPC (male or female, from UnitSex at the quest window), and everything else (title,
@@ -336,22 +338,18 @@ function N.SpeakNow(text, sex)
 end
 
 -- Which PLAYBACK_FINISHED is ours. After a Stop, the interrupted line's FINISHED can arrive after the
--- next line started and would skip it. VOICE_CHAT_TTS_PLAYBACK_STARTED / _FINISHED carry
--- (numConsumers, utteranceID, ...) on retail (UNCONFIRMED on Forever): a FINISHED that comes before our
--- line's STARTED, or names another utterance, isn't ours. Clients that never send STARTED: the first
--- FINISHED within N.STOP_GRACE seconds of stopping a line that was playing is ignored instead.
+-- next line started and would skip it. On Forever STARTED, FINISHED and FAILED carry the utteranceID
+-- first (Blizzard's API docs, build 71346): a FINISHED that comes before our line's STARTED, or names
+-- another utterance, isn't ours. Until a STARTED was seen: the first FINISHED within N.STOP_GRACE
+-- seconds of stopping a line that was playing is ignored instead.
 N.STOP_GRACE = 0.3
 function N.FinishedIsOurs(utteranceID, now)
 	local stale = N.staleAt
-	if stale then
-		N.staleAt = nil
-		if now and now - stale < N.STOP_GRACE then return false end
-	end
+	N.staleAt = nil
 	if N.sawStarted then
-		if N.awaitStart then return false end
-		if utteranceID ~= nil and N.utterance ~= nil and utteranceID ~= N.utterance then return false end
+		return not N.awaitStart and (utteranceID == nil or N.utterance == nil or utteranceID == N.utterance)
 	end
-	return true
+	return not (stale and now and now - stale < N.STOP_GRACE)
 end
 
 function N.Stop()
@@ -392,14 +390,22 @@ function N.Say(lines, replace, sex)
 	if idle then N.speaking = true Next() end
 end
 
-ns:On("VOICE_CHAT_TTS_PLAYBACK_STARTED", function(_, _, utteranceID)
+ns:On("VOICE_CHAT_TTS_PLAYBACK_STARTED", function(_, utteranceID)
 	N.sawStarted = true
 	if N.awaitStart then N.awaitStart, N.utterance = false, utteranceID end
 end)
 
-ns:On("VOICE_CHAT_TTS_PLAYBACK_FINISHED", function(_, _, utteranceID)
+ns:On("VOICE_CHAT_TTS_PLAYBACK_FINISHED", function(_, utteranceID)
 	N.sawFinished = true
 	if not N.FinishedIsOurs(utteranceID, GetTime and GetTime()) then return end
+	if #N.queue > 0 then Next() else N.speaking = false end
+end)
+
+-- The client couldn't say our line (it may never have started): go on with the next one.
+ns:On("VOICE_CHAT_TTS_PLAYBACK_FAILED", function(_, utteranceID, status)
+	N.apiError = "playback failed (" .. tostring(status) .. ")"
+	if not N.speaking or (N.utterance ~= nil and utteranceID ~= N.utterance) then return end
+	N.awaitStart = false
 	if #N.queue > 0 then Next() else N.speaking = false end
 end)
 
@@ -422,8 +428,7 @@ ns:On("QUEST_DETAIL", function()
 	if c.on and c.read ~= "accept" and not N.OtherVoice() then SayDetail(entry or {}, true) end
 end)
 
-ns:On("QUEST_ACCEPTED", function(_, a, b)
-	local id = b or a
+ns:On("QUEST_ACCEPTED", function(_, id)
 	if not id or id == 0 then return end
 	local je = Journal()
 	local entry = N.Record(je, id, { a = Now() }, Now())
@@ -437,7 +442,7 @@ ns:On("QUEST_ACCEPTED", function(_, a, b)
 	local q = db and db.Quest(id)
 	if not entry.o and q then entry.goal = q.g end
 	local readText = c.read == "accept" and not N.OtherVoice()
-	local lines = {}
+	local lines = N.PlanLore(id)
 	for _, l in ipairs(N.AcceptScript(entry, c.chain ~= false and N.ChainLine(db, id, Who(), Completed(), je) or nil, EnderName(db, q))) do
 		lines[#lines + 1] = l
 	end
@@ -512,12 +517,55 @@ ns:On("CG_READY", function()
 	if C_Timer then C_Timer.After(4, function() ns.Safe("narrator", CheckDone) end) end
 end)
 
+-- Lore --------------------------------------------------------------------------------------------
+-- What the AI's plan says about a quest, ready to speak ({} when nothing, or lore is off)
+function N.PlanLore(id)
+	local text = Cfg().lore ~= false and ns.Plan and ns.Plan.lore and ns.Plan.lore[id]
+	return text and N.Pieces(text) or {}
+end
+
+-- Pure (tested): the lore to tell where you stand, once per place: key, text. A town's line first.
+function N.LoreDue(zone, subzone, heard)
+	local text, where = ns.LoreFor(zone, subzone)
+	if text and heard[where] then text, where = ns.LoreFor(zone, nil) end
+	if text and not heard[where] then return where, text end
+end
+
+local function TellLore()
+	if not (ns.char and ns.Active() and Cfg().on and Cfg().lore ~= false) then return end
+	if InCombatLockdown() or (UnitOnTaxi and UnitOnTaxi("player")) then return end -- told on the next zone event
+	ns.char.loreHeard = ns.char.loreHeard or {}
+	local where, text = N.LoreDue(ns.Map.CurrentZone(), GetSubZoneText and GetSubZoneText(), ns.char.loreHeard)
+	if not where then return end
+	ns.char.loreHeard[where] = true
+	local lines = N.Pieces(text)
+	table.insert(lines, 1, where .. ".")
+	N.Say(lines) -- after whatever is being read
+end
+
+local loreSoon = false
+function N.LoreSoon()
+	if loreSoon or not C_Timer or not Cfg().on then return end
+	loreSoon = true
+	C_Timer.After(3, function() loreSoon = false ns.Safe("narrator", TellLore) end)
+end
+for _, e in ipairs({ "ZONE_CHANGED", "ZONE_CHANGED_INDOORS", "ZONE_CHANGED_NEW_AREA", "PLAYER_REGEN_ENABLED", "CG_READY" }) do
+	ns:On(e, N.LoreSoon)
+end
+
+-- The AI's answer to /rob ask (Commands.lua prints it after the /reload)
+function N.Answer(text)
+	if Cfg().on then N.Say(N.Pieces("Your AI says: " .. tostring(text or ""))) end
+end
+
 -- For the companion window and /rob story ------------------------------------------------------
 function N.StoryLines(id)
 	local db = DB()
 	id = id or N.Current(Journal(), ns.QuestData and ns.QuestData.InLog())
 	if not id then return nil end
-	return N.Story(db, id, Who(), Completed(), Journal()), id
+	local lines = N.Story(db, id, Who(), Completed(), Journal())
+	for i, l in ipairs(N.PlanLore(id)) do table.insert(lines, 1 + i, l) end
+	return lines, id
 end
 
 function N.PanelStory()

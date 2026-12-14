@@ -41,7 +41,7 @@ ns.defaults = {
 	-- the voices for male / female quest givers (nil = picked from the voice names); acted = quest givers
 	-- speak in their own voice (false = everything in the narrator's); rate -10..10; volume 0..100.
 	voice         = { on = false, rate = 0, volume = 100, read = "detail", chain = true, progress = true, turnin = true,
-		acted = true },
+		acted = true, lore = true }, -- lore: the zone or town you enter, and the AI plan's words for a quest
 	questTooltips = true,      -- quest progress lines on mob and item tooltips
 	completionist = true,      -- do every at-level quest in the area you're in (/rob completionist off)
 	nodes         = { herb = {}, mine = {} }, -- account-wide gathered node memory
@@ -57,6 +57,7 @@ ns.charDefaults = {
 	seenNotes = nil,      -- Plan.updated value already shown
 	errors   = {},        -- captured addon errors for the AI tools
 	selftest = {},        -- last /rob selftest report
+	loreHeard = {},       -- [zone or town] = true: its lore was read aloud (Narrator.lua)
 	journal  = {},        -- [questID] = quests you opened/accepted/handed in, with their text (Narrator.lua)
 }
 

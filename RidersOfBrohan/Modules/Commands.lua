@@ -1,9 +1,21 @@
 -- RidersOfBrohan: /rob slash commands
 local _, ns = ...
 
+-- /rob: the few commands you need to play. /rob help: all of them.
+local function Start()
+	for _, l in ipairs({
+		"Start here:",
+		"|cffffff00/rob next|r - what to do now   |cffffff00/rob skip|r - skip it for 5 minutes",
+		"|cffffff00/rob wrong|r - nobody there or nothing drops: the arrow moves on",
+		"|cffffff00/rob panel|r - the companion window   |cffffff00/rob voice on|r - quests and lore read aloud",
+		"|cffffff00/rob ask <question>|r - ask your AI   |cffffff00/rob plan|r - have it write your next hour",
+		"|cffffff00/rob off|r - silence everything   |cffffff00/rob help|r - every command",
+	}) do ns.Print(l) end
+end
+
 local function Help()
 	local lines = {
-		"|cffffff00/rob|r - this help",
+		"|cffffff00/rob|r - the few you need   |cffffff00/rob help|r - this list",
 		"|cffffff00/rob next|r - repeat what to do now   |cffffff00/rob skip|r - skip current goal (5 min)",
 		"|cffffff00/rob wrong [note]|r - the arrow's spot is wrong (nobody there, nothing drops): mark it, the arrow moves on (|cffffff00/rob wrong undo|r, |cffffff00list|r or |cffffff00clear|r)",
 		"|cffffff00/rob level|r - leveling mode   |cffffff00/rob herb|r / |cffffff00/rob mine|r - gathering mode",
@@ -32,7 +44,7 @@ local function Help()
 		"|cffffff00/rob party|r - what grouping changes: shared kills, per-player quest drops, level gaps and XP",
 		"|cffffff00/rob completionist on|off|r - take every at-level quest in your area (on) or only the best XP",
 		"|cffffff00/rob ah|r - what's worth selling; at the AH, click an item and the form is filled in",
-		"|cffffff00/rob voice on|off|test|voices|narrator <n>|male <n>|female <n>|r - read quests aloud   |cffffff00/rob story|r - your quest's chain and how you got here",
+		"|cffffff00/rob voice on|off|test|voices|narrator <n>|male <n>|female <n>|lore on|off|r - read quests and lore aloud   |cffffff00/rob story|r - your quest's chain and how you got here",
 		"|cffffff00/rob sync|r - save your state for your AI (reloads UI)   |cffffff00/rob selftest|r - check everything works",
 		"|cffffff00/rob perf on|off|reset|r - time the addon's own work (off by default)   |cffffff00/rob perf|r - show where the time went",
 		"|cffffff00/rob arrow lock|unlock|reset|hide|show|scale <n>|r",
@@ -41,7 +53,7 @@ local function Help()
 	for _, l in ipairs(lines) do ns.Print(l) end
 end
 
--- /rob voice [on|off|test|stop|voices|narrator N|male N|female N|acted on|off|speed N|volume N|read open|read accept|chain on|off]
+-- /rob voice [on|off|test|stop|voices|narrator N|male N|female N|acted on|off|speed N|volume N|read open|read accept|chain on|off|lore on|off]
 local function Voice(rest)
 	local N, c = ns.Narrator, ns.db.voice
 	local r = rest:lower()
@@ -49,7 +61,7 @@ local function Voice(rest)
 	n = tonumber(n)
 	if r == "on" or r == "off" then
 		c.on = (r == "on")
-		if c.on then N.Say({ "Quest voice on. I'll read quests when you open them." }, true) else N.Stop() end
+		if c.on then N.Say({ "Quest voice on. I'll read quests when you open them." }, true) N.LoreSoon() else N.Stop() end
 	elseif r == "test" then
 		local was = c.on
 		c.on = true
@@ -74,8 +86,9 @@ local function Voice(rest)
 	elseif word == "volume" and n then c.volume = math.max(0, math.min(100, n))
 	elseif r == "read accept" or r == "read open" or r == "read detail" then c.read = (r == "read accept") and "accept" or "detail"
 	elseif r == "chain on" or r == "chain off" then c.chain = (r == "chain on")
+	elseif r == "lore on" or r == "lore off" then c.lore = (r == "lore on")
 	elseif r == "done on" or r == "done off" then c.progress = (r == "done on")
-	elseif r ~= "" then ns.Print("Usage: /rob voice on|off|test|stop|voices|narrator <n>|male <n>|female <n>|acted on|off|speed <-10..10>|volume <0..100>|read open|read accept|chain on|off|done on|off")
+	elseif r ~= "" then ns.Print("Usage: /rob voice on|off|test|stop|voices|narrator <n>|male <n>|female <n>|acted on|off|speed <-10..10>|volume <0..100>|read open|read accept|chain on|off|lore on|off|done on|off")
 	end
 	ns.Print(N.Status())
 end
@@ -263,7 +276,9 @@ local function CompanionReport()
 	local ask = ns.char.aiAsk
 	if ask and not ns.char.aiAskSeen and c.kind == "answer" and c.request and c.request >= ask.at - 5 then
 		ns.char.aiAskSeen = true
-		if c.state == "ready" then ns.Print("|cff4fc3f7AI:|r " .. tostring(c.message or ""))
+		if c.state == "ready" then
+			ns.Print("|cff4fc3f7AI:|r " .. tostring(c.message or ""))
+			ns.Narrator.Answer(c.message)
 		else ns.Print("|cffff4040AI couldn't answer:|r " .. tostring(c.message or "?")) end
 		return
 	elseif ask and not ns.char.aiAskSeen and ask.at > time() - 600 then
@@ -348,7 +363,8 @@ Handle = function(msg)
 	cmd = (cmd or ""):lower()
 	local db, char = ns.db, ns.char
 
-	if cmd == "" or cmd == "help" then Help()
+	if cmd == "" then Start()
+	elseif cmd == "help" then Help()
 	elseif cmd == "next" then ns.Guide:Recompute() ns.Guide:Announce(true)
 	elseif cmd == "skip" then ns.Guide:Skip()
 	elseif cmd == "wrong" then ns.WrongSpots.Command(rest)

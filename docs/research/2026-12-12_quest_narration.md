@@ -1,6 +1,6 @@
 # Quest narration and the quest journal (research and design, 2026-12-12)
 
-Steve's ask: when he opens a quest, read it aloud in a good voice; when he accepts it and walks off,
+The ask: when you open a quest, read it aloud in a good voice; when you accept it and walk off,
 talk about the objective and where it sits in its chain; keep a quest history so the AI can answer
 "why am I on this chain, how did we get here". No moving, targeting or other control of the character.
 
@@ -31,7 +31,7 @@ text is the player's own game data shown to them; we keep it on their PC in Save
 | Addon | How it speaks | Notes |
 |---|---|---|
 | Forever TTS (CurseForge `forever-tts`, adapted from mrthinger's VoiceOver, Unlicense) | The game's built-in TTS voices | Quest description, progress, completion and gossip text. Voice, speed and volume, a queue with pause/skip/clear, replay from the quest log. Listed for Forever 1.60.1 build 69893, Windows only. Updated Sep 17 2026, about 3.1K downloads. |
-| SpeakStone Forever | Pre-generated AI voice files, shipped as separate voice-pack addons | Voices made on GPU servers from quest text players share. About 17.3K downloads, updated Dec 12 2026. The acted voices Steve described exist here today. |
+| SpeakStone Forever | Pre-generated AI voice files, shipped as separate voice-pack addons | Voices made on GPU servers from quest text players share. About 17.3K downloads, updated Dec 12 2026. The acted voices the owner described exist here today. |
 | ForeverDubbed | A companion app with local TTS models | Reads dialogue from a coloured pixel square the addon draws on screen and the app screen-captures. About 48 downloads. |
 
 Folder names we look for to avoid speaking twice (`N.OTHER_VOICE_ADDONS`): VoiceOver, AI_VoiceOver,
@@ -60,7 +60,7 @@ time. UNCONFIRMED until V1-V3 pass.
 Quality: Windows' built-in voices (David, Zira, and on newer Windows the "natural" voices if the client
 can see them) and macOS voices. Clear, not acted. It works with no install and no network.
 
-### Who speaks (added 2026-12-12, Steve: "if it's a woman, it should be voiced by a woman")
+### Who speaks (added 2026-12-12, the owner: "if it's a woman, it should be voiced by a woman")
 
 Two kinds of speaker:
 

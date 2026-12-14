@@ -92,7 +92,7 @@ def who(character: str | None = None) -> dict:
         "mapID": snap.get("mapID"), "x": snap.get("x"), "y": snap.get("y"),
         "professions": snap.get("professions") or {}, "completed": prof.get("completed") or [],
         "in_log": [q.get("id") for q in snap.get("quests") or [] if isinstance(q, dict)],
-        "wrong_spots": c.get("wrong_spots") or [],
+        "wrong_spots": c.get("wrong_spots") or [], "xp": snap.get("xp"), "xpMax": snap.get("xpMax"),
     }
 
 
@@ -161,6 +161,16 @@ def _focus():
         lua.execute("return function(...) " + src + "\nend")("RidersOfBrohan", g)
     _cache.update(focus_for=lua, focus=g.Focus)
     return g.Focus
+
+
+def dungeons_for(w: dict) -> list[str]:
+    """Dungeons whose best range fits this character, as /rob dungeons lists them."""
+    lua, _ = _ns()
+    g = lua.table()
+    src = (REPO / "RidersOfBrohan" / "Data" / "Dungeons.lua").read_text(encoding="utf-8")
+    lua.execute("return function(...) " + src + "\nend")("RidersOfBrohan", g)
+    faction = {"A": "Alliance", "H": "Horde"}.get(w.get("faction"), w.get("faction"))
+    return [f"{d.name} (best {d.best[1]}-{d.best[2]}, {d.where})" for d in g.DungeonsForLevel(w.get("level") or 1, faction).values()]
 
 
 def available_quests(w: dict, zone: str | None = None, above: int = 3, limit: int = 40) -> list[dict]:
@@ -375,6 +385,8 @@ def zone_overview(w: dict, limit: int = 6) -> list[dict]:
         out.append({"zone": zone_name(z.map), "mapID": z.map, "solo_quests": z.quests, "xp": z.xp,
                     "quest_levels": f"{int(z.low)}-{int(z.high)}" if z.high else None,
                     "group_quests": z.group, "dungeon_quests": z.dungeon})
+        if z.thin:
+            out[-1]["thin"] = True
     return out
 
 
@@ -404,6 +416,20 @@ def item_start_pickups(waypoints: list[dict]) -> list[str]:
             if not near:
                 who = ", ".join(f"{d['name']} at {d['at']}" for d in s["dropped_by"]) or f"item {s['item']}"
                 out.append(f"- quest {i} starts from a looted item, no NPC gives it. Put the pickup step at: {who}")
+    return out
+
+
+def dungeon_steps(waypoints: list[dict]) -> list[str]:
+    """Warnings for steps that pick up or work on a dungeon quest: the arrow can't lead into a dungeon."""
+    _, ns = _ns()
+    out = []
+    for w in waypoints:
+        ids = w.get("pickup") or w.get("done") or []
+        for i in ids if isinstance(ids, list) else [ids]:
+            q = ns.quests[int(i)]
+            if q is not None and q.im and (q.k or q.it or q.s == q.e):
+                out.append(f"- quest {i} {q.n!r} is a dungeon quest: it needs a group. Leave it out (mention it in "
+                           "tips) unless the player said they have one.")
     return out
 
 

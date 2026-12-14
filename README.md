@@ -38,7 +38,7 @@ Works on **Windows, macOS and Linux**.
 | **Training budget** | Reads your class trainer's list when you open it (never buys). On level-up: "New spells at your trainer: about X" and whether your gold covers it; at the auction house one gentle note when buying could leave too little for training. `/rob train`: now, next two levels, gold, shortfall, the riding goal, nearest trainer. Before your first visit the costs are a rough Classic guess. |
 | **Party coach** | `/rob party`, and once per session when you group: kills count for the whole party but quest items drop per player, so favour kill quests while grouped; a warning when someone is more than 10 levels from you (dungeon kills give no XP when a member is more than 12 levels above the mob). The AI sees the party too and ranks kill quests a little higher when you're grouped. |
 | **Companion window** | A small window you can drag anywhere: the guide's notes (instead of chat), lore for the zone or town you're in, what the things in your bags are for ("keep it, a quest needs it", "learn Cooking: cooked food gives 5% more kill XP"), your next wand and when the detour for a better one pays, and free upgrades like bigger bags. `/rob panel`. |
-| **Quests read aloud** | `/rob voice on`: when you open a quest, the game's own text-to-speech reads it, the quest giver's words in a voice that fits them (a woman's voice for a woman) and the rest in a narrator voice you pick. When you accept and walk off, it tells you your task, where the quest sits in its chain ("part 2 of 3, before this you did The Night Watch") and who takes it back; when you're done, where to hand it in. Off by default. |
+| **Quests read aloud** | `/rob voice on`: when you open a quest, the game's own text-to-speech reads it, the quest giver's words in a voice that fits them (a woman's voice for a woman) and the rest in a narrator voice you pick. The first time you enter a zone or town it tells its story, your AI's answers to `/rob ask` are read out after the `/reload`, and your AI can add a line of lore to each quest in its plan. When you accept and walk off, it tells you your task, where the quest sits in its chain ("part 2 of 3, before this you did The Night Watch") and who takes it back; when you're done, where to hand it in. Off by default. |
 | **A quest journal your AI can read** | Every quest you open, accept and hand in is kept with its text. `/rob story` shows the chain and how you got here; ask your AI "why am I doing this?" and it tells the story with the lore (`quest_story`). |
 | **No quest homework** | The plan already decided which quests are worth it. If it missed a good one on your way, it quietly joins the route. No pop-ups, no asking. |
 | **A map that isn't a mess** | Map modes: **focus** (only your plan), **nearby**, or **all**. Your AI can switch them for you. |
@@ -153,9 +153,12 @@ What your AI can call. Offline unless marked online.
 
 ## Commands
 
+**Start here:** `/rob next` (what now), `/rob skip` (not this one), `/rob wrong` (nobody there), `/rob voice on`
+(quests and lore read aloud), `/rob ask <question>` (your AI), `/rob off` (silence). The rest is extra.
+
 | Command | What it does |
 |---|---|
-| `/rob`, `/rob help` | this list |
+| `/rob`, `/rob help` | the few commands you need, every command |
 | `/rob sync` | save your state for your AI (also runs `/rob selftest`; reloads UI) |
 | `/rob plan` | ask the companion for a new plan (syncs; `/reload` when it's ready) |
 | `/rob ask <question>` | ask your AI; the answer appears after the next `/reload` |
@@ -190,7 +193,7 @@ What your AI can call. Offline unless marked online.
 | `/rob ah` | what's worth selling (at the auction house the list opens by itself; click an item and the form is filled in) |
 | `/rob panel [on\|off\|chat on\|chat off\|reset]` | the companion window: show/hide, also print in chat, move it back |
 | `/rob tracker on\|off`, `/rob pins on\|off` | our quest tracker, our map pins |
-| `/rob voice on\|off\|test\|stop` | read quests aloud (`/rob voice voices`, `narrator <n>`, `male <n>`, `female <n>`, `acted on\|off`, `speed <-10..10>`, `volume <0..100>`, `read open\|read accept`, `chain on\|off`, `done on\|off`) |
+| `/rob voice on\|off\|test\|stop` | read quests aloud (`/rob voice voices`, `narrator <n>`, `male <n>`, `female <n>`, `acted on\|off`, `speed <-10..10>`, `volume <0..100>`, `read open\|read accept`, `chain on\|off`, `done on\|off`, `lore on\|off`) |
 | `/rob story [questID]` | the quest's chain and how you got here, from your quest journal |
 | `/rob arrow lock\|unlock\|reset\|hide\|show\|scale <n>` | the arrow: lock it (shift-drag to move when unlocked), reset, hide, size 0.4 to 3 |
 | `/rob chat on\|off`, `/rob banner on\|off`, `/rob pin on\|off` | chat coaching, the banner, Blizzard's own map pin |

@@ -183,7 +183,9 @@ the spirit and the short ground rules.
   `mcp/wowguide_mcp/clients.py` (AI apps' settings files); file names must match case exactly.
   `docs/ARCHITECTURE.md` explains the layout.
 - Addon Lua: only names that exist on the Forever client and aren't `Blizzard_Deprecated*` shims
-  (`tests/check_api.py`; refresh the list with `tools/update_forever_api.py`). Never match English
+  (`tests/check_api.py`, which also checks argument counts, event payloads and return order; refresh the
+  lists with `tools/update_forever_api.py` after a client patch. `tools/check_cache.py` compares our quest and NPC
+  names with what the game on this PC has seen). Never match English
   game text: key data by ids (zone ids via `Map.Key` / `Map.CurrentZone`, race tokens, profession
   skillIDs) and build chat patterns from GlobalStrings. Why: `docs/research/2026-12-12_code_review_and_addon_survey.md`.
 - Python: `ruff check .` must pass (`ruff.toml`); open files with `encoding="utf-8"` and pass `check=`

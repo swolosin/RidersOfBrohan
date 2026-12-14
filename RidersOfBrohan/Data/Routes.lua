@@ -14,9 +14,9 @@ local shared3060 = {
 	{ min = 40, max = 45, zones = { "Riverglades", "Shen'dralas", "Badlands", "Swamp of Sorrows", "Dustwallow Marsh", "Tanaris", "Feralas" },
 	  note = "40-45: finish Riverglades / Shen'dralas, then Tanaris or Feralas. Krol'dok Stronghold (in Riverglades, best 41-44) is reached by the road off Redridge or a ship from Steamwheedle Port." },
 	{ min = 45, max = 50, zones = { "Tanaris", "Feralas", "The Hinterlands", "Searing Gorge" },
-	  note = "45-50: Tanaris / Feralas / Hinterlands. Zul'Farrak 45-48 once. Quests from 48 start paying gold too." },
+	  note = "45-50: Tanaris / Feralas / Hinterlands. Zul'Farrak 45-48 once. Solo quests thin out from 49 to 52: run Maraudon (47-50, Desolace) with all its quests. Quests from 48 start paying gold too." },
 	{ min = 50, max = 55, zones = { "Un'Goro Crater", "Felwood", "Azshara", "Blasted Lands", "Burning Steppes" },
-	  note = "50-55: Un'Goro + Felwood. Alcaz Prison (Dustwallow, best 50-53) and Sunken Temple (51-54, with a class quest at 50) fit here." },
+	  note = "50-55: Un'Goro + Felwood; until 53 solo quests are thin, so fit a dungeon in. Alcaz Prison (Dustwallow, best 50-53) and Sunken Temple (51-54, with a class quest at 50) fit here." },
 	{ min = 55, max = 60, zones = { "Western Plaguelands", "Eastern Plaguelands", "Winterspring", "Mount Hyjal", "Silithus", "Burning Steppes" },
 	  note = "55-60: Plaguelands, Winterspring, and Mount Hyjal (new; its quests are level 56-60). BRD and Dire Maul East pay well; Blackmaw Hold (Azshara) / LBRS at 57+, Stratholme / Scholomance at 58+." },
 }

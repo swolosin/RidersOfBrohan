@@ -90,7 +90,8 @@ mcp/wowguide_mcp/   MCP server + companion app
 ai/                 playbooks the AI reads (served as playbook_*.md by list_research; research.md is
                     also the how_to_research tool and the rob://playbooks/research resource)
 skills/             Agent Skills (SKILL.md) for AI apps; clients.install_skills copies them on --connect
-tools/              install.py (any OS installer + --ai/--connect), update_forever_api (client name list),
+tools/              install.py (any OS installer + --ai/--connect), update_forever_api (client names and parameters),
+                    check_cache (our names against the game's own cache),
                     migrate_names, crawlers, bake_db (--repair: object rules on baked files), import_npc_levels,
                     import_questie_objects (tools/data/item_objects.json: object names, loot chests),
                     import_questie_drops, import_questie_quests, coverage_report (docs/QA/data-coverage.md),
@@ -162,7 +163,7 @@ loads the same `Logistics.lua`, so its answer and the game's can't differ. Every
 
 ## Why the folders are laid out this way
 
-We looked at restructuring (Steve gave the go-ahead) and kept the layout. What decides it:
+We looked at restructuring (the owner gave the go-ahead) and kept the layout. What decides it:
 
 * **The game decides the top level.** WoW loads an addon only from a folder in `Interface/AddOns`
   whose name matches its `.toc`. `RidersOfBrohan/` and `RidersOfBrohan_Data/` are those folders, so

@@ -258,7 +258,8 @@ function CanMerchantRepair() return false end
 --   services = { { name, sub, kind = "available"|"unavailable"|"used"|"header", cost, level, skill } } }
 local function Svc(i) return WOW.trainer and WOW.trainer.services[i] or {} end
 function GetNumTrainerServices() return WOW.trainer and #WOW.trainer.services or 0 end
-function GetTrainerServiceInfo(i) local s = Svc(i) return s.name, s.sub, s.kind, false end
+-- the order Blizzard's own trainer window reads on Forever (Blizzard_TrainerUI/Mainline)
+function GetTrainerServiceInfo(i) local s = Svc(i) return s.name, s.kind, 136243, s.level or 0, s.sub, s.skill end
 function GetTrainerServiceCost(i) return Svc(i).cost or 0, 0, 0 end
 function GetTrainerServiceLevelReq(i) return Svc(i).level or 0 end
 function GetTrainerServiceSkillLine(i) return Svc(i).skill end

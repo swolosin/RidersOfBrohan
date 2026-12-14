@@ -160,7 +160,8 @@ NOT reading this conversation - don't ask questions, just do the work. Trigger: 
 3. set_plan: 5-12 ordered waypoints with exact zone names and map % coordinates you can source, each
    with a finish condition (done/turnin/minLevel) where possible; a short message the player sees in
    chat; tips; skip_quests for quests not worth it; max_level = the level where this plan stops being
-   useful. If set_plan lists UNDECIDED quests, decide each (add or skip_quests) and call it again. If the player is power-levelling, set_focus(map="focus") keeps the map to the plan; if they
+   useful; lore = a sentence or two per quest in the plan, read aloud as the player accepts it (your own words,
+   from the quest text or a source, no guesses). If set_plan lists UNDECIDED quests, decide each (add or skip_quests) and call it again. If the player is power-levelling, set_focus(map="focus") keeps the map to the plan; if they
    gather (Herbalism/Mining), plan a route through gathering_spots and keep gather on.
 4. Reply with ONE line summarising the plan (shown in a Windows notification)."""
 

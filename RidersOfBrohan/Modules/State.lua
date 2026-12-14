@@ -290,7 +290,7 @@ end)
 
 -- Bank: readable only while the bank window is open, so we keep what it held the last time.
 -- The retail 11.2+ bank (which Forever's engine has) is tabs: C_Bank.FetchPurchasedBankTabIDs gives
--- their container IDs. Enum.BankType.Character = 0 there (UNCONFIRMED: not in the Forever enum dump).
+-- their container IDs. Enum.BankType.Character = 0 there.
 -- Older banks: the main bank (-1) and the bank bags after the carried ones.
 local BANK_CHARACTER = 0
 function State.BankContainers()
@@ -431,8 +431,7 @@ end
 
 -- Event log the AI tools read ------------------------------------------------------
 ns:On("PLAYER_LEVEL_UP", function(_, level) ns.Log("level", "Reached level " .. tostring(level)) end)
-ns:On("QUEST_ACCEPTED", function(_, a, b)
-	local id = b or a
+ns:On("QUEST_ACCEPTED", function(_, id)
 	local title = C_QuestLog and C_QuestLog.GetTitleForQuestID and C_QuestLog.GetTitleForQuestID(id)
 	ns.Log("quest_accept", (title or "quest") .. " (" .. tostring(id) .. ")")
 end)

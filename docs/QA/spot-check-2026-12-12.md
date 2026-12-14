@@ -1,6 +1,6 @@
 # Data spot-check, 2026-12-12
 
-Steve asked for a check of our quest data against known good sources across 1-60, both factions
+The owner asked for a check of our quest data against known good sources across 1-60, both factions
 and the classes. This is what was checked, how, what was wrong and what was fixed. Rerun the
 automatic parts with:
 

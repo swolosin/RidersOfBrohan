@@ -668,6 +668,99 @@ def main():
             G.BATCH_TRIP = 300
         lua.execute("WOW.level = 24 WOW.zoneMap = 1431 WOW.px = 0.73 WOW.py = 0.46 WOW.quests = {}")
         ns.QuestData.Invalidate()
+        # never "go back to the giver" for work we can't place (it sent a player to Millstipe without the hand)
+        where = lambda i: lua.eval("function(L, i) local t, why = L.NearestForQuest(i) return { t = t, why = why } end")(L, i)  # noqa: E731
+        r = where(377)
+        check("dungeon quest has no arrow spot", r.t is None and r.why == "dungeon", (r.t and r.t.npc, r.why))
+        r = where(96139)
+        check("item we can't place -> unknown, not the giver", r.t is None and r.why == "unknown", (r.t and r.t.npc, r.why))
+        r = where(94)
+        check("explore quest ending at its giver / unknown item -> unknown", r.t is None and r.why == "unknown", r.why)
+        r = where(5)
+        check("talk-to quest still points at who to talk to", r.t is not None and r.t.npc == "Chef Grual", r.t and r.t.npc)
+        lua.globals().ns_test = ns
+        wrong = lua.execute("""
+            local L, QD = ns_test.QuestLoc, ns_test.QuestData
+            local bad, total = 0, 0
+            for id, q in pairs(QD.db.quests) do
+                local self = false -- a few quests really are about the giver (fight or watch them)
+                for _, k in ipairs(q.k or {}) do self = self or k[1] == q.e end
+                if q.e and q.e == q.s and not self then
+                    total = total + 1
+                    local t = L.NearestForQuest(id)
+                    local n = QD.NPC(q.e)
+                    if t and q.el and t.npc == (n and n.n) and t.x == q.el[2] / 100 and t.y == q.el[3] / 100 then bad = bad + 1 end
+                end
+            end
+            return { bad = bad, total = total }
+        """)
+        check("no unfinished quest anywhere points back at its own giver", wrong.total > 1000 and wrong.bad == 0, (wrong.bad, wrong.total))
+        lua.execute("""WOW.keepQ, WOW.keepP = WOW.quests, WOW.printed WOW.printed = {}
+            WOW.quests = { { title = 'Crime and Punishment', questID = 377, level = 26, isHeader = false } }""")
+        keepPlan, ns.Plan = ns.Plan, None
+        keepMode, ns.char.mode = ns.char.mode, "level"
+        ns.QuestData.Invalidate()
+        ns.Guide.manual = None
+        ns.Guide.Recompute(ns.Guide)
+        ns.Guide.Recompute(ns.Guide)
+        cur, said = ns.Guide.current, lua.eval("table.concat(WOW.printed, '\\n')")
+        check("arrow ignores the dungeon quest", cur is None or cur.key != "q377", cur and cur.title)
+        check("and says why once, with the dungeon", said.count("is a dungeon quest") == 1 and "The Stockade" in said, said[:300])
+        # stacking: everything in town, then the shared spot, then back; nothing above your level.
+        # Own little world so the rules are tested, not the data. Stub maps are 1000 yards wide.
+        lua.execute("""
+            local L, O, QD = ns_test.QuestLoc, ns_test.Opportunity, ns_test.QuestData
+            WOW.keep = { L.NearestForQuest, L.FinisherForQuest, L.AvailableQuests, O.Judge, QD.Quest, ns_test.SkipQuests, WOW.level, WOW.zoneMap, WOW.px, WOW.py, GetTime }
+            ns_test.SkipQuests = {}
+            WOW.work, WOW.home, WOW.offer = {}, {}, {}
+            local function P(s) return s and { mapID = 1436, x = s[1], y = s[2], npc = s[3] } end
+            L.NearestForQuest = function(i) local t = P(WOW.work[i]) return t, not t and "unknown" or nil end
+            L.FinisherForQuest = function(i) return P(WOW.home[i] or { 0.1, 0.1, "Giver" }) end
+            L.AvailableQuests = function() local o = {} for i, v in pairs(WOW.offer) do o[#o + 1] = { questID = i, name = "Q" .. i, level = v[3], target = P(v) } end return o end
+            O.Judge = function(_, c) return c.lvl and c.lvl > 26 and "later" or "do", "", 1 end
+            WOW.keepCtx, O.Context = O.Context, function(q) return { lvl = q.l } end
+            QD.Quest = function(i) return { n = "Q" .. i, s = 1, e = 1, l = WOW.offer[i] and WOW.offer[i][3] } end
+            WOW.level, WOW.zoneMap = 23, 1436
+            WOW.clock = 100000
+            GetTime = function() return WOW.clock end
+            WOW.log = function(...) WOW.quests = {} for _, v in ipairs({ ... }) do WOW.quests[#WOW.quests + 1] = { questID = v[1], title = "Q" .. v[1], level = v[2], done = v[3] or false, isHeader = false, suggestedGroup = v[4] } end end
+            WOW.at = function(x, y) WOW.px, WOW.py = x, y WOW.clock = WOW.clock + 60 ns_test.Guide:Recompute() return ns_test.Guide.current and ns_test.Guide.current.key end
+        """)
+        go = lambda x, y: lua.globals().WOW.at(x, y)  # noqa: E731
+        lua.execute("""WOW.work = { [1] = { 0.6, 0.1 }, [2] = { 0.7, 0.1 }, [3] = { 0.1, 0.45 }, [4] = { 0.65, 0.2 }, [5] = { 0.3, 0.1 } }
+            WOW.offer = { [4] = { 0.12, 0.1, 24 } } WOW.log({ 1, 23 }, { 2, 24 }, { 3, 23 })""")
+        check("stack: takes the quest in town before leaving", go(0.1, 0.1) == "a4", ns.Guide.current.title)
+        lua.execute("WOW.offer = {} WOW.log({ 1, 23 }, { 2, 24 }, { 3, 23 }, { 4, 24 })")
+        check("stack: goes where three quests overlap, not to the nearest single one", go(0.1, 0.1) in ("q1", "q4"), ns.Guide.current.title)
+        check("stack: says what else is there", "+2 quests here" in ns.Guide.current.note, ns.Guide.current.note)
+        lua.execute("WOW.log({ 1, 23, true }, { 2, 24 }, { 3, 23 }, { 4, 24 })")
+        check("stack: one done, stays for the others next door", go(0.6, 0.1) in ("q2", "q4"), ns.Guide.current.title)
+        lua.execute("WOW.log({ 1, 23, true }, { 2, 24, true }, { 4, 24, true })")
+        check("stack: all done -> hand in together", go(0.6, 0.1) in ("q1", "q2", "q4") and ns.Guide.current.kind == "turnin", ns.Guide.current.title)
+        lua.execute("WOW.log({ 5, 25 }, { 1, 23 })")
+        check("level: 2 above you comes after the easier one", go(0.1, 0.1) == "q1", ns.Guide.current.title)
+        lua.execute("WOW.printed = {} WOW.log({ 5, 27 }, { 1, 23 })")
+        check("level: 4 above you waits", go(0.1, 0.1) == "q1" and go(0.3, 0.1) == "q1", ns.Guide.current.title)
+        check("level: and says when it comes back", "again at level 24" in lua.eval("table.concat(WOW.printed, ' ')"), lua.eval("table.concat(WOW.printed, ' ')")[:300])
+        lua.execute("WOW.offer = {} WOW.log({ 5, 17 }, { 3, 23 })")
+        check("level: a quest 6 below you comes after the others, even when it's nearer", go(0.1, 0.1) == "q3", ns.Guide.current.title)
+        lua.execute("WOW.log({ 5, 17 })")
+        check("level: alone in the log it's still shown, and says why it's poor", go(0.1, 0.1) == "q5" and "almost no XP" in ns.Guide.current.note, ns.Guide.current.note)
+        lua.execute("WOW.log({ 5, 0 }, { 3, 23 })")
+        check("level: a quest without a level isn't called low", go(0.1, 0.1) == "q5", ns.Guide.current.title)
+        lua.execute("WOW.log({ 1, 23 })")
+        lua.execute("WOW.offer = { [4] = { 0.12, 0.1, 27 } }")
+        check("level: never offers a quest 4 above you", go(0.1, 0.1) == "q1", ns.Guide.current.title)
+        lua.execute("WOW.offer = { [4] = { 0.5, 0.1, 24 } } WOW.log({ 1, 23 })")
+        check("stack: short detour for one more quest in the same area", go(0.1, 0.1) == "a4", ns.Guide.current.title)
+        lua.execute("""
+            local L, O, QD, k = ns_test.QuestLoc, ns_test.Opportunity, ns_test.QuestData, WOW.keep
+            L.NearestForQuest, L.FinisherForQuest, L.AvailableQuests, O.Judge, QD.Quest, O.Context = k[1], k[2], k[3], k[4], k[5], WOW.keepCtx
+            ns_test.SkipQuests, WOW.level, WOW.zoneMap, WOW.px, WOW.py, GetTime = k[6], k[7], k[8], k[9], k[10], k[11]
+        """)
+        ns.Plan, ns.char.mode = keepPlan, keepMode
+        lua.execute("WOW.quests, WOW.printed = WOW.keepQ, WOW.keepP")
+        ns.QuestData.Invalidate()
         av = list(L.AvailableQuests(24, 20).values())
         check("available quests with targets", len(av) > 0 and all(a.target and a.target.mapID for a in av))
         check("no gray quests offered", all(a.level == 0 or a.level >= 19 for a in av))
@@ -1037,6 +1130,14 @@ def main():
             RidersOfBrohan:Fire('TAXIMAP_OPENED')
             WOW.guids = nil
         """)
+        lua.execute("""WOW.guids = { npc = 'Creature-0-1-0-1-999-0000' }
+            C_TaxiMap.GetAllTaxiNodes = function() return { { nodeID = 2, position = CreateVector2D(0.5, 0.5), state = 2 } } end
+            C_TaxiMap.GetTaxiNodesForMap = function() return { { nodeID = 2, isUndiscovered = WOW.undisc } } end
+            WOW.realMatch, WOW.matched = RidersOfBrohan.Logistics.MatchNodes, {}
+            RidersOfBrohan.Logistics.MatchNodes = function(n, ...) WOW.matched[#WOW.matched + 1] = n[1].known return WOW.realMatch(n, ...) end
+            WOW.undisc = false RidersOfBrohan:Fire('TAXIMAP_OPENED') WOW.undisc = true RidersOfBrohan:Fire('TAXIMAP_OPENED')
+            RidersOfBrohan.Logistics.MatchNodes = WOW.realMatch WOW.guids = nil""")
+        check("flight paths: an unreachable node you discovered counts as known", list(lua.eval("WOW.matched").values()) == [True, False], list(lua.eval("WOW.matched").values()))
         check("flight paths: opening a flight map records that flight master", ns.char.flights[352] is True)
         lua.execute("""C_QuestLog.GetMaxNumQuestsCanAccept = function() return 3 end
             WOW.quests = { { questID = 1, title = 'A', level = 10 }, { questID = 2, title = 'B', level = 24 } }""")
@@ -1073,11 +1174,12 @@ def main():
         lua.execute("C_Container.GetContainerNumSlots = WOW.realNum WOW.bag = nil")
         check("profile has gender, played and bank fields", ns.State.Profile().played is not None and ns.State.Profile().bank is not None)
         check("snapshot has logistics for the AI", prof.logistics is not None and prof.logistics.flightMasters[1] == 352)
-        # flight map node states: isUndiscovered wins; without it state 2 (unreachable) is ambiguous -> unknown
+        # flight map node states: 2 (unreachable) is ambiguous without GetTaxiNodesForMap's isUndiscovered
         NK = LG.NodeKnown
-        check("flight node known: isUndiscovered first, then state 0/1", NK(lua.eval("{ isUndiscovered = true, state = 1 }")) is False
-              and NK(lua.eval("{ isUndiscovered = false, state = 2 }")) is True and NK(lua.eval("{ state = 2 }")) is False
-              and NK(lua.eval("{ state = 1 }")) is True and NK(lua.eval("{}")) is True)
+        check("flight node known: state 0/1 yes; 2 only when the map says you discovered it", NK(lua.eval("{ state = 0 }")) is True
+              and NK(lua.eval("{ state = 1 }")) is True and NK(lua.eval("{ state = 2, nodeID = 5 }")) is False
+              and NK(lua.eval("{ state = 2, nodeID = 5 }"), lua.eval("{ [5] = false }")) is True
+              and NK(lua.eval("{ state = 2, nodeID = 5 }"), lua.eval("{ [5] = true }")) is False and NK(lua.eval("{}")) is True)
         check("flight seeding is per continent", LG.Seeded(lua.eval("{ [12] = true }"), 12) is True
               and LG.Seeded(lua.eval("{ [12] = true }"), 13) is False and LG.Seeded(True, 12) is False)
         check("log room: free slots above the warning margin", LG.Room(5, 7) == 0 and LG.Room(3, 25) == 20 and LG.Room(9, 7) == 0)
@@ -1271,7 +1373,7 @@ def main():
         said = list(lua.eval("C_VoiceChat.said").values())
         check("voice reads the title first", said[:1] == ["The Night Watch."], said)
         check("signature without destination kept", N.api == "plain", N.api)
-        lua.execute("RidersOfBrohan:Fire('VOICE_CHAT_TTS_PLAYBACK_FINISHED') RidersOfBrohan:Fire('QUEST_ACCEPTED', 3, 57) WOW.RunTimers()")
+        lua.execute("RidersOfBrohan:Fire('VOICE_CHAT_TTS_PLAYBACK_FINISHED') RidersOfBrohan:Fire('QUEST_ACCEPTED', 57) WOW.RunTimers()")
         for _ in range(8):
             lua.execute("RidersOfBrohan:Fire('VOICE_CHAT_TTS_PLAYBACK_FINISHED')")
         said = list(lua.eval("C_VoiceChat.said").values())
@@ -1335,18 +1437,22 @@ def main():
         lua.execute("""local N = RidersOfBrohan.Narrator
             N.Stop() C_VoiceChat.said = {} WOW.time = WOW.time + 10
             N.Say({ 'old one', 'old two' })
-            RidersOfBrohan:Fire('VOICE_CHAT_TTS_PLAYBACK_STARTED', 1, 11)
+            RidersOfBrohan:Fire('VOICE_CHAT_TTS_PLAYBACK_STARTED', 11)
             WOW.time = WOW.time + 1
             N.Say({ 'new one', 'new two' }, true)
             WOW.time = WOW.time + 1
-            RidersOfBrohan:Fire('VOICE_CHAT_TTS_PLAYBACK_FINISHED', 1, 11)""")
+            RidersOfBrohan:Fire('VOICE_CHAT_TTS_PLAYBACK_FINISHED', 11)""")
         said = list(lua.eval("C_VoiceChat.said").values())
         check("tts: the interrupted line's FINISHED doesn't skip the new line", said[-1] == "new one", said)
-        lua.execute("""RidersOfBrohan:Fire('VOICE_CHAT_TTS_PLAYBACK_STARTED', 1, 12)
-            RidersOfBrohan:Fire('VOICE_CHAT_TTS_PLAYBACK_FINISHED', 1, 11)""")
+        lua.execute("""RidersOfBrohan:Fire('VOICE_CHAT_TTS_PLAYBACK_STARTED', 12)
+            RidersOfBrohan:Fire('VOICE_CHAT_TTS_PLAYBACK_FINISHED', 11)""")
         check("tts: a FINISHED for another utterance is ignored", list(lua.eval("C_VoiceChat.said").values())[-1] == "new one")
-        lua.execute("RidersOfBrohan:Fire('VOICE_CHAT_TTS_PLAYBACK_FINISHED', 1, 12)")
+        lua.execute("RidersOfBrohan:Fire('VOICE_CHAT_TTS_PLAYBACK_FINISHED', 12)")
         check("tts: our line's FINISHED starts the next", list(lua.eval("C_VoiceChat.said").values())[-1] == "new two")
+        lua.execute("""local N = RidersOfBrohan.Narrator
+            N.Stop() C_VoiceChat.said = {} N.Say({ 'cannot say', 'after a failure' })
+            RidersOfBrohan:Fire('VOICE_CHAT_TTS_PLAYBACK_FAILED', 13, 5)""")
+        check("tts: a line the client can't say doesn't hold up the next", list(lua.eval("C_VoiceChat.said").values())[-1] == "after a failure")
         lua.execute("""local N = RidersOfBrohan.Narrator
             N.Stop() N.sawStarted = nil C_VoiceChat.said = {} WOW.time = WOW.time + 10
             N.Say({ 'a', 'b' }) WOW.time = WOW.time + 1
@@ -1356,6 +1462,34 @@ def main():
         lua.execute("RidersOfBrohan:Fire('VOICE_CHAT_TTS_PLAYBACK_FINISHED')")
         check("tts without STARTED events: the next FINISHED moves on", list(lua.eval("C_VoiceChat.said").values())[-1] == "d")
         lua.execute("RidersOfBrohan.Narrator.Stop() WOW.time = WOW.time + 10")
+        # lore: once per place, the town's first; a quest's own from the AI plan; nothing when off
+        zone = next(iter(ns.Lore.zones.keys()))
+        sub_ = next(iter(ns.Lore["sub"].keys()))
+        check("lore due: the town, then its zone, then nothing", N.LoreDue(zone, sub_, lua.eval("{}"))[0] == sub_
+              and N.LoreDue(zone, sub_, lua.table_from({sub_: True}))[0] == zone and N.LoreDue(zone, sub_, lua.table_from({sub_: True, zone: True})) is None)
+        lua.globals().WOW.loreZone = zone
+        lua.execute("""WOW.realZone = RidersOfBrohan.Map.CurrentZone RidersOfBrohan.Map.CurrentZone = function() return WOW.loreZone end
+            RidersOfBrohan.char.loreHeard = {} C_VoiceChat.said = {} WOW.timers = {}
+            RidersOfBrohan.db.voice.lore = false RidersOfBrohan:Fire('ZONE_CHANGED_NEW_AREA') WOW.RunTimers() WOW.n0 = #C_VoiceChat.said
+            RidersOfBrohan.db.voice.lore = true RidersOfBrohan.db.enabled = false RidersOfBrohan:Fire('ZONE_CHANGED_NEW_AREA') WOW.RunTimers()
+            RidersOfBrohan.db.enabled = true WOW.n1 = #C_VoiceChat.said
+            RidersOfBrohan:Fire('ZONE_CHANGED_NEW_AREA') RidersOfBrohan:Fire('ZONE_CHANGED') WOW.RunTimers() WOW.n2 = #C_VoiceChat.said""")
+        said = list(lua.eval("C_VoiceChat.said").values())
+        check("lore: silent when lore or the addon is off", lua.eval("WOW.n0") == 0 and lua.eval("WOW.n1") == 0)
+        check("lore: a new zone is introduced by name", said[:1] == [zone + "."], said)
+        lua.execute("RidersOfBrohan.Narrator.Stop() C_VoiceChat.said = {} RidersOfBrohan:Fire('ZONE_CHANGED_NEW_AREA') WOW.RunTimers()")
+        check("lore: told once per zone", len(list(lua.eval("C_VoiceChat.said").values())) == 0)
+        lua.execute("""WOW.keepPlan = RidersOfBrohan.Plan RidersOfBrohan.Plan = { lore = { [57] = 'The watch stands alone.' }, waypoints = {} }
+            RidersOfBrohan:Fire('QUEST_ACCEPTED', 57) WOW.RunTimers()""")
+        check("lore: the plan's words for a quest come first when you accept it", list(lua.eval("C_VoiceChat.said").values())[:1] == ["The watch stands alone."],
+              list(lua.eval("C_VoiceChat.said").values()))
+        check("lore: and are in /rob story", "The watch stands alone." in list(N.StoryLines(57)[0].values()))
+        lua.execute("""RidersOfBrohan.Plan = WOW.keepPlan RidersOfBrohan.Map.CurrentZone = WOW.realZone
+            RidersOfBrohan.Narrator.Stop() C_VoiceChat.said = {} RidersOfBrohan.Narrator.Answer('Sell the cloth.')""")
+        check("the AI's answer is read aloud", "Sell the cloth" in " ".join(lua.eval("C_VoiceChat.said").values()) or lua.eval("#RidersOfBrohan.Narrator.queue") > 0,
+              list(lua.eval("C_VoiceChat.said").values()))
+        lua.execute("RidersOfBrohan.Narrator.Stop() C_VoiceChat.said = {} RidersOfBrohan.db.voice.on = false RidersOfBrohan.Narrator.Answer('x') RidersOfBrohan:Fire('ZONE_CHANGED') WOW.RunTimers() RidersOfBrohan.db.voice.on = true")
+        check("voice off: no answer, no lore", len(list(lua.eval("C_VoiceChat.said").values())) == 0)
         # closing the quest window: accepted (already in the log) keeps reading; declined stops it
         lua.execute("""WOW.questDialog = { id = 57, title = 'The Night Watch', text = 'Darkshire is under siege.' }
             RidersOfBrohan:Fire('QUEST_DETAIL') C_VoiceChat.stopped = nil
@@ -1889,6 +2023,12 @@ def main():
     rows = [(e.level, e.cost, e.count) for e in lv.values()]
     check("trainer: parse groups by level, skips known spells and headers", rows == [(14, 2000, 2), (16, 2000, 2)], rows)
     check("trainer: parse keeps names with rank", list(lv[1].names.values()) == ["Renew (Rank 1)", "Mind Blast (Rank 2)"], list(lv[1].names.values()))
+    lua.execute("WOW.trainer = { services = " + SVC + " }")
+    rd = TR.Parse(TR.ReadServices()[0])
+    rows = [(e.level, e.cost, e.count) for e in rd.values()]
+    check("trainer: the window's list read in Forever's order (known spells left out, names with rank)",
+          rows == [(14, 2000, 2), (16, 2000, 2)] and rd[1].names[1] == "Renew (Rank 1)", rows)
+    lua.execute("WOW.trainer = nil")
     lua.execute("WOW.trCache = { levels = RidersOfBrohan.Trainer.Parse(" + SVC + ") }")
     cache = lua.eval("WOW.trCache")
     b = TR.Budget(cache, 14)

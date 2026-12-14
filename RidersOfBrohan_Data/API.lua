@@ -604,9 +604,21 @@ end
 -- WORK is (a Stormwind giver who sends you to Westfall counts for Westfall); a quest with nothing to
 -- kill or collect counts where you hand it in. With `here` (the map you're on), zones are ranked by
 -- xp x DB.ZoneFactor, so the guide doesn't send you across the sea for a few more quests.
--- { { map, name, quests, xp, score, group, dungeon, low, high }, ... } best first.
+-- When no zone has 3 such quests (it happens around 49-52) it looks again for any zone with solo work up
+-- to level+3 and marks those thin = true: do them, and fill up with a dungeon run.
+-- { { map, name, quests, xp, score, group, dungeon, low, high, thin }, ... } best first.
 function DB.ZoneOverview(who, completed, inLog, here)
-	local ids = DB.Available(who, completed or {}, inLog, { above = 2 })
+	local out = DB.ZonesWith(who, completed, inLog, here, 2, 3)
+	if #out == 0 then
+		out = DB.ZonesWith(who, completed, inLog, here, 3, 1)
+		for _, z in ipairs(out) do z.thin = true end
+	end
+	return out
+end
+
+-- The zones with at least `min` solo quests from level-1 to level+above
+function DB.ZonesWith(who, completed, inLog, here, above, min)
+	local ids = DB.Available(who, completed or {}, inLog, { above = above })
 	local by = {}
 	local level = who.level or 1
 	for _, id in ipairs(ids) do
@@ -636,7 +648,7 @@ function DB.ZoneOverview(who, completed, inLog, here)
 	local out = {}
 	for _, z in pairs(by) do
 		-- one stray quest is no reason to go; a city is a stop, not a questing zone
-		if z.quests >= 3 and not (DB.CITY[z.map] and z.map ~= here) then
+		if z.quests >= min and not (DB.CITY[z.map] and z.map ~= here) then
 			z.score = z.xp * DB.ZoneFactor(z.map, here)
 			out[#out + 1] = z
 		end

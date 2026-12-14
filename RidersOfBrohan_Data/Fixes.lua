@@ -25,6 +25,9 @@ AddNext(92591, 91688)
 AddNext(95643, 95562)                  -- Indiscriminate Purge leads to 95562 (Riverglades)
 AddNext(97074, 95511)                  -- Learning to Ride (Night Elf) leads to 95511
 
+-- Names the live client uses (its own creature cache, build 71346; tools/check_cache.py finds these).
+if ns.npcs and ns.npcs[14721] then ns.npcs[14721].n = "Field Marshal Stonebridge" end -- was Afrasiabi
+
 -- Camping 101 (every profession, every starting area) needs any one "The Great Outdoors", not the
 -- one in its own starting area: outof.games says "Finish one of" and lists all seven (read
 -- 2026-12-12 for 96658 Camping 101: Cooking in Brill and 97904 Camping 101: Fishing in Durotar).

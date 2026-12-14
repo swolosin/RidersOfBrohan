@@ -180,7 +180,7 @@ def read_plan() -> dict:
     return {
         "updated": notes.get("updated", ""), "message": notes.get("message", ""), "max_level": notes.get("maxLevel"),
         "bars": notes.get("bars") or [], "macros": notes.get("macros") or [], "focus": notes.get("focus") or {},
-        "waypoints": notes.get("waypoints") or [], "tips": notes.get("tips") or [],
+        "waypoints": notes.get("waypoints") or [], "tips": notes.get("tips") or [], "lore": notes.get("lore") or {},
         "skip_quests": ns.get("SkipQuests") or {}, "sell_plan": ns.get("SellPlan") or {},
     }
 
@@ -274,6 +274,21 @@ def validate_focus(f: dict) -> dict:
     return out
 
 
+LORE_CHARS, LORE_MAX = 400, 60
+
+
+def validate_lore(lore: dict) -> dict[int, str]:
+    """{questID: a sentence or two read aloud when the quest is accepted}, short plain text; the newest LORE_MAX."""
+    out = {}
+    for k, v in lore.items():
+        text = " ".join(str(v).replace("|", " ").split())
+        if len(text) > LORE_CHARS:
+            raise ValueError(f"lore for quest {k} is {len(text)} characters; keep it to a sentence or two ({LORE_CHARS} at most)")
+        if text:
+            out[int(k)] = text
+    return dict(list(out.items())[-LORE_MAX:])
+
+
 def write_plan(plan: dict) -> Path:
     """Write Data/Plan.lua. The player picks it up with /reload."""
     skip = {int(k): str(v) for k, v in (plan.get("skip_quests") or {}).items()}
@@ -284,6 +299,8 @@ def write_plan(plan: dict) -> Path:
         "waypoints": validate_waypoints(list(plan.get("waypoints") or [])),
         "tips": [str(t) for t in (plan.get("tips") or [])],
     }
+    if plan.get("lore"):
+        notes["lore"] = validate_lore(plan["lore"])
     if plan.get("max_level"):
         notes["maxLevel"] = int(plan["max_level"])
     if plan.get("bars"):

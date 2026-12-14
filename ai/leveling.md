@@ -58,6 +58,11 @@ feels like someone who knows the zone is driving.
 - **Follow-ups that return to the same place:** plan the hand-in, the next part's pickup, and the trip
   back out together, so they don't walk home and straight back.
 - Order objectives by place, not by quest. Two quests in the same camp are one stop.
+- **Stack, then go.** Never leave a town with a quest behind that sends you back to the same area later, and
+  never go home with one quest done while another in the log is next door. Second trips are only for
+  follow-up quests that didn't exist the first time.
+- **Pace it.** Easy quests first, quests above the player's level at the end: the early turn-ins level them
+  up for the later ones. The shortest route is wrong if it walks them into mobs they can't beat.
 - 5-12 steps, about an hour. Finish somewhere useful: a turn-in hub, trainer or flight master.
 - **Long legs:** when `travel_plan` says a flight is fastest, add a `travel=true` waypoint at the flight
   master it names and say where to fly in the note. When it says hearthstone, say so in the next
@@ -68,6 +73,12 @@ feels like someone who knows the zone is driving.
   NPC who takes them back. If the mob roams or is rare, make it a tip, not a step.
 - Every pickup needs its way back: never take a quest whose turn-in the route doesn't reach.
 - Say in the note when to loot for another quest ("keep the Skeleton Fingers, you need 10").
+
+## Lore
+- Pass `lore` to `set_plan` for the quests that have a story: one or two sentences each, read aloud (when the
+  player turned the voice on) as they accept it. Who these people are and why it matters, from the quest text
+  (`quest_story`, `quest_details`) or a source you read, in your own words. No guesses, no spoilers, no
+  instructions: the voice already says the task. Leave it out for errands with no story.
 
 ## What's worth it
 - **Forever zones are best done nearly whole.** Players who tested it found that skipping most quests
@@ -83,6 +94,9 @@ feels like someone who knows the zone is driving.
   giver in the plan the next time the route passes that town, and batch the chain's work with
   quests in the same zone (a Mage's wand chain with Dustwallow Marsh quests, a Shaman's Call of
   Water with that zone's quests).
+- **Levels 49-52 (and about 30-32 for some):** solo quests run thin. `recommend_zones` then marks zones `thin`
+  and names the dungeon that fits: suggest one run with all its quests, and finish the one or two quests a
+  zone still has on the way.
 - Where to quest next: `recommend_zones` already prefers staying in the current zone, then the same
   continent, over a boat ride. Plan one crossing per band of levels, not several.
 
@@ -123,7 +137,8 @@ feels like someone who knows the zone is driving.
   Wands don't scale with spell power in Forever; a wand upgrade is a straight DPS upgrade.
 
 ## Check
-- `set_plan` answers with problems: wrong IDs, far-off coordinates, and **UNDECIDED** quests at your
+- `set_plan` answers with problems: wrong IDs, far-off coordinates, **STACKING AND LEVEL** (second trips,
+  quests too high or not available yet at that point) and **UNDECIDED** quests at your
   stops. Fix them and call it again until it's clean.
 - In game the addon only catches what you missed: it adds good quests on the route by itself and logs
   `extra_quest`. Seeing those in the log means the last plan had a hole.

@@ -333,9 +333,10 @@ end
 function Trainer.ReadServices()
 	local list, skills = {}, {}
 	for i = 1, (GetNumTrainerServices and GetNumTrainerServices() or 0) do
-		local name, sub, kind = GetTrainerServiceInfo(i)
+		-- Forever's order (Blizzard_TrainerUI, build 71346); Classic's was name, rank, category
+		local name, kind, _, level, sub = GetTrainerServiceInfo(i)
 		local cost = GetTrainerServiceCost and GetTrainerServiceCost(i) or 0
-		local level = GetTrainerServiceLevelReq and GetTrainerServiceLevelReq(i) or 0
+		level = level or GetTrainerServiceLevelReq and GetTrainerServiceLevelReq(i) or 0
 		list[#list + 1] = { name = name, sub = sub, kind = kind, cost = cost, level = level }
 		local line = GetTrainerServiceSkillLine and GetTrainerServiceSkillLine(i)
 		if line then skills[#skills + 1] = line end

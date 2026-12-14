@@ -20,7 +20,7 @@ from pathlib import Path
 from mcp.server.mcpserver import Image, MCPServer
 from mcp.types import ToolAnnotations
 
-from . import bnet, clients, coach, db, everlook, game, travel, wowpaths
+from . import bnet, clients, coach, db, everlook, game, route, travel, wowpaths
 from . import lookup as lk  # the module; `lookup` is the tool below
 
 ROOT = Path(__file__).resolve().parents[2]          # repo / package root (has docs/, tools/)
@@ -218,7 +218,7 @@ def get_plan() -> dict:
 def set_plan(message: str, waypoints: list[dict], tips: list[str] | None = None,
              skip_quests: dict[str, str] | None = None, sell_plan: dict[str, dict] | None = None,
              keep_existing_lists: bool = True, max_level: int | None = None,
-             allow_unverified_quests: bool = False) -> str:
+             allow_unverified_quests: bool = False, lore: dict[str, str] | None = None) -> str:
     """Write the plan the in-game arrow follows (player must /reload after).
 
     waypoints: ordered list of {title, zone, x, y, note?, pickup?|done?|turnin?|minLevel?|travel?}.
@@ -234,6 +234,10 @@ def set_plan(message: str, waypoints: list[dict], tips: list[str] | None = None,
       The addon never vendors an item a quest in the log needs, an item that starts a quest, or a
       reagent for a recipe within 100 skill of the character's professions; such vendor marks are warned.
     keep_existing_lists: merge skip_quests/sell_plan/tips into the current ones instead of replacing.
+    lore: {"<questID>": "one or two sentences"} for the quests in this plan: who these people are and why it
+      matters, read aloud (when /rob voice is on) and shown in the quest story as the player accepts it.
+      Your own words, from the quest text (quest_story, quest_details) or a source you read; no guesses,
+      no spoilers, no instructions (the voice already says the task). At most 400 characters each.
     max_level: when the player passes this level the addon says the plan is outleveled and asks for a new one.
     Every quest ID is checked against Blizzard's official Forever data when API keys are set up:
     unknown IDs are refused (allow_unverified_quests=True overrides), mismatched titles are warned.
@@ -256,7 +260,7 @@ def set_plan(message: str, waypoints: list[dict], tips: list[str] | None = None,
     with contextlib.suppress(Exception):  # location check is best effort
         warns += everlook.check_waypoints(waypoints)
     with contextlib.suppress(Exception):  # no baked data: nothing to check
-        warns += db.item_start_pickups(waypoints)
+        warns += db.item_start_pickups(waypoints) + db.dungeon_steps(waypoints)
     with contextlib.suppress(Exception):  # no character synced yet
         warns += db.sell_plan_conflicts(sell_plan or {}, db.who())
     with contextlib.suppress(Exception):  # no character synced yet: no reports
@@ -266,10 +270,16 @@ def set_plan(message: str, waypoints: list[dict], tips: list[str] | None = None,
     sell = dict(cur["sell_plan"]) if keep_existing_lists else {}
     skip.update({int(k): v for k, v in (skip_quests or {}).items()})
     sell.update({int(k): v for k, v in (sell_plan or {}).items()})
+    tales = dict(cur.get("lore") or {}) if keep_existing_lists else {}
+    for k, v in (lore or {}).items():     # re-added last, so the newest survive the cap
+        tales.pop(int(k), None)
+        tales[int(k)] = v
+    for i in route.used(waypoints):       # in the plan now, so no longer skipped
+        skip.pop(i, None)
     new_tips = list(tips or [])
     path = game.write_plan({"bars": cur.get("bars"), "macros": cur.get("macros"), "focus": cur.get("focus"), "max_level": max_level, "message": message, "waypoints": waypoints, "tips": new_tips,
                             "skip_quests": {k: (v if isinstance(v, str) else "skip") for k, v in skip.items()},
-                            "sell_plan": sell})
+                            "sell_plan": sell, "lore": tales})
     out = f"Plan written to {path} ({len(waypoints)} waypoints). Tell the player to type /reload in game."
     if warns:
         out += "\nCheck these (Blizzard data):\n" + "\n".join(warns)
@@ -280,6 +290,11 @@ def set_plan(message: str, waypoints: list[dict], tips: list[str] | None = None,
             home = None
         if home:
             out += f"\nThe plan mentions hearthing: this character's hearthstone is set to {home}. Fix the plan if it says otherwise."
+    trips: list[str] = []
+    with contextlib.suppress(Exception):  # no character synced yet: nothing to check
+        trips = route.problems(waypoints, db.who(None))
+    if trips:
+        out += "\nSTACKING AND LEVEL - fix these and call set_plan again, unless there's a good reason:\n" + "\n".join(trips)
     missed = _undecided(waypoints, skip)
     if missed:
         out += ("\nUNDECIDED quests at this plan's stops - add each one or put it in skip_quests, then call set_plan again:\n"
@@ -470,7 +485,11 @@ def recommend_zones(character: str | None = None, limit: int = 6) -> dict:
     if top:
         ids = [q["id"] for q in db.available_quests(w, top, 2, limit=200) if q["kind"] not in ("dungeon", "group")]
         batch = [g for g in db.same_area_groups(ids, w) if len(g) > 1][:6]
-    return {"zones": zones, "same_place_groups_in_top_zone": batch}
+    out = {"zones": zones, "same_place_groups_in_top_zone": batch}
+    if not zones or zones[0].get("thin"):
+        out["note"] = ("Solo quests are thin at this level: no zone has three. Do the ones listed, and suggest a "
+                       "dungeon run with all its quests: " + (", ".join(db.dungeons_for(w)) or "see /rob dungeons"))
+    return out
 
 
 @mcp.tool(annotations=READ)

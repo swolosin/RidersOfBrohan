@@ -12,6 +12,21 @@ test that seems to need that is a bug in this plan.
 **Release** marks the tests a release needs (QA_PLAN.md, "Entry and exit"). The others are for
 the change you're testing.
 
+## First time? These ten steps (about 20 minutes)
+
+1. Close WoW completely and start it again (new addon files load only at game start). Log in: no error popup.
+2. `/rob`: a short "Start here" list. `/rob selftest`: note any FAIL line ("Questie not loaded" is fine).
+3. Follow the arrow to one quest, take it, do it, hand it in. Did it ever send you somewhere silly?
+4. Type `/rob wrong` at a spot that's empty, then `/rob wrong undo`: the arrow moves on, then comes back.
+5. `/rob voice on`, then open and accept a quest: the quest is read, then your task and who takes it back.
+6. Cross into a zone or town you haven't been in since: its name and a few lines of lore, once.
+7. Visit your class trainer (tick "Unavailable" in its filter), close it, `/rob train`: the spells and cost match the window.
+8. Open any flight map, then `/rob flights`: no path you already have is listed as missing.
+9. `/rob panel`: the companion window shows, drags and hides.
+10. `/rob off`: silence. `/rob on`: back. Then `/rob sync`, and send what you noticed.
+
+The rest of this file is the full list, for a release or for checking one feature.
+
 ## 0. Before you start (on the machine)
 
 | Id | Do | Expect |
@@ -26,7 +41,7 @@ the change you're testing.
 
 | Id | Do | Expect |
 |---|---|---|
-| S1 release | Log in with addons enabled. | No Lua error popup. `/rob` prints the help list, including `/rob camp` and `/rob prof`. |
+| S1 release | Log in with addons enabled. | No Lua error popup. `/rob` prints the short "Start here" list; `/rob help` prints every command, including `/rob camp` and `/rob prof`. |
 | S2 release | `/rob selftest` | Every line `ok`, or a reason you can explain (Questie and Auctionator lines are fine to fail if you don't use them). New lines: **mob levels data** says thousands of NPCs and "Young Wolf = 1-1"; **camping** shows unlocked true or false and a tip count; **profession coach** shows a tip count. |
 | S3 release | `/rob sync` (reloads the UI), then on the machine `python -I tools/read_state.py` (needs lupa, or run it with `uv run --directory mcp python -I ../tools/read_state.py`). | JSON with your character, `selftest`, and an empty or explainable `errors` list. Attach the `errors` part to the results file if it's not empty. |
 | S4 | Enter combat (fight anything) for 30 seconds with the arrow showing. | No error, no "action blocked" message, the arrow keeps pointing. |
@@ -48,7 +63,7 @@ Forever may have retuned some. Target each mob and compare its level with the ad
 | L3 | Any zone: target 5 more mobs that quests send you to, including one elite (gold dragon on the portrait). | Levels match; the elite is called a group quest by the guide (R4). |
 | L4 | A Forever-only zone or quest (Zephras Isle, Riverglades, Shen'dralas, Mount Hyjal, or a new quest in an old zone): follow the arrow to a quest mob whose note says "about level N". | The real level is within about 3 of N. Write down the mob, its real level and the N the note gave: these feed the next data fix. |
 
-## 3. Routing (what Steve asked for: the camp that fits your level, not the one 5 levels higher)
+## 3. Routing (the camp that fits your level, not the one 5 levels higher)
 
 | Id | Do | Expect |
 |---|---|---|
@@ -69,7 +84,7 @@ Forever may have retuned some. Target each mob and compare its level with the ad
 | R14 | Point the arrow at a turn-in (finish a quest) or a quest giver (a pickup), type `/rob wrong`. Log in an alt of the same faction near the same quest. | The turn-in or giver moves to another spawn of that NPC if our data has one; if not, the turn-in says "Return to the quest giver" with no arrow and the pickup is no longer offered. The alt sees the same (reports are account-wide). UNCONFIRMED: the map size the client gives (`/dump RidersOfBrohan.WrongSpots.MapSize(1436)` for Westfall) - write the two numbers down; nil means reports fall back to 1.2% of the map = 40 yards. |
 | R15 | On an AI plan step, `/rob wrong step is wrong`. Then `/rob wrong clear`. | The plan moves to the next step at once; undo would bring the step back. `/rob wrong clear` says how many it cleared. A manual `/rob way` target or a route "Travel to" goal says "Nothing to mark". |
 | T1 | Set your hearthstone at an innkeeper, then `/rob sync` (or `/dump RidersOfBrohan.char.bind`). | `bind` has the inn's name, a map and x/y at the innkeeper, how = innkeeper. UNCONFIRMED: that Forever sends `HEARTHSTONE_BOUND`; if bind is empty, write it down. |
-| T2 | Hearth somewhere (any inn), wait 10 seconds after you arrive, `/dump RidersOfBrohan.char.bind`. | how = hearth and x/y where you landed. UNCONFIRMED: the Hearthstone spell ID 8690 on Forever. If it stays empty, note the spell ID from `/rob selftest` or an addon that shows it. |
+| T2 | Hearth somewhere (any inn), wait 10 seconds after you arrive, `/dump RidersOfBrohan.char.bind`. | how = hearth and x/y where you landed. Seen working 2026-12-13 (build 71346, spell 8690). |
 | T3 release | Point the arrow at something across the zone or 2 zones away (`/rob way Redridge Mountains 30 60` from Stormwind with flight paths known), then `/rob travel`. | "Travel to ...": yards away, "Fastest: ..." and the other ways with rough times. With the hearthstone on cooldown it says "ready in N min" and doesn't pick it. A target on another continent says no boat times, only the hearthstone; with no timed way it says why (no Hearthstone, inn not placed, inn on another continent, or on cooldown). One line came by itself when the target was set (if a flight or hearth saved 2+ minutes); `/rob travel off` stops it. |
 | T4 (UNCONFIRMED) | Ride your mount for a few seconds (not on a flight), then `/rob selftest`. | The "travel planner" line says ground speed above 7 yd/s with "(mount seen)": 60% mount about 11.2, 100% about 14. If it stays 7.0 while mounted, Forever's `GetUnitSpeed` differs: write down what it shows. |
 | T5 (UNCONFIRMED) | Time one flight with a stopwatch, from pressing the destination to landing, and note the two flight masters. | Write down the seconds. The planner assumes 32 yd/s over the straight line x 1.25 plus 30 s; the result decides `L.TRAVEL.fly`. |
@@ -189,6 +204,9 @@ line "text to speech" says whether this client has it and which call works: writ
 | V7 | `/rob story` after accepting a chain quest. | The chain line, the goal, "How you got here:" with the earlier quests and a line of their text. The window's "Quest story" section shows the same. |
 | V8 | With Forever TTS (VoiceOver) or SpeakStone also enabled: open and accept a quest. | You hear the quest text once (theirs), then our chain lines. Write down the folder name of the voice addon you have (`/rob selftest` line "text to speech" names it if we noticed it). |
 | V9 | `/rob voice off`. | Silence. The journal still fills (`/rob story` still works). |
+| V9a | Voice on: fly or walk into a zone or town you haven't heard about yet. Leave and come back. | Its name and lore, once, after whatever is being read. Not in a fight or on a flight. `/rob voice lore off` stops it. |
+| V9b | Voice on: `/rob ask tell me about the Night Watch`, wait for the notification, `/reload`. | The answer is printed and read aloud ("Your AI says: ..."). |
+| V9c | Ask your AI for a plan (it can add lore per quest), `/reload`, voice on, accept a quest from the plan. | One or two sentences of lore first, then your task. `/rob story` shows them too. |
 | V10 | Voice on: open a quest, and while it reads, open another quest (or close and reopen). | The new quest is read from its title; no line of it is skipped. |
 | V11 | Voice on, ideally on a laggy connection: open a quest and accept it at once. | The reading carries on after the window closes; declining a quest still stops it (within about 1.5 s). |
 
@@ -227,10 +245,9 @@ kills give the party no XP when a member is more than 12 levels above the mob (B
 
 ## 7f. Class training budget (`Modules/Trainer.lua`; new file, so restart the game once)
 
-Read-only: the addon reads the trainer window you open and never buys. UNCONFIRMED until this section
-passes: that a class trainer's list comes through `GetTrainerServiceInfo` / `GetTrainerServiceCost` /
-`GetTrainerServiceLevelReq` on Forever, that its category tokens are "available" / "unavailable" /
-"used", that an unknown trainer's service skill lines equal your spellbook tab names, Riding's skill
+Read-only: the addon reads the trainer window you open and never buys. `GetTrainerServiceInfo`'s order
+(name, "available" / "unavailable" / "used", icon, level, rank, category) comes from Blizzard's own trainer
+window on Forever (build 71346). UNCONFIRMED until this section passes: that an unknown trainer's service skill lines equal your spellbook tab names, Riding's skill
 line ID (762), and the rough per-level estimate used before your first visit (Classic numbers).
 
 | Id | Do | Expect |

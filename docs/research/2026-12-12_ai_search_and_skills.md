@@ -1,6 +1,6 @@
 # Letting the connected AI look things up (2026-12-12)
 
-Steve's ask: the AI helping the player should be able to search for things, with notes or skill files
+The ask: the AI helping the player should be able to search for things, with notes or skill files
 so it knows where to go, how to research, and that it's for WoW Forever.
 
 ## What the AI can search now

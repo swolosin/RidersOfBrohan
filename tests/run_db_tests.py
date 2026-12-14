@@ -177,6 +177,17 @@ zk = [int(z.map) for z in DB.ZoneOverview(w20, none, none, 1433).values()]   # s
 check("zone picks from Redridge at 20 stay in the Eastern Kingdoms first", zk and DB.CONTINENT[zk[0]] == 2, zk[:5])
 check("cities aren't questing zones", not any(DB.CITY[m] for m in zk), zk)
 check("zone factor: stay > same continent > sea", DB.ZoneFactor(1433, 1433) > DB.ZoneFactor(1431, 1433) > DB.ZoneFactor(1440, 1433))
+# a level with no zone of 3+ solo quests still gets the zones with one or two, marked thin
+every = lua.table_from({int(i): True for i in ns.quests})
+keep = [int(i) for i in DB.Available(w20, none, none, lua.table_from({"above": 0})).values()
+        if DB.QuestKind(ns.quests[i]) == "kill" and ns.quests[i].l >= 19 and DB.Area(ns.quests[i], w20) is not None
+        and DB.Area(ns.quests[i], w20).map not in list(DB.CITY.keys())][:1]
+for i in keep:
+    every[i] = None
+few = list(DB.ZoneOverview(w20, every, none).values())
+check("zones: one quest left -> still named, marked thin", len(few) >= 1 and all(z.thin for z in few) and not any(z.thin for z in zones), len(few))
+check("npc name follows the live client (Fixes.lua)", ns.npcs[14721].n == "Field Marshal Stonebridge")
+
 # prerequisites the way the game checks them (QuestieQuests.lua, Fixes.lua; spot check 2026-12-12)
 tauren = lua.eval('{ class = "WARRIOR", race = "Tauren", faction = "H", level = 22 }')
 did235 = lua.eval("{ [235] = true }")

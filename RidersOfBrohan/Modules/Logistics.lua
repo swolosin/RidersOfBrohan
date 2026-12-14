@@ -86,14 +86,13 @@ function L.Unlearned(masters, learned, said, dist)
 	return best, bestD
 end
 
--- Is a node from C_TaxiMap.GetAllTaxiNodes one you know? isUndiscovered when the client sends it.
--- Otherwise state, retail's Enum.FlightPathState: 0 current and 1 reachable are known; 2 (unreachable)
--- is ambiguous without isUndiscovered (retail also marks undiscovered nodes that way), so it counts as
--- unknown: a stray reminder for a known but unconnected path beats never reminding at all.
--- The Forever enum dump doesn't list the members: UNCONFIRMED (in-game test R8 records them).
-function L.NodeKnown(n)
-	if n.isUndiscovered ~= nil then return not n.isUndiscovered end
-	return n.state == nil or n.state == 0 or n.state == 1
+-- Is a node from C_TaxiMap.GetAllTaxiNodes one you know? Its state is Enum.FlightPathState: 0 current
+-- and 1 reachable are known. 2 (unreachable) is either one you haven't discovered or one that doesn't
+-- connect from here: undiscovered = { [nodeID] = bool } tells them apart (C_TaxiMap.GetTaxiNodesForMap's
+-- isUndiscovered). Without an answer it counts as unknown: a stray reminder beats never reminding.
+function L.NodeKnown(n, undiscovered)
+	if n.state == nil or n.state == 0 or n.state == 1 then return true end
+	return undiscovered ~= nil and n.nodeID ~= nil and undiscovered[n.nodeID] == false
 end
 
 -- Has a flight map on this continent been opened? (flight maps show one continent at a time)
@@ -115,7 +114,7 @@ L.TRAVEL = {
 	far = 1500,         -- yd: the nudge only looks at targets at least this far
 	save = 120,         -- s: and only when a flight or the hearthstone beats the straight way by this much
 	hearthItem = 6948,  -- the Hearthstone's item ID
-	hearthSpell = 8690, -- the spell it casts (we record where it took you). UNCONFIRMED for Forever
+	hearthSpell = 8690, -- the spell it casts (we record where it took you). Seen working on Forever 2026-12-13
 	maxSpeed = 21,      -- yd/s: a mount speed read from the client is capped here (guards odd readings)
 }
 
@@ -286,9 +285,7 @@ end
 -- Game side -----------------------------------------------------------------------------------
 local QD = function() return ns.QuestData end
 
--- The log's size as the client reports it. UNCONFIRMED: on the retail engine
--- GetMaxNumQuestsCanAccept may answer the engine's 35 rather than Forever's own cap (one source says
--- 40); /rob selftest shows the number and in-game test R7 records the real one.
+-- The log's size as the client reports it: 40 on Forever (/rob selftest, 2026-12-13, build 71346).
 function L.LogMax()
 	local Q = C_QuestLog
 	for _, f in ipairs({ "GetMaxNumQuestsCanAccept", "GetMaxNumQuests" }) do
@@ -381,11 +378,16 @@ ns:On("TAXIMAP_OPENED", function()
 	local mapID = GetTaxiMapID()
 	local ok, list = pcall(C_TaxiMap.GetAllTaxiNodes, mapID)
 	if not (ok and type(list) == "table" and mapID) then return end
+	local undiscovered = {}
+	if C_TaxiMap.GetTaxiNodesForMap then
+		local ok2, all = pcall(C_TaxiMap.GetTaxiNodesForMap, mapID)
+		for _, n in ipairs(ok2 and type(all) == "table" and all or {}) do undiscovered[n.nodeID] = n.isUndiscovered end
+	end
 	local nodes = {}
 	for _, n in ipairs(list) do
 		local p = n.position
 		local x, y = p and (p.x or (p.GetXY and p:GetXY())), p and (p.y or (p.GetXY and select(2, p:GetXY())))
-		if x and y then nodes[#nodes + 1] = { x = x, y = y, known = L.NodeKnown(n) } end
+		if x and y then nodes[#nodes + 1] = { x = x, y = y, known = L.NodeKnown(n, undiscovered) } end
 	end
 	for mid in pairs(L.MatchNodes(nodes, mapID, Masters(), ns.Map.World)) do learned[mid] = true end
 	-- from now on "you don't have this flight path" means it on this continent: the map showed every

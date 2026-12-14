@@ -20,6 +20,7 @@ it to find gaps, loops and bad camps, then check those in game.
 
 What it flags:
   gaps          levels where no zone has 3+ quests for you (the guide sends you to dungeons/grinding)
+  thin levels   only zones with one or two solo quests are left: a good time for a dungeon
   hard camps    the best spot for a quest is still hard (+2/+3) or deadly (+4) when you take it
   loops         a quest whose next part is worked at the same place (ReturnsHere): the guide should
                 tell you before you walk back to town
@@ -102,6 +103,7 @@ def walk(race: str, faction: str, cls: str, start: int, lua, ns, log: bool = Fal
     zone = start
     path: list[list] = []  # [map, level in, level out, quests]
     gaps, hard, loops, left = [], [], [], []
+    thin: set[int] = set()  # levels where only 1-2 quest zones were left
     xp_q = xp_k = 0
     quests_done = 0
     steps = 0
@@ -121,9 +123,9 @@ def walk(race: str, faction: str, cls: str, start: int, lua, ns, log: bool = Fal
         a = (q.k or q.it) and DB.Area(q, w)
         return int((a and a.map) or (q.el and q.el[1]) or (q.sl and q.sl[1]) or 0)
 
-    def here(w):
+    def here(w, above=2):
         out = []
-        for i in DB.Available(w, done_t, None, lua.table_from({"above": 2})).values():
+        for i in DB.Available(w, done_t, None, lua.table_from({"above": above})).values():
             q = ns.quests[i]
             if DB.QuestKind(q) in ("dungeon", "group"):
                 continue
@@ -142,7 +144,7 @@ def walk(race: str, faction: str, cls: str, start: int, lua, ns, log: bool = Fal
         if len(ids) < 1:
             zones = list(DB.ZoneOverview(w, done_t, None, zone).values())
             # the zone we just finished can come back on top with one or two leftovers; skip it
-            zones = [z for z in zones if int(z.map) != zone or z.quests >= 3]
+            zones = [z for z in zones if int(z.map) != zone or z.quests >= 3 or z.thin]
             if not zones:
                 # nothing to quest at this level: count it and grind one level
                 if not gaps or gaps[-1][1] != level:
@@ -156,7 +158,9 @@ def walk(race: str, faction: str, cls: str, start: int, lua, ns, log: bool = Fal
                 path[-1][2] = level
                 zone = nxt
                 path.append([zone, level, level, 0])
-            ids = here(w)
+            ids = here(w, 3 if zones[0].thin else 2)
+            if zones[0].thin:
+                thin.add(level)
             if not ids:
                 gain(XP_TO_NEXT[level] - xp)
                 continue
@@ -195,7 +199,7 @@ def walk(race: str, faction: str, cls: str, start: int, lua, ns, log: bool = Fal
             left.append((ns.zones[z] if ns.zones else z, lout, cnt))
     if log:
         print(race, faction, cls, [(ns.zones[p[0]] if ns.zones else p[0], p[1], p[2], p[3]) for p in path])
-    return {"race": race, "faction": faction, "cls": cls, "path": path, "gaps": gaps, "hard": hard, "loops": loops, "left": left,
+    return {"race": race, "faction": faction, "cls": cls, "path": path, "gaps": gaps, "hard": hard, "loops": loops, "left": left, "thin": sorted(thin),
                 "level": level, "quests": quests_done, "xp_q": xp_q, "xp_k": xp_k, "steps": steps, "crossings": crossings}
 
 
@@ -233,11 +237,11 @@ def render(runs: list[dict], cq: dict) -> str:
          "so real players level faster than this (mobs on the way, rested XP, dungeons). Read it for gaps, loops",
          "and bad camps; check those in game (`docs/QA/IN_GAME_TEST_PLAN.md`, section 3).", "",
          "## Summary", "",
-         "| Start | Reached | Quests | Zone changes | Boat/zeppelin trips | Grind levels | Hard/deadly camps | Next part at the same place |",
-         "|---|---|---|---|---|---|---|---|"]
+         "| Start | Reached | Quests | Zone changes | Boat/zeppelin trips | Grind levels | Thin levels | Hard/deadly camps | Next part at the same place |",
+         "|---|---|---|---|---|---|---|---|---|"]
     for r in runs:
         o.append(f"| {r['race']} {r['cls'].title()} | {r['level']} | {r['quests']} | {len(r['path']) - 1} | {r['crossings']} | "
-                 f"{len(r['gaps'])} | {len(r['hard'])} | {len(r['loops'])} |")
+                 f"{len(r['gaps'])} | {len(r['thin'])} | {len(r['hard'])} | {len(r['loops'])} |")
     for r in runs:
         o += ["", f"## {r['race']} {r['cls'].title()} ({'Alliance' if r['faction'] == 'A' else 'Horde'})", "",
               "Zones in order (level in → out, quests done there):", ""]
@@ -245,6 +249,8 @@ def render(runs: list[dict], cq: dict) -> str:
         if r["gaps"]:
             o += ["", "Levels with no zone of 3+ quests (grind or dungeons): " +
                   ", ".join(str(g[1]) for g in r["gaps"])]
+        if r["thin"]:
+            o += ["", "Levels with only one or two solo quests a zone (a good time for a dungeon): " + ", ".join(map(str, r["thin"]))]
         if r["hard"]:
             o += ["", "Quests whose best camp is above you when you take them (first 12):", ""]
             for lv, qid, qn, mob, lo, hi, fit, est in r["hard"][:12]:

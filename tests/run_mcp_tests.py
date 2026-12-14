@@ -369,7 +369,10 @@ with tempfile.TemporaryDirectory() as tmp:
     # _clear never recurses into a link's target (a dev link must not delete the repo)
     tgt = home / "linktarget"
     (tgt / "keep").mkdir(parents=True)
-    os.symlink(tgt, addons / ".lnk", target_is_directory=True)
+    try:
+        os.symlink(tgt, addons / ".lnk", target_is_directory=True)
+    except OSError:     # Windows without admin or developer mode: a junction is what the installer meets there anyway
+        subprocess.run(["cmd", "/c", "mklink", "/J", str(addons / ".lnk"), str(tgt)], check=True, capture_output=True)
     inst._clear(addons / ".lnk")
     check("installer: clearing a link leaves its target alone", (tgt / "keep").is_dir() and not (addons / ".lnk").exists())
     # read-only leftovers (Windows read-only attribute, read-only folder) are removed on retry
@@ -882,6 +885,44 @@ with tempfile.TemporaryDirectory() as tmp, mock.patch.object(game, "NOTES", path
         out = server.set_plan("hi", [{"title": "b", "zone": "Duskwood", "x": 2, "y": 2, "travel": True}])
     check("set_plan: Battle.net error still writes the plan", "Plan written" in out and "401" in out and game.read_plan()["message"] == "hi", out)
 
+# lore for the plan's quests: kept between plans, short, plain text, capped
+with tempfile.TemporaryDirectory() as tmp, mock.patch.object(game, "NOTES", pathlib.Path(tmp) / "Plan.lua"), \
+     mock.patch.object(server.bnet, "available", return_value=False), mock.patch.object(server.everlook, "check_waypoints", return_value=[]), \
+     mock.patch.object(server, "_undecided", return_value=[]):
+    step = [{"title": "b", "zone": "Duskwood", "x": 2, "y": 2, "travel": True}]
+    server.set_plan("one", step, lore={"57": "The watch\nstands |cffalone."})
+    server.set_plan("two", step, lore={"58": "Second."})
+    p = game.read_plan()
+    check("plan lore: kept when a new plan adds more, newlines and colour codes gone", p["lore"] == {57: "The watch stands cffalone.", 58: "Second."}, p["lore"])
+    server.set_focus(map="nearby")
+    check("plan lore: survives a focus change", set(game.read_plan()["lore"]) == {57, 58})
+    with contextlib.suppress(ValueError):
+        server.set_plan("three", step, lore={"59": "x" * 401})
+    check("plan lore: too long is refused, the old plan stays", game.read_plan()["message"] == "two")
+    server.set_plan("four", step, keep_existing_lists=False)
+    check("plan lore: dropped with the other lists", game.read_plan()["lore"] == {})
+check("plan lore: the newest are kept", list(game.validate_lore(dict.fromkeys(range(100), "t"))) == list(range(40, 100)))
+
+# levels where no zone has three solo quests: say so, and which dungeon fits
+from wowguide_mcp import db as _db  # noqa: E402
+
+dung = _db.dungeons_for({"level": 50, "faction": "A"})
+check("dungeons for a level", any(d.startswith("Maraudon") for d in dung) and _db.dungeons_for({"level": 13, "faction": "A"}) == [], dung)
+with mock.patch.object(server, "_who", return_value={"level": 50, "faction": "A"}), mock.patch.object(_db, "zone_overview", return_value=[]):
+    got = server.recommend_zones()
+check("recommend_zones: thin levels suggest a dungeon", "Maraudon" in got.get("note", ""), got)
+
+# the game cache reader (tools/check_cache.py) on a made-up file
+import struct  # noqa: E402
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "tools"))
+import check_cache  # noqa: E402
+
+wdb = b"BOMW" + struct.pack("<5I", 71346, 0, 0, 0, 0) + b"".join(
+    struct.pack("<II", i, len(t)) + t for i, t in ((1, b"\x01\x02Old Man\x00"), (2, b"\x01New Name\x00"), (3, b"Nobody\x00"))) + struct.pack("<II", 0, 0)
+check("cache: build, same, different and unknown names", check_cache.build(wdb) == 71346
+      and check_cache.compare(wdb, {1: "Old Man", 2: "Other"}.get) == (1, [(2, "Other", "New Name")], 1), check_cache.compare(wdb, {1: "Old Man", 2: "Other"}.get))
+
 # Battle.net trouble never costs the player their plan
 with mock.patch.object(bnet, "quest", side_effect=OSError("network down")):
     errs, warns = bnet.check_waypoints([{"title": "x", "zone": "Duskwood", "x": 1, "y": 1, "pickup": 56}])
@@ -954,6 +995,35 @@ with tempfile.TemporaryDirectory() as tmp, mock.patch.object(game, "load_charact
     check("local: quest log and nearby quests offered", cand[56]["need"] == ["do", "turnin"] and cand[165]["need"] == ["turnin"] and 163 in cand, list(cand))
     check("local: every offered quest has known places", all(q["end"] and (q["spot"] or "do" not in q["need"]) for q in cand.values()))
     check("local: item-started quests aren't offered", not {79362, 96137} & set(cand))
+    from wowguide_mcp import db as _db
+    warned = _db.dungeon_steps([{"pickup": [377, 56]}, {"done": 377}, {"turnin": 377}, {"pickup": 389}])
+    check("set_plan warns about dungeon quests, not turn-ins or errands", len(warned) == 2 and all("377" in w for w in warned), warned)
+    # stacking and pacing
+    from wowguide_mcp import route
+    W = dict(_db.who("Test"), xp=0, xpMax=29400)
+    at = lambda q, k: {x: _db.quest_summary(q)[k][x] for x in ("zone", "x", "y")}  # noqa: E731
+    take = lambda q: dict(at(q, "start"), pickup=q)  # noqa: E731
+    back = lambda q: dict(at(q, "end"), turnin=q)  # noqa: E731
+    spot = lambda q, d=0: {**{x: _db.objective_spot(q)[x] for x in ("zone", "x", "y")}, "done": q, "x": _db.objective_spot(q)["x"] + d}  # noqa: E731
+    bad = [take(56), spot(56), back(56), take(90), spot(90), back(90)]
+    r = route.problems(bad, W)
+    check("route: second trip for a quest that was there the first time", any("90" in x and "step 1 already" in x for x in r), r)
+    check("route: follow-up quest is a fair second trip", not route.problems([take(56), spot(56), back(56), take(57), spot(57), back(57)], dict(W, level=24)),
+          route.problems([take(56), spot(56), back(56), take(57), spot(57), back(57)], dict(W, level=24)))
+    r = route.problems([take(56), take(90), spot(56), spot(90), dict(spot(56, 1), done=101), back(56)], dict(W, in_log=[101]))
+    check("route: same area twice", any("101" in x and "one trip" in x for x in r), r)
+    r = route.problems([take(57)], dict(W, level=19))
+    check("route: too high for the player", len(r) == 1 and "Too hard alone" in r[0], r)
+    r = route.problems([take(57)], dict(W, level=17))
+    check("route: can't be picked up yet", len(r) == 1 and "before level 18" in r[0], r)
+    r = route.problems([take(56), spot(56), back(56), take(57)], dict(W, level=23, xp=29000))
+    check("route: levels gained on the way count", not r, r)
+    t2 = route.tidy([take(56), spot(56), take(90), spot(90), dict(spot(56, 1), done=101), back(56), back(90)])
+    check("route: tidy makes it one trip", [next(iter([k for k in ("pickup", "done", "turnin") if k in x])) + str(x.get("pickup") or x.get("done") or x.get("turnin"))
+          for x in t2] == ["pickup56", "pickup90", "done56", "done101", "done90", "turnin56", "turnin90"], t2)
+    server.set_plan(message="m", waypoints=[dict(take(56), title='x')], skip_quests={"56": "no", "90": "no"})
+    check("set_plan: a quest in the plan is no longer skipped", set(map(int, game.read_plan()["skip_quests"])) == {90}, game.read_plan()["skip_quests"])
+    (pathlib.Path(tmp) / "Plan.lua").unlink()
     b = local_ai.brief(CHAR, cand)
     check("local: briefing is short and names the zone", len(b) < 9000 and "in Duskwood" in b, len(b))
     adv = server.coach_advice()

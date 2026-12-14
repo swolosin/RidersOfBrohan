@@ -1,6 +1,7 @@
 -- Where to go for a quest, for the arrow (Guide.lua). Our own data (RidersOfBrohan_Data) first;
 -- Questie only as a fallback when our data addon isn't loaded. Same answers either way:
---   NearestForQuest(id)  -> best unfinished objective for your level and position, or nil
+--   NearestForQuest(id)  -> best unfinished objective for your level and position; or nil + why:
+--                           "dungeon" (needs a group) or "unknown" (our data has no place for it)
 --   ObjectiveSpots(id)   -> every objective spot, best first (mob level, fit, elite on each)
 --   FinisherForQuest(id) -> turn-in NPC
 --   AvailableQuests(level, max) -> { questID, name, level, target } for quests you can pick up
@@ -138,12 +139,28 @@ local function Unmarked(id, kind, t)
 	return t
 end
 
+-- anything left to kill or collect?
+local function WorkLeft(id, q)
+	local p = ns.Pins.Progress(id)
+	for i in ipairs(q.k or {}) do if not p.kills[i] then return true end end
+	for _, it in ipairs(q.it or {}) do if not p.items[it[1]] then return true end end
+	return false
+end
+
 function L.NearestForQuest(id)
 	if Ours() then
+		local q = ns.QuestData.Quest(id)
+		if not q then return nil, "unknown" end
+		local errand = not q.k and not q.it -- nothing to kill or collect
+		if q.im and not (errand and q.e ~= q.s) then return nil, "dungeon" end
 		local spots, dropped = Spots(id)
 		if #spots > 0 then return Copy(spots[1]) end
-		if dropped > 0 then return nil end -- every spot left was marked wrong: no arrow beats a wrong one
-		return L.FinisherForQuest(id) -- "talk to" / delivery quests: the destination is the objective
+		if dropped > 0 then return nil, "unknown" end -- every spot left was marked wrong: no arrow beats a wrong one
+		-- Only "talk to" / delivery quests have the turn-in NPC as their goal. Work we can't place, or an
+		-- errand that ends where it started (go look at something), is never "back at the quest giver"
+		-- (2026-12-12: Crime and Punishment, a Stockade quest, pointed at Millstipe).
+		if (errand and q.e ~= nil and q.e == q.s) or (not errand and WorkLeft(id, q)) then return nil, "unknown" end
+		return L.FinisherForQuest(id)
 	end
 	return Unmarked(id, "objective", ns.Questie and ns.Questie.NearestForQuest(id))
 end

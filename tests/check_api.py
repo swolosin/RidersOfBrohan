@@ -12,7 +12,10 @@ Blizzard_Deprecated shims that Blizzard will remove. This check reads tests/data
   2. a read_global is a deprecated shim, or is not used anywhere (keep the list honest),
   3. the code calls a C_Namespace.Function the client doesn't have,
   4. the code listens for an event the client doesn't send (ns:On / RegisterEvent),
-  5. the code reads an Enum type or Enum member the client doesn't define.
+  5. the code reads an Enum type or Enum member the client doesn't define,
+  6. the code passes too few or too many arguments to a documented function, takes more values than it
+     returns, or an event handler takes more than the event carries (tests/data/forever_signatures.txt),
+  7. the values of an undocumented function are taken in the wrong order (RETURNS below).
 
 Blizzard's own Lua (FrameXML) globals aren't in the C-side dump, so each one we use is listed in
 FRAMEXML below with the wow-ui-source file (branch forever) that defines it.
@@ -27,6 +30,7 @@ from lupa import lua51
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "tests" / "data" / "forever_api.txt"
+SIGNATURES = ROOT / "tests" / "data" / "forever_signatures.txt"
 CODE_DIRS = [ROOT / "RidersOfBrohan"]
 CODE_FILES = [ROOT / "RidersOfBrohan_Data" / "API.lua", ROOT / "RidersOfBrohan_Data" / "Fixes.lua"]
 
@@ -53,6 +57,21 @@ FRAMEXML = {
     "LOOT_ITEM_SELF": "GlobalStrings", "LOOT_ITEM_SELF_MULTIPLE": "GlobalStrings",
     "LOOT_ITEM_PUSHED_SELF": "GlobalStrings", "LOOT_ITEM_PUSHED_SELF_MULTIPLE": "GlobalStrings",
     "LOOT_ITEM_CREATED_SELF": "GlobalStrings", "LOOT_ITEM_CREATED_SELF_MULTIPLE": "GlobalStrings",
+}
+
+# Functions Blizzard doesn't document, with their return values in the order Blizzard's own Forever UI
+# reads them (github.com/Gethe/wow-ui-source, branch forever, build 71346). Name our variables the same
+# ("_" skips one), so a wrong order shows: Classic's GetTrainerServiceInfo gave the rank second.
+RETURNS = {
+    "GetTrainerServiceInfo": "name kind texture level sub category",     # Blizzard_TrainerUI.lua
+    "GetTrainerServiceCost": "cost isProfession",
+    "GetAvailableQuestInfo": "isTrivial frequency isRepeatable isLegendary questID isImportant isMeta questInfoID",  # QuestFrame.lua
+    "GetActiveTitle": "title complete",
+    "GetActionInfo": "kind id subType",                                  # ActionButton.lua
+    "GetMacroInfo": "name icon body",                                    # Blizzard_MacroUI.lua
+    "GetNumMacros": "acct char",
+    "GetRepairAllCost": "cost can",                                      # MerchantFrame.lua
+    "GetInventoryItemDurability": "c m",                                 # EquipmentManager.lua
 }
 
 # Names our own code or the test stub sets up (not client API).
@@ -90,6 +109,88 @@ def code_text() -> str:
     files += sorted((ROOT / "RidersOfBrohan" / "Data").glob("*.lua"))
     files += CODE_FILES
     return "\n".join(strip_comments(f.read_text(encoding="utf-8", errors="replace")) for f in files if f.exists())
+
+
+def split_args(src: str, i: int) -> tuple[list[str], int] | None:
+    """The arguments of a call whose "(" is at src[i], and where it ends."""
+    depth, start, out, quote = 0, i + 1, [], None
+    for j in range(i, len(src)):
+        c = src[j]
+        if quote:
+            if c == quote and src[j - 1] != "\\":
+                quote = None
+        elif c in "\"'":
+            quote = c
+        elif c in "([{":
+            depth += 1
+        elif c in ")]}":
+            depth -= 1
+            if depth == 0:
+                last = src[start:j].strip()
+                return (out + [last] if last or out else []), j
+        elif c == "," and depth == 1:
+            out.append(src[start:j].strip())
+            start = j + 1
+    return None
+
+
+def check_signatures(code: str) -> int:
+    funcs, events = {}, {}
+    for line in SIGNATURES.read_text(encoding="utf-8").splitlines():
+        p = line.split()
+        if line.startswith("F "):
+            funcs[p[1]] = tuple(map(int, p[2:]))
+        elif line.startswith("E "):
+            events[p[1]] = int(p[2])
+    checked = 0
+    # local SB = C_SpellBook: check SB.X(...) too (names are per file, so the same alias must mean the same thing)
+    alias = {}
+    for a, b in re.findall(r"local (\w+) = (C_[A-Za-z]+)\s*(?:\n|$)", code):
+        alias.setdefault(a, set()).add(b)
+    for m in re.finditer(r"(?<![\w.:])((?:C_[A-Za-z]+|[A-Z][A-Za-z]*)(?:\.[A-Za-z]\w*)?)(\(|\s*,)", code):
+        name, sep = m.group(1), m.group(2)
+        space, dot, fn = name.partition(".")
+        if dot and len(alias.get(space, ())) == 1:
+            name = next(iter(alias[space])) + "." + fn
+        if name not in funcs or code[:m.start()].endswith("function "):
+            continue
+        need, most, rets = funcs[name]
+        if sep == "(":
+            got = split_args(code, m.end() - 1)
+            extra = 0
+        else:  # pcall(C_X.Y, args): the function is the first argument, ok the first value
+            at = code.rfind("pcall(", max(0, m.start() - 8), m.start())
+            if at < 0 or code[at + 6:m.start()].strip():
+                continue
+            got = split_args(code, at + 5)
+            extra = 1
+        if not got:
+            continue
+        args = got[0][extra:]
+        checked += 1
+        open_end = bool(args) and (args[-1] == "..." or args[-1].endswith(")"))  # may stand for several
+        if len(args) > most or (len(args) < need and not open_end):
+            problems.append(f"code: {name}({', '.join(args)}) passes {len(args)} argument(s); Forever takes {need}-{most}")
+        left = code[code.rfind("\n", 0, m.start()) + 1:m.start()]
+        lhs = re.search(r"(?:local |^\s*)([\w, ]+?)\s*=\s*(?:pcall\(\s*)?$", left)
+        alone = not re.match(r"\s*(,|or\b|and\b)", code[got[1] + 1:got[1] + 8])  # local a, b = F(), G()
+        # pcall gives an error message where there's no value
+        if lhs and alone and lhs.group(1).count(",") + 1 - extra > max(rets, extra):
+            problems.append(f"code: {lhs.group(1)} = {name}(...) takes {lhs.group(1).count(',') + 1 - extra} values; Forever returns {rets}")
+    for ev, params in re.findall(r"""ns:On\(\s*"([A-Z0-9_]+)"\s*,\s*function\(([^)]*)\)""", code):
+        if ev in events and "..." not in params:
+            checked += 1
+            names = [p.strip() for p in params.split(",") if p.strip()]
+            if len(names) - 1 > events[ev]:  # the first one is the event's name
+                problems.append(f"code: the {ev} handler takes ({params}); the event carries {events[ev]} value(s) after its name")
+    for fn, order in RETURNS.items():
+        want = order.split()
+        for lhs in re.findall(r"local ([\w, ]+?)\s*=\s*" + fn + r"\(", code):
+            checked += 1
+            for i, v in enumerate(x.strip() for x in lhs.split(",")):
+                if not v.startswith("_") and (i >= len(want) or (v in want and v != want[i])):
+                    problems.append(f"code: local {lhs} = {fn}(): value {i + 1} is {want[i] if i < len(want) else 'not there'}, not {v}")
+    return checked
 
 
 def luacheck_globals() -> tuple[list[str], list[str]]:
@@ -143,6 +244,8 @@ def main() -> int:
         elif m and f"{t}.{m}" not in members:
             problems.append(f"code: Enum.{t}.{m} doesn't exist on the Forever client")
 
+    checked = check_signatures(code)
+
     # The test stub may only fake what the real client has, or a test could pass on a removed API.
     stub = strip_comments((ROOT / "tests" / "wow_stub.lua").read_text(encoding="utf-8"))
     defined = set(re.findall(r"^function ([A-Za-z_][A-Za-z0-9_]*)\b", stub, re.M))
@@ -165,7 +268,7 @@ def main() -> int:
     build = re.search(r"build ([\d.]+)", DATA.read_text(encoding="utf-8").splitlines()[0])
     for p in problems:
         print("API  " + p)
-    print(f"{len(read_globals)} read_globals, {len(used_events)} events checked against the Forever client"
+    print(f"{len(read_globals)} read_globals, {len(used_events)} events, {checked} calls and handlers checked against the Forever client"
           f" (build {build.group(1) if build else '?'})")
     print("API check passed." if not problems else f"{len(problems)} API problem(s).")
     return 1 if problems else 0

@@ -185,8 +185,7 @@ function T.Run()
 		local L, n = ns.Logistics, 0
 		for _ in pairs(ns.char.flights or {}) do n = n + 1 end
 		local max = L.LogMax()
-		-- UNCONFIRMED: whether the reported size is Forever's cap or the engine's 35 (test R7)
-		return max ~= nil, ("log size %s (UNCONFIRMED as Forever's cap), %d quests in it; %d flight master(s) known%s; taxi API %s"):format(
+		return max ~= nil, ("log size %s, %d quests in it; %d flight master(s) known%s; taxi API %s"):format(
 			tostring(max), #ns.State.Quests(), n, (type(ns.char.flightsSeeded) == "table" and next(ns.char.flightsSeeded)) and "" or " (no flight map opened yet)",
 			tostring(C_TaxiMap ~= nil and C_TaxiMap.GetAllTaxiNodes ~= nil))
 	end)
@@ -194,7 +193,7 @@ function T.Run()
 		local L = ns.Logistics
 		local b, cd = L.Bind(), L.HearthCooldown()
 		local speed, mounted = L.GroundSpeed()
-		-- UNCONFIRMED: GetUnitSpeed while mounted, the Hearthstone spell ID and HEARTHSTONE_BOUND (tests T1-T4)
+		-- UNCONFIRMED: GetUnitSpeed while mounted and HEARTHSTONE_BOUND (tests T1, T4)
 		return C_Container ~= nil and C_Container.GetItemCooldown ~= nil and GetUnitSpeed ~= nil and IsMounted ~= nil,
 			("hearth %s (%s), cooldown %s; ground speed %.1f yd/s%s; %d flight node(s) placed"):format(
 			tostring(b and b.n), b and b.x and ("spot from " .. tostring(b.how)) or "spot unknown",

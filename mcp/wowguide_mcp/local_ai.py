@@ -14,7 +14,7 @@ import json
 import os
 import re
 
-from . import coach, db, game, server, web, wowpaths
+from . import coach, db, game, route, server, web, wowpaths
 
 URLS = {"ollama": "http://localhost:11434", "llamacpp": "http://localhost:8080", "local": "http://localhost:1234"}
 NAMES = {"ollama": "Ollama", "llamacpp": "llama.cpp", "local": "local AI server"}
@@ -174,6 +174,8 @@ def candidates(char: dict, per_zone: int = 12) -> dict[int, dict]:
             if needed and loc and db.wrong_near(w.get("wrong_spots") or [], q["id"], kind, loc["mapID"], loc["x"], loc["y"]):
                 return False                    # the player marked that NPC's spot wrong: don't send them back
         work = bool(q["kill"] or q["items"])
+        if not done and not work and q["giver"] and q["giver"] == q["turn_in_to"]:   # "go and look", place unknown
+            return False
         if work and not done and not spot:      # we don't know where: no arrow is better than a wrong one
             return False
         need = ([] if in_log else ["pickup"]) + (["do"] if work and not done else []) + ["turnin"]
@@ -259,6 +261,7 @@ Good routes:
 - Quests listed as done at the same place go together: pick them all up before leaving town, do them in one trip.
 - Most zones are best done nearly whole: take every listed quest in the area unless it is far from the rest.
 - A quest whose next part is done at the same place: plan the hand-in, then the next part's pickup and the trip back out.
+- Harder quests go at the end of the route, easier ones first: the player levels up on the way.
 - Prefer high XP for short travel. Leave out quests that are far away from the rest. Aim for 6 to 14 steps.
 - For each quest, steps go pickup, then do, then turnin, and only the "Steps left" it has.
 note: one short, plain sentence for the player. Never put coordinates in it.
@@ -296,6 +299,7 @@ def build_waypoints(steps: list[dict], quests: dict[int, dict]) -> tuple[list[di
         put(q, s["action"], s.get("note") or "")
     for qid in list(dict.fromkeys(i for i, _ in seen)):     # never start something without its way back
         put(quests[qid], "turnin", "")
+    out = route.tidy(out)       # one trip per place, whatever order the model came up with
     merged: list[dict] = []
     for w in out:       # several pickups from the same spot are one stop
         last = merged[-1] if merged else None

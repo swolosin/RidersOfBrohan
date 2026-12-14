@@ -63,7 +63,7 @@ What they say:
 - Quest kinds the guide uses: **dungeon** (the quest's objectives are inside an instance), **group**
   (elite targets, or every useful drop comes from elites), and solo kinds (kill, collect, delivery,
   talk). Group quests become soloable about 3 levels above the quest's level.
-- Steve's playtesting (16:08Z message): most zones want near-completionist questing; batch quests
+- The owner's playtesting: most zones want near-completionist questing; batch quests
   from a hub before heading out; pick the camp at your level on the same map (Westfall Stew's meat
   drops from level 10-32 mobs, and the old code picked a level 30 camp for a level 13); take the
   follow-up that returns to the same camp before leaving it.
