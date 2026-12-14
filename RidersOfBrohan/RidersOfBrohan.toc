@@ -9,6 +9,17 @@
 ## SavedVariables: RidersOfBrohanDB
 ## SavedVariablesPerCharacter: RidersOfBrohanCharDB
 ## Category: Quests
+## Category-deDE: Quests
+## Category-esES: Misiones
+## Category-esMX: Misiones
+## Category-frFR: Quêtes
+## Category-itIT: Missioni
+## Category-koKR: 퀘스트
+## Category-ptBR: Missões
+## Category-ruRU: Задания
+## Category-zhCN: 任务
+## Category-zhTW: 任務
+## Group: RidersOfBrohan
 ## AddonCompartmentFunc: RidersOfBrohan_OnAddonCompartmentClick
 
 # Core first: namespace, events, settings, chat output
@@ -16,9 +27,15 @@ Core.lua
 
 # Static data (sourced from WoW Forever leveling guides - see docs/DATA_SOURCES.md)
 Data\Zones.lua
+Data\ZoneIDs.lua
 Data\Routes.lua
 Data\Dungeons.lua
 Data\Gathering.lua
+Data\Camping.lua
+Data\Professions.lua
+Data\ClassMilestones.lua
+Data\Lore.lua
+Data\Upgrades.lua
 # Empty defaults, then the per-player files your AI / the companion write (not in git; re-read on /reload)
 Data\Defaults.lua
 Data\Plan.lua
@@ -30,6 +47,7 @@ Modules\QuestData.lua
 Modules\Focus.lua
 Modules\Pins.lua
 Modules\Opportunity.lua
+Modules\WrongSpots.lua
 Modules\QuestLocations.lua
 Modules\Tracker.lua
 Modules\QuestTooltips.lua
@@ -40,6 +58,16 @@ Modules\Auction.lua
 Modules\Ranks.lua
 Modules\Bars.lua
 Modules\Automation.lua
+Modules\Clash.lua
 Modules\Guide.lua
+Modules\Crowded.lua
+Modules\Logistics.lua
+Modules\Camp.lua
+Modules\Professions.lua
+Modules\ClassCoach.lua
+Modules\Trainer.lua
+Modules\Party.lua
+Modules\Panel.lua
+Modules\Narrator.lua
 Modules\SelfTest.lua
 Modules\Commands.lua

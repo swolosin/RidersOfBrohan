@@ -15,13 +15,31 @@ O.ROUTE = 400                 -- yards from a remaining plan stop that still cou
 O.HANDIN, O.WORK, O.STAY = 60, 150, 250 -- detour distances: hand in, start an objective, stay on it
 
 -- Pure judgement (tested) -----------------------------------------------------------------
--- q = quest record; ctx = { level, xpMax, turninNear (bool), dropChance (avg 0-1 or nil) }
--- returns verdict ("do" / "skip"), reason, effort (rough number of kills/loots; 99 = never)
+-- q = quest record; ctx = { level, xpMax, turninNear (bool), dropChance (avg 0-1 or nil),
+--   kind (DB.QuestKind: "dungeon"/"group"/"kill"/...), completionist (bool), minPct,
+--   spot (DB.BestSpot for this character: { fit, hi, ... } or nil) }
+-- returns verdict, reason, effort (rough number of kills/loots; 99 = not solo now). Verdicts:
+--   "do"    worth doing now
+--   "skip"  not worth the time (gray, or too little XP for the work)
+--   "later" too high for now: the reason says the level to come back at
+--   "group" a dungeon quest or one that goes through elites: do it with a group
+-- Only "do" is ever routed to; the others are explained, never silently dropped.
+O.LATER, O.GRAY = 4, 6 -- levels above you that are "later"; levels below you that are gray
 function O.Judge(q, ctx)
 	local level, xp = ctx.level or 1, q.xp or 0
-	if q.im then return "skip", "it's a dungeon quest - only worth it with a group going there", 99 end
-	if q.l and q.l - level >= 4 then return "skip", ("it's level %d - too dangerous for now, come back later"):format(q.l), 99 end
-	if q.l and level - q.l >= 6 then return "skip", "it's far below your level - almost no XP", 99 end
+	if q.im or ctx.kind == "dungeon" then return "group", "it's a dungeon quest - take it when you run the dungeon with a group", 99 end
+	if q.l and q.l - level >= O.LATER then
+		return "later", ("it's level %d - come back at level %d"):format(q.l, q.l - 2), 99
+	end
+	-- every place to do it is 4+ levels above you (ctx.spot = the best spot, DB.BestSpot)
+	local sp = ctx.spot
+	if sp and sp.fit == "deadly" and sp.hi then
+		return "later", ("its mobs are level %d - come back at level %d"):format(sp.hi, sp.hi - 2), 99
+	end
+	if ctx.kind == "group" and not (q.l and level - q.l >= 3) then
+		return "group", "it goes through elite mobs - bring a group, or come back a few levels higher", 99
+	end
+	if q.l and level - q.l >= O.GRAY then return "skip", "it's far below your level - almost no XP", 99 end
 	local effort = 0
 	for _, k in ipairs(q.k or {}) do effort = effort + (k[2] or 1) end
 	for _, it in ipairs(q.it or {}) do effort = effort + (it[2] or 1) / math.max(ctx.dropChance or 0.5, 0.15) end
@@ -29,6 +47,11 @@ function O.Judge(q, ctx)
 	local minPct = ctx.minPct or 4
 	local xpText = xp > 0 and ("%d XP, %.0f%% of a level"):format(xp, pct) or "no XP listed"
 	if effort == 0 and pct > 0 then return "do", xpText .. " for just talking to someone - easy win", effort end
+	-- Completionist (default): a quest at your level that starts and ends where you are is part of
+	-- clearing the zone, and Forever zones are tuned to be done nearly whole.
+	if ctx.completionist and ctx.turninNear and q.l and math.abs(q.l - level) <= 2 and effort <= 40 then
+		return "do", xpText .. " - part of finishing this area", effort
+	end
 	if not ctx.turninNear and pct < minPct * 2 then
 		return "skip", xpText .. ", but the turn-in is far off your route", effort
 	end
@@ -86,12 +109,31 @@ local function AvgDrop(q)
 	return n > 0 and total / n or nil
 end
 
+-- DB.BestSpot with no position depends only on the quest and your level, and the guide judges up to
+-- 80 nearby quests per pick: kept per quest until your level or the quest data changes. Read only.
+local spotOf, spotLevel = {}, nil
+ns:On("CG_QUESTDATA_CHANGED", function() spotOf = {} end)
+local function LevelSpot(DB, q)
+	local level = UnitLevel("player")
+	if level ~= spotLevel then spotOf, spotLevel = {}, level end
+	local spot = spotOf[q]
+	if spot == nil then
+		spot = DB.BestSpot(q, ns.QuestData.Who()) or false
+		spotOf[q] = spot
+	end
+	return spot or nil
+end
+
 function O.Context(q, turninNear)
 	if turninNear == nil and q.el then
 		local d = ns.Map.FromPlayer(q.el[1], q.el[2] / 100, q.el[3] / 100)
 		turninNear = d ~= nil and d < 900
 	end
-	return { level = UnitLevel("player"), xpMax = UnitXPMax("player"), turninNear = turninNear, dropChance = AvgDrop(q), minPct = ns.Focus.MinXpPct() }
+	local DB = ns.QuestData.db and ns.QuestData.db.DB
+	local spot = DB and DB.BestSpot and (q.k or q.it) and LevelSpot(DB, q) or nil
+	return { level = UnitLevel("player"), xpMax = UnitXPMax("player"), turninNear = turninNear, dropChance = AvgDrop(q),
+		minPct = ns.Focus.MinXpPct(), kind = DB and DB.QuestKind and DB.QuestKind(q) or nil,
+		completionist = ns.db.completionist ~= false, spot = spot }
 end
 
 -- Good, on-route quests from givers around you that the plan doesn't have: list of { id, q }
@@ -113,11 +155,31 @@ function O.Find()
 	return out
 end
 
+-- Extras already added but not picked up yet: they will take log slots too, so Add counts them
+-- against the free room (otherwise every tick would add a full room's worth again).
+function O.Pending()
+	local extra = ns.char and ns.char.extraQuests
+	if not extra then return 0 end
+	local done, n = ns.QuestData and ns.QuestData.Ready() and ns.QuestData.Completed() or {}, 0
+	for id in pairs(extra) do
+		if not done[id] and not C_QuestLog.GetLogIndexForQuestID(id) and not ns.Guide.NotOffered(id) then n = n + 1 end
+	end
+	return n
+end
+
 function O.Add(list)
 	if #list == 0 then return end
+	-- a nearly full quest log: extras would crowd out the plan's own quests. Add only as many as fit
+	-- above the log warning margin (Logistics.Room), the most XP first.
+	local room = (ns.Logistics and ns.Logistics.Room() or math.huge) - O.Pending()
+	if room <= 0 then return end
+	if #list > room then
+		table.sort(list, function(a, b) return (a.q.xp or 0) > (b.q.xp or 0) end)
+	end
 	ns.char.extraQuests = ns.char.extraQuests or {}
 	local names = {}
-	for _, e in ipairs(list) do
+	for i, e in ipairs(list) do
+		if i > room then break end
 		ns.char.extraQuests[e.id] = true
 		names[#names + 1] = e.q.n or "?"
 		local _, reason = O.Judge(e.q, O.Context(e.q, true))
@@ -167,9 +229,10 @@ function O.Detour(skipped)
 	local done = ns.QuestData.Completed()
 	for id in pairs(extra) do
 		local q = not inLog[id] and not done[id] and not skipped("a" .. id) and ns.QuestData.Quest(id)
-		if q and q.sl and not ns.QuestData.FromItem(q) and not ns.Guide.NotOffered(id) then
+		local g = q and q.sl and not ns.QuestData.FromItem(q) and not ns.Guide.NotOffered(id) and ns.QuestLoc.GiverForQuest(id)
+		if g then -- the giver's spot, or its next camp when that one was marked wrong (/rob wrong)
 			local npc = q.s and ns.QuestData.NPC(q.s)
-			local t = { mapID = q.sl[1], x = q.sl[2] / 100, y = q.sl[3] / 100, npc = npc and npc.n }
+			local t = { mapID = g.mapID, x = g.x, y = g.y, npc = npc and npc.n }
 			Offer(t, DistOf(t), O.GIVER, "pickup", id, "Pick up: " .. (q.n or "quest"), npc and npc.n and ("From " .. npc.n) or nil)
 		end
 	end
@@ -186,7 +249,4 @@ function O.Tick(elapsed)
 	O.Add(O.Find())
 end
 
-ns:On("CG_READY", function()
-	local f = CreateFrame("Frame")
-	f:SetScript("OnUpdate", function(_, e) O.Tick(e) end)
-end)
+ns:On("CG_READY", function() ns.OnTick("extras", O.Tick) end)

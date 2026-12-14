@@ -1,8 +1,9 @@
 # Developing for WoW: Forever — notes
 
 Collected from warcraft.wiki.gg (TOC format, SavedVariables, C_Map / facing / waypoint
-API pages, Secure Execution and Tainting, restricted-function category) and from reading
-the addons already installed on this machine (Questie, Auctionator, ElvUI, Leatrix).
+API pages, Secure Execution and Tainting, restricted-function category), from reading
+the addons already installed on this machine (Questie, Auctionator, ElvUI, Leatrix), and from the
+2026-12 code review and 40-addon survey (`docs/research/2026-12-12_code_review_and_addon_survey.md`).
 
 ## Client facts
 * Folder: `C:\Program Files (x86)\World of Warcraft\_forever_` — product `wowf`, build 1.60.1.
@@ -12,6 +13,8 @@ the addons already installed on this machine (Questie, Auctionator, ElvUI, Leatr
 * Modern engine API (`C_Map`, `C_QuestLog`, `C_Container`, `C_Timer`...) with Classic content.
 
 ## TOC
+* `## Category` (localized `## Category-xxXX`, like Questie's) and `## Group` sort the addon list;
+  both our TOCs use them so the Data addon sits under the guide.
 * File name must match the folder. Files load top to bottom. `## SavedVariables` (account) and
   `## SavedVariablesPerCharacter`. `## OptionalDeps` makes those load first if present.
 * `/reload` picks up edited Lua and new TOC lines; renaming/deleting a TOC needs a client restart.
@@ -57,8 +60,17 @@ we provide a stand-in when the real TomTom isn't installed.
 `Auctionator.API.v1.GetAuctionPriceByItemLink(callerID, link)`,
 `GetAuctionAgeByItemLink(callerID, link)`.
 
-## Tooling on this machine
-* `C:\Dev\tools\luacheck\luacheck.exe` (v1.2.0) — lint, config in `.luacheckrc`.
+## Tooling
+* `tests/check_api.py` checks every global, `C_` function, event and Enum the addon uses against the
+  Forever client's own list (`tests/data/forever_api.txt`, refreshed by `tools/update_forever_api.py`
+  from Ketho/BlizzardInterfaceResources and Gethe/wow-ui-source, branch `forever`) and rejects
+  `Blizzard_Deprecated*` shims.
+* `ruff` for the Python (`ruff.toml`; `uv tool install ruff` or `pipx install ruff`); run_all.py runs
+  it when it's on PATH, CI always does.
+* `luacheck` on PATH (Windows: the standalone luacheck.exe; macOS: `brew install luacheck`;
+  Debian/Ubuntu: `apt install lua-check`) — lint, config in `.luacheckrc`. `tests/run_all.py` runs it
+  when it finds it and says so when it doesn't.
+* CI (`.github/workflows/ci.yml`) runs `tests/run_all.py` on Windows, macOS and Linux for every push and PR.
 * `lupa` (pip) — real Lua 5.1 inside Python; used by `tests/run_tests.py` and `tools/read_state.py`.
 * Recommended extras: VS Code + "WoW API" extension (Ketho) for autocomplete;
   BugGrabber + BugSack in game to catch Lua errors; `/console scriptErrors 1` to see errors.

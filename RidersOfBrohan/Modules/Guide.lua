@@ -2,9 +2,9 @@
 -- points the arrow at it. Priority (leveling mode):
 --   1. manual waypoint (/rob way, Questie "Set TomTom Target", ctrl-click map icon)
 --   2. waypoints the AI left in Data\Plan.lua (with short detours for what's right next to you)
---   3. turn in a finished quest (nearest finisher)
---   4. progress an active quest (nearest objective)
---   5. pick up a nearby quest
+--   3. quests, stacked: everything in town first, then the spot most of them share, then back
+--   4. pick up a quest nearby
+--   5. quests far away
 --   6. travel to the next zone on the Forever leveling route
 -- Gathering mode replaces 3-6 with the gathering helper.
 local _, ns = ...
@@ -37,7 +37,7 @@ local function FirstObjective(q)
 	end
 end
 
--- Claude Code waypoints -----------------------------------------------------------
+-- AI plan waypoints --------------------------------------------------------------
 -- Step conditions (all optional):
 --   done = questID  -> step finished when that quest is complete or gone from the log
 --   turnin = questID -> step finished when that quest is gone from the log (turned in)
@@ -54,6 +54,11 @@ end
 local notOffered = {}
 local turnedInAt = -60
 function Guide.NotOffered(id) return notOffered[id] == true end
+-- the pickup list is cached for 10 s, objective spots until you move; /rob wrong changes both
+function Guide.InvalidateAvailable()
+	availCache = nil
+	if ns.QuestLoc and ns.QuestLoc.ResetCache then ns.QuestLoc.ResetCache() end
+end
 
 local function StepDone(w, inLog)
 	if w.pickup then
@@ -92,67 +97,190 @@ local function NotesWaypoint()
 	}, ("AI plan, step %d/%d: %s%s%s"):format(i, #notes.waypoints, w.title or "", w.note and (" - " .. w.note) or "", w.zone and (" in " .. w.zone) or "")
 end
 
--- Leveling --------------------------------------------------------------------------
--- Turn-ins and objectives compete on distance. A turn-in gets a bonus (it's pure XP),
--- but one on another continent / far zone no longer drags you across the world: it
--- waits until you pass by (2026-12-05: was sending a lvl 20 in Redridge to Ironforge).
-local TURNIN_BONUS = 0.5
-local FAR = 2500 -- yards; beyond this a turn-in is "later"
+-- Leveling without a plan --------------------------------------------------------------------
+-- Stack quests instead of running back and forth, and keep to what the player can handle:
+--   1. in town (HUB): hand in and pick up everything worth it before leaving
+--   2. one more quest for where you're going, if its giver is close (FILL)
+--   3. the spot where most of your quests overlap; stay until they're done
+--   4. then take it all back together
+-- Level comes from the mobs at the best camp for you (DB.BestSpot) and the quest itself: tough ones come
+-- last, too high ones (Opportunity.LATER, or only "deadly" camps) wait until you've levelled. Ones far
+-- below you (Opportunity.GRAY: almost no XP) come after everything else, even a quest zones away.
+local HUB = 150     -- yards: "you're in town"
+local FILL = 600    -- yards to a giver worth a detour before setting off
+local AREA = 250    -- objectives this close together are one stop
+local STACK = 500   -- a new quest this close to where you're going joins the trip
+local REGION = 1200 -- objectives within this go before a turn-in that's further than a short hop
+local FAR = 2500    -- beyond this it's another trip: only when nothing local is left
 
-local function QuestGoal(quests, level)
-	local best, bestScore, bestLine
-	local unlocated -- finished quest we can't place (no Questie data): text-only fallback
+-- A quest we won't point at: say why once, then leave the arrow to the next useful thing.
+local toldWhy = {}
+local function TellWhy(q, why, back)
+	if toldWhy[q.id] == why then return end
+	toldWhy[q.id] = why
+	if why == "dungeon" then
+		local dq = ns.QuestData.Quest(q.id)
+		local d = dq and ns.DungeonByMap(dq.im)
+		ns.Print(("|cffffd100%s|r is a dungeon quest%s. Keep it for when you have a group."):format(q.title or "?",
+			d and (": %s, level %d-%d, %s"):format(d.name, d.min, d.max, d.where) or ""))
+	elseif why == "group" then
+		ns.Print(("|cffffd100%s|r goes through elite mobs, so the arrow skips it until you have a group or a few more levels."):format(q.title or "?"))
+	elseif why == "level" then
+		ns.Print(("|cffffd100%s|r is too high for you right now: the arrow picks it up again at level %d."):format(
+			q.title or "?", back or UnitLevel("player") + 1))
+	else
+		ns.Print(("I don't know where to go for |cffffd100%s|r (%s), so the arrow skips it. Check your quest log."):format(
+			q.title or "?", FirstObjective(q) or "no details"))
+	end
+end
+
+local function Between(a, b)
+	local ac, ax, ay = ns.Map.World(a.mapID, a.x, a.y)
+	local bc, bx, by = ns.Map.World(b.mapID, b.x, b.y)
+	if not ac or ac ~= bc then return math.huge end
+	return (ns.Map.Vector(ax, ay, bx, by))
+end
+
+local function Off(q) return Skipped("q" .. q.id) or (ns.SkipQuests and ns.SkipQuests[q.id]) end
+
+-- Finished quests with their turn-in, and unfinished ones you can do now with their place
+local function Sort(quests, level)
+	local turnins, jobs, unlocated = {}, {}, nil
 	for _, q in ipairs(quests) do
-		if q.complete and not Skipped("q" .. q.id) and not (ns.SkipQuests and ns.SkipQuests[q.id]) then
+		if Off(q) then -- the plan or the player said no
+		elseif q.complete then
 			local t = ns.QuestLoc.FinisherForQuest(q.id) or ns.QuestLoc.NearestForQuest(q.id)
-			local d = DistOf(t)
-			if not t then unlocated = unlocated or q end
-			if d and d <= FAR then
-				local score = d * TURNIN_BONUS
-				if not bestScore or score < bestScore then
-					best = t
-					best.kind, best.key, best.title = "turnin", "q" .. q.id, "Turn in: " .. q.title
-					best.note = t.npc and ("Talk to " .. t.npc) or "Return to the quest giver"
-					bestScore = score
-					bestLine = ("|cff00ff00Quest complete:|r %s - turn in to %s%s"):format(q.title, t.npc or "the quest giver", Where(t))
-				end
+			if t then turnins[#turnins + 1] = { q = q, t = t, d = DistOf(t) } else unlocated = unlocated or q end
+		else
+			local t, why = ns.QuestLoc.NearestForQuest(q.id)
+			local over, back = (q.level or level) - level, nil
+			local dq = ns.QuestData.Ready() and ns.QuestData.Quest(q.id)
+			if not why and dq and over > -3 and (GetNumGroupMembers() or 0) < 2 and ns.QuestData.db.DB.QuestKind(dq) == "group" then why = "group" end
+			if not why and over >= ns.Opportunity.LATER then why, back = "level", q.level - ns.Opportunity.LATER + 1 end
+			if not why and t and t.fit == "deadly" then why, back = "level", math.max(level + 1, (t.hi or level) - 2) end
+			if why then TellWhy(q, why, back) else
+				jobs[#jobs + 1] = { q = q, t = t, d = DistOf(t), last = over >= 2 or (t and t.fit == "hard") or false,
+					gray = (q.level or 0) > 0 and -over >= ns.Opportunity.GRAY and not (dq and dq.c) } -- class quests still matter
 			end
 		end
 	end
+	return turnins, jobs, unlocated
+end
 
-	for _, q in ipairs(quests) do
-		if not q.complete and not Skipped("q" .. q.id) and not (ns.SkipQuests and ns.SkipQuests[q.id]) then
-			local t = ns.QuestLoc.NearestForQuest(q.id)
-			local d = DistOf(t)
-			-- quests well above your level are deprioritised, not ignored
-			local penalty = (q.level and q.level > level + 2) and 3 or 1
-			local score = (d or 40000) * penalty
-			if not d or d > FAR then score = score + 100000 end -- other zone: only if nothing local
-			if not bestScore or score < bestScore then
-				local obj = FirstObjective(q)
-				best = t or {}
-				best.kind, best.key, best.title = "quest", "q" .. q.id, q.title
-				best.note = obj or ""
-				bestScore = score
-				bestLine = ("Work on |cffffd100%s|r: %s%s%s"):format(q.title, obj or "see quest log",
-					t and t.npc and (" - near " .. t.npc) or "", Where(t))
+-- The job to do next: near, shared with other quests, and not jumping around every few seconds
+local function BestJob(jobs)
+	local best, bestScore
+	for _, j in ipairs(jobs) do
+		j.with = {}
+		for _, o in ipairs(j.t and jobs or {}) do
+			if o ~= j and o.t and Between(j.t, o.t) <= AREA then j.with[#j.with + 1] = o.q.title end
+		end
+		local score = (j.d or 40000) / (1 + #j.with)
+		if lastKey == "q" .. j.q.id then score = score * 0.7 end
+		if j.last then score = score + FAR end
+		if not j.d or j.d > FAR then score = score + 100000 end
+		if j.gray then score = score + 200000 end
+		if not bestScore or score < bestScore then best, bestScore = j, score end
+	end
+	return best
+end
+
+-- Quests worth taking from givers around you: right level, good XP, and work we can lead you to
+local function Pickups(quests, level)
+	local max = ns.Logistics and ns.Logistics.LogMax() or 25
+	local out = {}
+	if not ns.QuestData.Ready() or #quests >= max then return out end
+	if GetTime() - availTime > 10 or not availCache then
+		availCache, availTime = ns.QuestLoc.AvailableQuests(level, 300), GetTime()
+	end
+	for _, a in ipairs(availCache) do
+		local d = not Skipped("a" .. a.questID) and not notOffered[a.questID]
+			and not (ns.SkipQuests and ns.SkipQuests[a.questID]) and DistOf(a.target)
+		if d and d <= FILL then
+			local q = ns.QuestData.Quest(a.questID)
+			local work, why = ns.QuestLoc.NearestForQuest(a.questID)
+			local wd = not why and DistOf(work)
+			if q and wd and wd <= FAR and work.fit ~= "deadly" and ns.Opportunity.Judge(q, ns.Opportunity.Context(q, true)) == "do" then
+				out[#out + 1] = { a = a, t = a.target, d = d, work = work }
 			end
 		end
 	end
-	if not best and unlocated then
-		return { kind = "turnin", key = "q" .. unlocated.id, title = "Turn in: " .. unlocated.title, note = "Return to the quest giver" },
-			("|cff00ff00Quest complete:|r %s - return to the quest giver"):format(unlocated.title)
+	return out
+end
+
+local function Nearest(list, limit)
+	local best
+	for _, e in ipairs(list) do
+		if e.d and e.d <= limit and (not best or e.d < best.d) then best = e end
 	end
-	return best, bestLine
+	return best
+end
+
+local function TurnInGoal(e)
+	local q, t = e.q, e.t
+	t.kind, t.key, t.title = "turnin", "q" .. q.id, "Turn in: " .. q.title
+	t.note = t.npc and ("Talk to " .. t.npc) or "Return to the quest giver"
+	local back = ns.QuestData.Ready() and ns.QuestData.db.DB.ReturnsHere(q.id, ns.QuestData.Who())
+	if back and #back > 0 then t.note = t.note .. "\nIts next part sends you back to where you just were" end
+	return t, ("|cff00ff00Quest complete:|r %s - turn in to %s%s"):format(q.title, t.npc or "the quest giver", Where(t))
+end
+
+local function PickupGoal(e, why)
+	local a, t = e.a, e.t
+	t.kind, t.key, t.title = "pickup", "a" .. a.questID, "Pick up: " .. (a.name or "quest")
+	t.note = (t.npc and ("From " .. t.npc .. ". ") or "") .. why
+	return t, ("%s |cffffd100%s|r from %s%s"):format(why, a.name or "?", t.npc or "?", Where(t))
+end
+
+local function JobGoal(j)
+	local q, t, obj = j.q, j.t or {}, FirstObjective(j.q) -- no place: location data isn't loaded
+	local n = #j.with
+	if j.gray then obj = (obj and (obj .. ". ") or "") .. "Far below your level: almost no XP" end
+	local spot = ns.QuestLoc.SpotText and ns.QuestLoc.SpotText(t)
+	t.kind, t.key, t.title, t.questID = "quest", "q" .. q.id, q.title, q.id
+	t.note = (obj or "") .. (n > 0 and (" (+%d quest%s here)"):format(n, n > 1 and "s" or "") or "")
+	if spot and t.lo then t.note = (t.note ~= "" and (t.note .. "\n") or "") .. spot end
+	return t, ("Work on |cffffd100%s|r: %s%s%s%s"):format(q.title, obj or "see quest log",
+		spot and (" - " .. spot) or "", Where(t), n > 0 and (". Same area: " .. table.concat(j.with, ", ")) or "")
+end
+
+-- what to do here and now; nil when nothing local is left. Second function: the rest of the log.
+local function QuestGoal(quests, level)
+	local turnins, jobs, unlocated = Sort(quests, level)
+	local pickups = Pickups(quests, level)
+	local hand, take = Nearest(turnins, HUB), Nearest(pickups, HUB)
+	if hand and (not take or hand.d <= take.d) then return TurnInGoal(hand) end
+	if take then return PickupGoal(take, "While you're in town:") end
+
+	local job = BestJob(jobs)
+	local local_ = job and job.d and job.d <= FAR and not job.gray
+	if local_ then
+		local join = {}
+		for _, p in ipairs(pickups) do
+			if Between(p.work, job.t) <= STACK then join[#join + 1] = p end
+		end
+		local p = Nearest(join, FILL)
+		if p then return PickupGoal(p, "For the same area:") end
+	end
+	local back = Nearest(turnins, FAR)
+	if back and (not local_ or job.last or job.d > REGION or back.d < job.d * 0.4) then return TurnInGoal(back) end
+	if local_ or (job and not job.t) then return JobGoal(job) end
+	return nil, nil, function()
+		if job then return JobGoal(job) end
+		if unlocated then
+			return { kind = "turnin", key = "q" .. unlocated.id, title = "Turn in: " .. unlocated.title, note = "Return to the quest giver" },
+				("|cff00ff00Quest complete:|r %s - return to the quest giver"):format(unlocated.title)
+		end
+	end
 end
 
 local function AvailableGoal(level)
 	if GetTime() - availTime > 10 or not availCache then
-		availCache, availTime = ns.QuestLoc.AvailableQuests(level, 80), GetTime()
+		availCache, availTime = ns.QuestLoc.AvailableQuests(level, 300), GetTime()
 	end
 	local best, bestD
 	for _, a in ipairs(availCache) do
-		if not Skipped("a" .. a.questID) and not notOffered[a.questID] then
+		if not Skipped("a" .. a.questID) and not notOffered[a.questID] and not (ns.SkipQuests and ns.SkipQuests[a.questID]) then
 			local d = DistOf(a.target)
 			if d and d < 1500 then
 				local q = ns.QuestData.Quest(a.questID)
@@ -201,6 +329,41 @@ local function RouteGoal(level)
 		hubName and (" - " .. hubName) or "", step.note)
 end
 
+-- Town batching (tested): before you walk out to an objective, pick up the quests given right here
+-- whose work is at the same place, so you don't come back to town just to be sent out again.
+-- Returns a pickup target or nil. BATCH_GIVER = yards to the giver, BATCH_TRIP = only for trips at
+-- least this long (a camp next door isn't worth stopping for).
+Guide.BATCH_GIVER, Guide.BATCH_TRIP = 200, 300
+function Guide.BatchPickup(target)
+	local QD = ns.QuestData
+	if not (target and target.mapID and QD and QD.Ready()) then return nil end
+	local trip = DistOf(target)
+	if not trip or trip < Guide.BATCH_TRIP then return nil end
+	local DB, who = QD.db.DB, QD.Who()
+	local there = { map = target.mapID, x = target.x * 100, y = target.y * 100 }
+	local best, bestD, bestG
+	for _, id in ipairs(QD.Available()) do
+		local q = QD.Quest(id)
+		-- the giver's spot, or its next camp when the player marked that one wrong (/rob wrong)
+		local g = q and q.sl and ns.QuestLoc.GiverForQuest(id)
+		if g and not Skipped("a" .. id) and not notOffered[id] and not (ns.SkipQuests and ns.SkipQuests[id]) then
+			local d = ns.Map.FromPlayer(g.mapID, g.x, g.y)
+			if d and d <= Guide.BATCH_GIVER and (not bestD or d < bestD)
+				and ns.Opportunity.Judge(q, ns.Opportunity.Context(q, true)) == "do"
+				and DB.WorkableAt(q, who, there) then
+				best, bestD, bestG = id, d, g
+			end
+		end
+	end
+	if not best then return nil end
+	local q = QD.Quest(best)
+	local n = q.s and QD.NPC(q.s)
+	local t = { mapID = bestG.mapID, x = bestG.x, y = bestG.y, npc = n and n.n,
+		kind = "pickup", key = "a" .. best, title = "Pick up: " .. q.n, note = "Its work is where you're headed next" }
+	return t, ("Before you head out, pick up |cffffd100%s|r from %s%s - it's done at the same place as %s."):format(
+		q.n, t.npc or "the quest giver", Where(t), target.title or "your next objective")
+end
+
 function Guide:Pick()
 	if self.manual then
 		return self.manual, ("Waypoint: %s%s"):format(self.manual.title or "", Where(self.manual))
@@ -215,9 +378,18 @@ function Guide:Pick()
 
 	local level = UnitLevel("player")
 	local quests = ns.State.Quests()
-	t, line = QuestGoal(quests, level)
+	local rest
+	t, line, rest = QuestGoal(quests, level)
+	if t then
+		if t.kind == "quest" then
+			local bt, bline = Guide.BatchPickup(t)
+			if bt then return bt, bline end
+		end
+		return t, line
+	end
+	t, line = AvailableGoal(level) -- new quests here before a long trip for an old one
 	if t then return t, line end
-	t, line = AvailableGoal(level)
+	if rest then t, line = rest() end
 	if t then return t, line end
 	return RouteGoal(level)
 end
@@ -244,8 +416,9 @@ local function NeedNewPlanText(st)
 end
 Guide.NeedNewPlanText = NeedNewPlanText
 
-function Guide:Recompute()
-	if not ns.Active() then ns.Arrow.SetTarget(nil) self.current, self.line = nil, nil return end
+local lastPos = {} -- where you stood at the last pick (map, x, y), for Guide.Tick
+
+local function RecomputePass(self)
 	local ps = self:PlanStatus()
 	if (ps.status == "finished" or ps.status == "outleveled") and ns.char.planDoneSaid ~= ps.updated then
 		ns.char.planDoneSaid = ps.updated
@@ -254,15 +427,24 @@ function Guide:Recompute()
 	local ok, t, line = xpcall(function() return self:Pick() end, ns.Traceback)
 	if not ok then ns.Error("pick", t) return end
 	self.current, self.line = t, line
-	ns.Arrow.SetTarget(t)
 	local key = t and (t.key or t.title)
 	if key ~= lastKey then
 		lastKey = key
 		arrivedKey = nil
-		if line then ns.Say(line, "goal:" .. tostring(key), true) end
+		-- announced before the arrow moves (SetTarget can say "X should be right here" at once); deduped,
+		-- so a goal that comes back after a short detour isn't announced again within chatRepeat
+		if line then ns.Say(line, "goal:" .. tostring(key)) end
 		if t and t.title then ns.Banner(t.title) end
 	end
+	ns.Arrow.SetTarget(t)
 	lastPick = GetTime()
+	lastPos.map, lastPos.x, lastPos.y = ns.Map.PlayerPos()
+end
+
+-- One pick. The quest log is read once for the whole pass (State.Pass), not once per question.
+function Guide:Recompute()
+	if not ns.Active() then ns.Arrow.SetTarget(nil) self.current, self.line = nil, nil return end
+	ns.State.Pass(RecomputePass, self)
 end
 
 function Guide:Announce(force)
@@ -305,10 +487,15 @@ function Guide:Arrived(t)
 		ns.Say("You're there. " .. (t.note ~= "" and t.note or "Check the quest objective."), "here:" .. t.key)
 		return
 	elseif t.kind == "turnin" or t.kind == "pickup" then
-		ns.Say(("%s should be right here."):format(t.npc or "The NPC"), "here:" .. t.key)
+		-- once per NPC goal: the resting tick can re-arrive later than chatRepeat, so remember the last one
+		local hk = "here:" .. (t.npc or t.key)
+		if Guide.saidHere ~= hk then
+			Guide.saidHere = hk
+			ns.Say(("%s should be right here."):format(t.npc or "The NPC"), hk)
+		end
 		return
 	end
-	C_Timer.After(0.2, function() Guide:Recompute() end)
+	C_Timer.After(0.2, function() ns.Safe("arrived", Guide.Recompute, Guide) end)
 end
 
 function Guide:SetManual(t)
@@ -351,11 +538,16 @@ function Guide.CheckOffer(npcID, offered)
 	Guide:Recompute()
 end
 
-local function NpcID()
-	local guid = UnitGUID and UnitGUID("npc")
+function Guide.NpcFromGUID(guid)
 	if type(guid) ~= "string" or (issecretvalue and issecretvalue(guid)) then return nil end
-	return tonumber(guid:match("^%a+%-%d+%-%d+%-%d+%-%d+%-(%d+)"))
+	-- Creature-0-server-instance-zone-npcID-spawn. Forever scrambles the server and spawn
+	-- fields, so split on "-" and read field 6 instead of matching digits.
+	local kind, _, _, _, _, id = strsplit("-", guid)
+	if kind ~= "Creature" and kind ~= "Vehicle" then return nil end
+	return tonumber(id)
 end
+
+local function NpcID() return Guide.NpcFromGUID(UnitGUID("npc")) end
 
 local listSeen = 0
 ns:On("GOSSIP_SHOW", function()
@@ -386,7 +578,8 @@ ns:On("PLAYER_LEVEL_UP", function() notOffered = {} end)
 
 -- Contextual coaching ------------------------------------------------------------------
 local function ZoneAdvice()
-	local zone = GetZoneText()
+	if not ns.Active() then return end
+	local zone = ns.Map.CurrentZone()
 	local z = ns.Zones[zone]
 	if not z then return end
 	local level = UnitLevel("player")
@@ -397,11 +590,15 @@ local function ZoneAdvice()
 	end
 end
 
+-- The route note only when the route moves on (not every level); training is Trainer.lua's level-up line.
 local function LevelAdvice(level)
+	if not ns.Active() then return end
 	local faction = UnitFactionGroup("player")
 	local step = ns.GetRouteStep(faction, level)
-	ns.Say(("|cffffd100Level %d!|r %s"):format(level, step.note), "lvl" .. level, true)
-	if level % 2 == 0 then ns.Say("New spell ranks are probably waiting - visit your class trainer.", "train" .. level, true) end
+	if ns.char.routeSaid ~= step.min then
+		ns.char.routeSaid = step.min
+		ns.Say(("|cffffd100Level %d!|r %s"):format(level, step.note), "lvl" .. level, true)
+	end
 	local ds = ns.DungeonsForLevel(level, faction)
 	if #ds > 0 then
 		local names = {}
@@ -411,6 +608,7 @@ local function LevelAdvice(level)
 end
 
 local function Periodic()
+	if not ns.Active() then return end
 	local free = ns.State.BagSpace()
 	if free <= 2 then ns.Say(("Bags almost full (%d free) - vendor greys on your next town visit."):format(free), "bags") end
 end
@@ -420,16 +618,35 @@ local pendingRecompute = false
 local function Soon()
 	if pendingRecompute then return end
 	pendingRecompute = true
-	C_Timer.After(0.5, function() pendingRecompute = false Guide:Recompute() end)
+	C_Timer.After(0.5, function() pendingRecompute = false ns.Safe("recompute", Guide.Recompute, Guide) end)
+end
+
+-- The 2-second check. Events (quest log, zone, level) recompute on their own through Soon, so this
+-- only catches what changes without one: where you stand, and skips running out. Nothing to do while
+-- the guide is off (one pick hides the arrow), in combat (PLAYER_REGEN_ENABLED catches up), or while
+-- you stand still: then once every IDLE seconds. MOVED = yards that count as moving. (tested)
+Guide.IDLE, Guide.MOVED, Guide.EVERY = 30, 10, 4
+local function Moved()
+	if not lastPos.map then return true end
+	local d = ns.Map.FromPlayer(lastPos.map, lastPos.x, lastPos.y)
+	return d == nil or d > Guide.MOVED
+end
+function Guide.Tick()
+	if not ns.Active() then
+		if Guide.current then Guide:Recompute() end
+		return
+	end
+	if InCombatLockdown() then return end
+	-- travel goals finish when you enter the zone
+	local c = Guide.current
+	if c and c.kind == "travel" and c.zoneName == ns.Map.CurrentZone() then Soon() return end
+	local since = GetTime() - lastPick
+	if since <= Guide.EVERY or (since < Guide.IDLE and not Moved()) then return end
+	Guide:Recompute()
 end
 
 ns:On("CG_READY", function()
-	C_Timer.NewTicker(2, function() ns.Safe("tick", function()
-		-- travel goals finish when you enter the zone
-		local c = Guide.current
-		if c and c.kind == "travel" and c.zoneName == GetZoneText() then Soon() return end
-		if GetTime() - lastPick > 4 then Guide:Recompute() end
-	end) end)
+	C_Timer.NewTicker(2, ns.Guard("tick", Guide.Tick))
 	C_Timer.NewTicker(30, function() ns.Safe("periodic", Periodic) end)
 	C_Timer.After(3, function() ns.Safe("startup", function()
 		local notes = ns.Plan
@@ -455,6 +672,7 @@ end)
 ns:On("QUEST_LOG_UPDATE", Soon)
 ns:On("QUEST_TURNED_IN", function() availCache = nil Soon() end)
 ns:On("QUEST_ACCEPTED", function() availCache = nil Soon() end)
-ns:On("ZONE_CHANGED_NEW_AREA", function() availCache = nil C_Timer.After(2, ZoneAdvice) Soon() end)
-ns:On("PLAYER_LEVEL_UP", function(_, level) availCache = nil C_Timer.After(1, function() LevelAdvice(level) end) Soon() end)
+ns:On("ZONE_CHANGED_NEW_AREA", function() availCache = nil C_Timer.After(2, ns.Guard("zone advice", ZoneAdvice)) Soon() end)
+ns:On("PLAYER_LEVEL_UP", function(_, level) availCache = nil C_Timer.After(1, function() ns.Safe("level advice", LevelAdvice, level) end) Soon() end)
 ns:On("SKILL_LINES_CHANGED", function() if ns.char.mode == "gather" then Soon() end end)
+ns:On("PLAYER_REGEN_ENABLED", Soon) -- the tick rests in combat

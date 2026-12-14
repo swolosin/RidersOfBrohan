@@ -54,11 +54,25 @@ end
 
 -- Distance (yards) + bearing from the player to a map point.
 -- Returns nil if positions are unknown (instances) or on another continent.
+-- Every World() call builds two Vector2D objects and the arrow asks every frame, so the player's
+-- world position is reused while the map position read this call is the same, and so is the last
+-- target's (the arrow's own target, frame after frame). Exact matches only: never stale.
+local lp = { } -- last player: map, x, y -> c, wx, wy
+local lt = { } -- last target: map, x, y -> c, wx, wy
+local function WorldMemo(m, mapID, x, y)
+	if m.map ~= mapID or m.x ~= x or m.y ~= y then
+		m.map, m.x, m.y = mapID, x, y
+		m.c, m.wx, m.wy = Map.World(mapID, x, y)
+	end
+	return m.c, m.wx, m.wy
+end
+function Map.ResetMemo() lp, lt = {}, {} end
+
 function Map.FromPlayer(mapID, x, y)
 	local pMap, px, py = Map.PlayerPos()
 	if not px then return nil, "noposition" end
-	local pc, pwx, pwy = Map.World(pMap, px, py)
-	local tc, twx, twy = Map.World(mapID, x, y)
+	local pc, pwx, pwy = WorldMemo(lp, pMap, px, py)
+	local tc, twx, twy = WorldMemo(lt, mapID, x, y)
 	if not (pc and tc) then return nil, "noworld" end
 	if pc ~= tc then return nil, "continent" end
 	local dist, bearing = Map.Vector(pwx, pwy, twx, twy)
@@ -66,12 +80,24 @@ function Map.FromPlayer(mapID, x, y)
 end
 
 -- Zone lookup ----------------------------------------------------------------
-local byName, scanned
+-- The client names zones in its own language ("Westfall" is "Westfall" in English but
+-- "Páramos de Poniente" in Spanish). Our data is keyed by the English names, so:
+--   Map.Key(mapID)    -> English name (data key), from the static Data/ZoneIDs.lua table
+--   Map.Name(mapID)   -> the client's own name, for display
+--   Map.IdByName(s)   -> uiMapID for an English key (static table) or a localized name (client scan)
+local byKey, byName, scanned
+
+local function KeyIndex()
+	if byKey then return byKey end
+	byKey = {}
+	for id, name in pairs(ns.ZoneIDs or {}) do byKey[name:lower()] = byKey[name:lower()] or id end
+	return byKey
+end
 
 local function Scan()
 	scanned = true
 	byName = {}
-	local zoneType = (Enum and Enum.UIMapType and Enum.UIMapType.Zone) or 3
+	local zoneType = Enum.UIMapType.Zone
 	for id = 1, 3000 do
 		local info = C_Map.GetMapInfo(id)
 		if info and info.name and info.mapType == zoneType then
@@ -83,8 +109,11 @@ end
 
 function Map.IdByName(name)
 	if not name then return nil end
+	local key = name:lower()
+	local id = KeyIndex()[key]
+	if id then return id end
 	if not scanned then Scan() end
-	return byName[name:lower()]
+	return byName[key]
 end
 
 function Map.Name(mapID)
@@ -92,16 +121,27 @@ function Map.Name(mapID)
 	return info and info.name
 end
 
--- The zone-level map containing mapID (walks up through sub-zones / micro-dungeons)
+function Map.Key(mapID)
+	return mapID and ((ns.ZoneIDs and ns.ZoneIDs[mapID]) or Map.Name(mapID))
+end
+
+-- The zone-level map containing mapID (walks up through sub-zones / micro-dungeons).
+-- Returns mapID, English key, client name.
 function Map.ZoneOf(mapID)
-	local zoneType = (Enum and Enum.UIMapType and Enum.UIMapType.Zone) or 3
+	local zoneType = Enum.UIMapType.Zone
 	local guard = 0
 	while mapID and guard < 10 do
 		local info = C_Map.GetMapInfo(mapID)
 		if not info then return nil end
-		if info.mapType == zoneType then return mapID, info.name end
+		if info.mapType == zoneType then return mapID, Map.Key(mapID), info.name end
 		mapID, guard = info.parentMapID, guard + 1
 	end
+end
+
+-- English key of the zone the player is in (falls back to the client's zone text).
+function Map.CurrentZone()
+	local _, key = Map.ZoneOf(Map.PlayerPos())
+	return key or GetZoneText()
 end
 
 function Map.FormatDistance(yards)

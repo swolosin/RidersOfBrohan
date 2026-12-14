@@ -14,11 +14,12 @@ import os
 import re
 import subprocess
 import sys
-
 import sys as _sys
 from pathlib import Path as _P
+
 _sys.path.insert(0, str(_P(__file__).resolve().parents[1] / "mcp"))
-from wowguide_mcp import wowpaths  # noqa: E402
+from wowguide_mcp import wowpaths
+
 APPDATA = str(wowpaths.wow_dir() / "Interface" / "AddOns" / "TradeSkillMaster_AppHelper" / "AppData.lua")
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -46,7 +47,7 @@ def load(path=APPDATA):
                 continue
             key = parts[0].strip('"')
             rec = items.setdefault(key, {})
-            for name, val in zip(fields[1:], parts[1:]):
+            for name, val in zip(fields[1:], parts[1:], strict=False):
                 rec[name] = b32(val)
     return items, meta
 
@@ -59,7 +60,8 @@ def money(c):
 
 
 def bag_items():
-    out = subprocess.run([sys.executable, os.path.join(HERE, "read_state.py")], capture_output=True, text=True)
+    out = subprocess.run([sys.executable, os.path.join(HERE, "read_state.py")], capture_output=True, text=True, encoding="utf-8",
+                         env=dict(os.environ, PYTHONUTF8="1"), check=True)
     snap = json.loads(out.stdout)["snapshot"]
     return snap.get("bags") or []
 

@@ -50,13 +50,14 @@ function Pins.Collect(mapID)
 						out[#out + 1] = { kind = "objective", x = c[2] / 100, y = c[3] / 100, questID = id, npc = npcId, label = label, color = Pins.colors.objective }
 					end
 				end
-				for _, k in ipairs(q.k or {}) do
+				local prog = Pins.Progress(id)
+				for i, k in ipairs(q.k or {}) do
 					local n = QD.NPC(k[1])
-					if not Pins.ObjectiveDone(id, n and n.n) then camp(k[1], n and n.n) end
+					if not prog.kills[i] then camp(k[1], n and n.n) end
 				end
 				for _, it in ipairs(q.it or {}) do
 					local item = QD.Item(it[1])
-					if item and not Pins.ObjectiveDone(id, item.n) then
+					if item and not prog.items[it[1]] then
 						for i, d in ipairs(item.d or {}) do
 							if i > 2 then break end -- the two best droppers
 							camp(d[1], ("%s (%s)"):format(item.n or "item", d[2] and (math.floor(d[2] * 1000 + 0.5) / 10 .. "%") or "drops"))
@@ -82,17 +83,134 @@ function Pins.Visible(mapID)
 	return out
 end
 
--- objective text from the quest log ("Skeletal Warrior slain: 8/8") marked done?
-function Pins.ObjectiveDone(questID, name)
-	if not name then return false end
-	for _, q in ipairs(ns.State and ns.State.Quests() or {}) do
-		if q.id == questID then
-			for _, o in ipairs(q.objectives or {}) do
-				if o.text and o.text:find(name, 1, true) then return o.done and true or false end
-			end
+-- Which objectives of a quest are finished, without reading the (localized) objective text.
+-- Pure (tested). want = { kills = { { id, need, name } }, items = { { id, need, name } } } from our data, in
+-- the data's order; objs = C_QuestLog.GetQuestObjectives(questID); countOf(itemID) -> carried;
+-- english = the client is English (allows the last-resort text match).
+-- Returns { kills = { [i] = bool }, items = { [itemID] = bool } }.
+--   items: carrying `need` of the item, or the i-th "item" objective finished when the counts line up
+--   kills: the i-th "monster" objective (numFulfilled >= numRequired) when the counts line up
+--   otherwise, on English clients only, the objective whose text names the mob / item
+local function Finished(o)
+	return o.finished and true or (o.numRequired and o.numRequired > 0 and (o.numFulfilled or 0) >= o.numRequired) or false
+end
+
+function Pins.DoneFrom(want, objs, countOf, english)
+	objs = objs or {}
+	local byType = { monster = {}, item = {} }
+	for _, o in ipairs(objs) do
+		local list = byType[o.type or ""]
+		if list then list[#list + 1] = o end
+	end
+	local function byText(name)
+		if not (english and name) then return nil end
+		for _, o in ipairs(objs) do
+			if o.text and o.text:find(name, 1, true) then return Finished(o) end
+		end
+		return nil
+	end
+	local out = { kills = {}, items = {} }
+	local kills, mons = want.kills or {}, byType.monster
+	-- Pair our kill entries with the quest's "monster" objectives. Position alone can't be trusted
+	-- (our data's order may differ from the client's), so a pairing must also agree on the count:
+	-- in order when every count matches, otherwise by a count only one objective has.
+	local inOrder = #mons == #kills
+	if inOrder then
+		for i, k in ipairs(kills) do
+			local need = mons[i].numRequired
+			if k[2] and need and k[2] ~= need then inOrder = false break end
 		end
 	end
-	return false
+	local function byCount(need)
+		if not need then return nil end
+		local hit
+		for _, o in ipairs(mons) do
+			if o.numRequired == need then
+				if hit then return nil end -- two objectives with this count: ambiguous
+				hit = o
+			end
+		end
+		return hit
+	end
+	local sameCount = {}
+	for _, k in ipairs(kills) do if k[2] then sameCount[k[2]] = (sameCount[k[2]] or 0) + 1 end end
+	for i, k in ipairs(kills) do
+		local done
+		local o = inOrder and mons[i] or (k[2] and sameCount[k[2]] == 1 and byCount(k[2]))
+		if o then done = Finished(o) else done = byText(k[3]) end
+		out.kills[i] = done or false
+	end
+	local items, its = want.items or {}, byType.item
+	for i, it in ipairs(items) do
+		local done = countOf and (countOf(it[1]) or 0) >= math.max(it[2] or 1, 1) or false
+		if not done then
+			if #its == #items then done = Finished(its[i]) else done = byText(it[3]) or false end
+		end
+		out.items[it[1]] = done
+	end
+	return out
+end
+
+-- Per-quest progress, read once per frame (Guide:Recompute asks about every objective several times):
+-- one GetQuestObjectives call per quest instead of a scan of the whole log per question.
+local progress, progressAt = {}, nil
+local english
+local function IsEnglish()
+	if english == nil then english = (GetLocale and GetLocale() or "enUS"):sub(1, 2) == "en" end
+	return english
+end
+local function ItemCount(id)
+	if not (C_Item and C_Item.GetItemCount) then return 0 end
+	local ok, n = pcall(C_Item.GetItemCount, id)
+	return ok and n or 0
+end
+
+function Pins.Progress(questID)
+	local now = GetTime()
+	if progressAt ~= now then progress, progressAt = {}, now end
+	local p = progress[questID]
+	if p then return p end
+	local QD = ns.QuestData
+	local q = QD and QD.Quest(questID)
+	local want = { kills = {}, items = {} }
+	for i, k in ipairs(q and q.k or {}) do
+		local n = QD.NPC(k[1])
+		want.kills[i] = { k[1], k[2], n and n.n }
+	end
+	for i, it in ipairs(q and q.it or {}) do
+		local item = QD.Item(it[1])
+		want.items[i] = { it[1], it[2], item and item.n }
+	end
+	local objs
+	if C_QuestLog.GetLogIndexForQuestID(questID) then
+		local ok, list = pcall(C_QuestLog.GetQuestObjectives, questID)
+		objs = ok and type(list) == "table" and list or nil
+	end
+	-- not in the log: nothing is done (and carried items don't count for a quest you don't have)
+	p = objs and Pins.DoneFrom(want, objs, ItemCount, IsEnglish()) or { kills = {}, items = {} }
+	-- names -> done, for DB.BestSpot's done(name) callback (our data's names, never game text)
+	-- (two objectives with one name: done only when both are)
+	local byName = {}
+	local function Name(name, done)
+		if not name then return end
+		if byName[name] == nil then byName[name] = done and true or false else byName[name] = byName[name] and done and true or false end
+	end
+	for i, k in ipairs(want.kills) do Name(k[3], p.kills[i]) end
+	for _, it in ipairs(want.items) do Name(it[3], p.items[it[1]]) end
+	p.byName = byName
+	progress[questID] = p
+	return p
+end
+
+function Pins.ResetProgress() progressAt = nil end
+ns:On("CG_QUESTDATA_CHANGED", Pins.ResetProgress)
+ns:On("QUEST_LOG_UPDATE", Pins.ResetProgress)
+ns:On("BAG_UPDATE_DELAYED", Pins.ResetProgress)
+
+-- Is the objective for this mob / item (our data's name) finished? (DB.BestSpot's callback)
+function Pins.ObjectiveDone(questID, name)
+	if not name then return false end
+	return Pins.Progress(questID).byName[name] or false
 end
 
 -- Frames -----------------------------------------------------------------------------------

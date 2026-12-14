@@ -1,0 +1,34 @@
+57|The Night Watch|26|18|Alliance|Duskwood|Commander Althea Ebonlocke#264@73.5,46.8|Commander Althea Ebonlocke#264@73.5,46.8|15 x Skeletal Fiend#531; 15 x Skeletal Horror#202|2100|20s|56|58|-|1.60.1
+58|The Night Watch|25|18|Alliance|Duskwood|Commander Althea Ebonlocke#264@73.5,46.8|Commander Althea Ebonlocke#264@73.5,46.8|20 x Plague Spreader#604|2450|25s|57|-|-|1.60.1
+420|Senir's Observations|5|-|Alliance|Coldridge Valley|Mountaineer Thalos#1965@33.5,71.8|Senir Whitebeard#1252@46.7,53.8|1 x Grelin's report#-|340|-|282|-|Alliance|1.60.1
+781|Attack on Camp Narache|5|-|Horde|Red Cloud Mesa|Dirt-stained Map#4851@-|Chief Hawkwind#2981@43.9,76.7|1 x Bristleback Attack Plans#-|360|-|-|-|-|1.60.1
+86|Pie for Billy|6|5|Alliance|Elwynn Forest|Billy Maclure#247@43.1,85.7|"Auntie" Bernice Stonefield#246@34.5,84.3|4 x Chunk of Boar Meat#769|410|-|85|84|-|1.60.1
+2399|The Sprouted Fronds|5|4|Alliance|Teldrassil|Sprouted Frond#7510@60.8,68.6|Sprouted Frond#7510@60.8,68.6|-|85|-|931|-|-|1.60.1
+6363|Tal the Wind Rider Master|-|10|Horde|The Barrens|Ahanu#8359@45.8,55.8|Tal#2995@47.0,49.8|-|210|-|6362|6364|Tauren|1.60.1
+407|Fields of Grief|7|4|Horde|Tirisfal Glades|Apothecary Johaan#1518@59.5,52.4|Captured Scarlet Zealot#1931@62.0,51.3|1 x Laced Pumpkin#-|160|-|365|-|-|1.60.1
+785|A Strategic Alliance|-|-|Both factions|Durotar|-|-|-|350|-|-|-|-|1.60.1
+984|How Big a Threat?|-|-|Alliance and Horde|Darkshore|-|-|-|750|-|-|-|-|-|1.60.1
+408|The Family Crypt|13|7|Horde|Tirisfal Glades|Magistrate Sevren#1499@61.3,50.8|Magistrate Sevren#1499@61.3,50.8|8 x Wailing Ancestor#1534; 8 x Rotting Ancestor#1530; 1 x Dargol's Skull#3082|900|-|355|-|-|1.60.1
+99|Arugal's Folly|16|9|Horde|Silverpine Forest|Dalar Dawnweaver#1938@44.2,39.8|Dalar Dawnweaver#1938@44.2,39.8|6 x Pyrewood Shackle#3218|1350|-|424|98299,98298|Horde|1.60.1
+2138|Cleansing of the Infected|16|10|Alliance|Darkshore|Tharnariun Treetender#3701@38.8,43.4|Tharnariun Treetender#3701@38.8,43.4|20 x Rabid Thistle Bear#2164|1150|-|2118|2139|-|1.60.1
+942|The Absent Minded Prospector|20|15|Alliance|Darkshore|Chief Archaeologist Greywhisker#2912@31.2,84.5|Archaeologist Flagongut#2911@10.8,60.4|1 x mysterious fossil#-|1550|-|741|943|-|1.60.1
+4921|Lost in Battle|20|14|Horde|The Barrens|Mankrik#3432@52.0,31.6|Mankrik#3432@52.0,31.6|Beaten Corpse#10668|1150|9s|-|95774|-|1.60.1
+91|Solomon's Law|23|17|Alliance|Redridge Mountains|Bailiff Conacher#900@24.6,44.3|Bailiff Conacher#900@24.6,44.3|10 x Shadowhide Pendant#1075|1850|15s|-|-|-|1.60.1
+23|Ursangous's Paw|24|20|Horde|Ashenvale|-|Senani Thunderheart#12696@73.8,61.5|1 x Ursangous's Paw#16303|1950|-|6383|247|-|1.60.1
+289|The Cursed Crew|29|22|Alliance|Wetlands|First Mate Fitzsimmons#1239@10.9,59.6|First Mate Fitzsimmons#1239@10.9,59.6|13 x Cursed Sailor#1157; 5 x Cursed Marine#1158; 1 x First Mate Snellig#-; 1 x Snellig's Snuffbox#3619|1750|19s|288|290|-|1.60.1
+2841|Rig Wars|35|25|Horde|Gnomeregan|Nogg#3412@76.0,25.4|Nogg#3412@76.0,25.4|- x Rig Blueprints#9153; - x Thermaplugg's Safe Combination#9299|8200|-|-|-|-|1.60.1
+1053|In the Name of the Light|40|34|Alliance|Scarlet Monastery|Raleigh the Devout#3980@51.5,58.4|Raleigh the Devout#3980@51.5,58.4|1 x High Inquisitor Whitemane#3977; 1 x Scarlet Commander Mograine#3976; 1 x Herod#3975; 1 x Houndmaster Loksey#3974|15300|-|1052|-|-|1.60.1
+2976|A Grim Discovery|45|37|Horde|Feralas|Krueg Skullsplitter#4544@75.9,42.7|Belgrom Rockmaul#4485@75.2,34.2|1 x Crate of Grimtotem Horns#-|4850|65s|2974|-|-|1.60.1
+49|Sweet Amber|44|40|Alliance|Westfall|Grimbooze Thunderbrew#239@44.6,80.3|Grimbooze Thunderbrew#239@44.6,80.3|1 x Sack of Barley#738; 1 x Sack of Rye#740; 1 x Sack of Corn#739|4650|1g25s|48|50|-|1.60.1
+7731|Stinglasher|47|39|Horde|Feralas|Hadoken Swiftstrider#7875@74.9,42.5|Hadoken Swiftstrider#7875@74.9,42.5|1 x Stinglasher's Glands#18962|4200|1g35s|2903|7732|Horde|1.60.1
+4442|Purified!|54|49|Alliance|Felwood|Eridan Bluewind#9116@51.4,81.5|Eridan Bluewind#9116@51.4,81.5|1 x talk to Eridan Bluewind again#-|5450|-|4441|4261|-|1.60.1
+4642|Melding of Influences|55|48|Horde|Undercity|Chemist Fuely#10136@47.5,73.4|Chemist Fuely#10136@47.5,73.4|1 x Merged Ooze Sample#12291|7050|-|4293,4294|-|-|1.60.1
+7488|Lethtendris's Web|57|54|Alliance|Dire Maul|Latronicus Moonspear#7877@30.4,46.2|Latronicus Moonspear#7877@30.4,46.2|1 x Lethtendris's Web#18426|20200|1g70s|7494|-|-|1.60.1
+77643|Spell Research|5|-|Both factions|-|-|-|-|85|-|-|-|Mage/Troll|1.60.1
+89449|The Radiant Forge|-|-|Alliance and Horde|-|-|-|-|1100|2g98s50c|-|-|Warrior, Paladin, Hunter|1.60.1
+65604|The Binding|20|20|Horde|Warlock|Gan'rul Bloodeye#5875@48.3,45.3|Gan'rul Bloodeye#5875@48.3,45.3|1 x Summoned Incubus#185335|1150|-|65610|-|Warlock|1.60.1
+94863|Taming the Beast|-|10|Alliance|Elwynn Forest|Josephine Carson#251507@41.2,66.2|Josephine Carson#251507@41.2,66.2|1 x Gray Forest Wolf#1922|850|-|94792|94864|Hunter|1.60.1
+94500|Call of Water|23|20|Alliance|Wetlands|Hervdana Saegrund#258203@65.8,76.5|Hervdana Saegrund#258203@65.8,76.5|1 x Full Blue Waterskin#265773|1400|-|94499|94501|Shaman|1.60.1
+96658|Camping 101: Cooking|6|4|Horde|Tirisfal Glades|Eleanor Shackleton#265812@57.3,55.5|William Pickman#265944@61.8,51.4|1 x William Pickman#265944|270|-|95998,96101,96604,96605,96606,96607,96608|-|-|1.60.1
+93464|The Visiting Mage|38|30|Alliance and Horde|Swamp of Sorrows|Magtoor#1776@26.0,31.4|Azore Aldamort#11863@38.9,27.2|-|1450|-|1389|93465|-|1.60.1
+1522|Call of Fire|-|10|Horde|Shaman|Searn Firewarder#5892@38.0,37.7|Kranal Fiss#5907@56.0,19.9|Find Kranal Fiss in the Barrens|420|-|-|1524|Shaman; Orc, Undead, Tauren, Troll|1.60.1

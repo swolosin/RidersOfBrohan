@@ -14,13 +14,14 @@ import json
 import os
 import re
 
-from . import db, game, server, web, wowpaths
+from . import coach, db, game, route, server, web, wowpaths
 
 URLS = {"ollama": "http://localhost:11434", "llamacpp": "http://localhost:8080", "local": "http://localhost:1234"}
 NAMES = {"ollama": "Ollama", "llamacpp": "llama.cpp", "local": "local AI server"}
 CONTEXT = 8192      # tokens; fits 8 GB cards next to the game. Only Ollama takes it from us.
 MAX_OUT = 3000
-ASK_TOOLS = ["available_quests", "quest_details", "find_npc_service", "profession_plan", "gathering_spots", "get_prices"]
+ASK_TOOLS = ["recommend_zones", "coach_advice", "available_quests", "quest_details", "quest_spots", "find_npc_service", "profession_plan", "gathering_spots", "travel_plan", "get_prices",
+             "search_forever_db", "everlook_search", "lookup", "item_info", "zone_info"]
 
 
 class LocalAIError(RuntimeError):
@@ -162,10 +163,19 @@ def candidates(char: dict, per_zone: int = 12) -> dict[int, dict]:
     def add(q: dict | None, in_log: dict | None) -> bool:
         done = bool(in_log and in_log.get("complete"))
         if not q or not q["end"] or not q["end"]["zone"] or not done and (
-                q["id"] in skip or q["dungeon"] or (q["level"] or 0) > level + 2):
+                q["id"] in skip or q["kind"] in ("dungeon", "group") or (q["level"] or 0) > level + 2):
             return False
-        spot = None if done else db.objective_spot(q["id"])
+        spot = None if done else db.objective_spot(q["id"], w)
+        if spot and spot.get("reported_wrong"):   # every camp left was marked wrong in game (/rob wrong)
+            spot = None
+        if spot and spot["fit"] == "deadly" and not in_log:   # only reachable through mobs far above them
+            return False
+        for loc, kind, needed in ((q["start"], "giver", not in_log), (q["end"], "turnin", True)):
+            if needed and loc and db.wrong_near(w.get("wrong_spots") or [], q["id"], kind, loc["mapID"], loc["x"], loc["y"]):
+                return False                    # the player marked that NPC's spot wrong: don't send them back
         work = bool(q["kill"] or q["items"])
+        if not done and not work and q["giver"] and q["giver"] == q["turn_in_to"]:   # "go and look", place unknown
+            return False
         if work and not done and not spot:      # we don't know where: no arrow is better than a wrong one
             return False
         need = ([] if in_log else ["pickup"]) + (["do"] if work and not done else []) + ["turnin"]
@@ -184,13 +194,17 @@ def candidates(char: dict, per_zone: int = 12) -> dict[int, dict]:
     zones = sorted({z for z in zones if z}, key=lambda z: (z != home, -zones.count(z)))[:3]
     if sum(worth.get(z, 0) for z in zones) < 3000 and worth:      # nothing much here: where the XP is
         zones = (zones + [max(worth, key=worth.get)])[:4]
+    size = coach.party_size(snap)   # grouped: kill quests first (coach.quest_score), item drops are per player
     for z in zones:
-        rows = sorted((q for q in avail if q["start"]["zone"] == z), key=lambda q: -(q["xp"] or 0))
+        rows = sorted((q for q in avail if q["start"]["zone"] == z), key=lambda q: -coach.quest_score(q, size))
         n = 0
         for q in rows:
             n += add(q, None)
             if n >= per_zone:
                 break
+    for qid, q in out.items():
+        if "do" in q["need"] or "turnin" in q["need"]:
+            q["returns_here"] = db.returns_here(qid, w)[:2]
     return out
 
 
@@ -203,11 +217,29 @@ def brief(char: dict, quests: dict[int, dict]) -> str:
     lines = [f"Level {snap.get('level')} {snap.get('race')} {snap.get('class')} in {_zone(snap)} "
              f"({snap.get('x') or 0:.0f},{snap.get('y') or 0:.0f}). XP {snap.get('xp')}/{snap.get('xpMax')}, rested {snap.get('rested') or 0}.",
              "", "QUESTS YOU MAY USE (positions are map percent, so close numbers in the same zone are close together):"]
+    party = coach.party_summary(snap)
+    if party and party.get("note"):
+        lines[1:1] = [f"In a {'raid' if party['raid'] else 'party'} of {party['size']}. {party['note']}"]
     for q in quests.values():
         what = ", ".join([f"kill {k['count']} {k['name']}" for k in q["kill"]] + [f"get {i['count']} {i['name']}" for i in q["items"]])
+        spot = q.get("spot")
+        mob = f" (mobs level {spot['mob_level']})" if spot and spot.get("mob_level") else ""
         lines.append(f"- {q['id']} \"{q['name']}\" lvl {q['level']}, {q['xp'] or 0} XP. Steps left: {', '.join(q['need'])}."
                      + (f" pickup {_at(q['start'])}." if "pickup" in q["need"] else "")
-                     + (f" do: {what} at {_at(q['spot'])}." if "do" in q["need"] else "") + f" turnin {_at(q['end'])}.")
+                     + (f" do: {what} at {_at(spot)}{mob}." if "do" in q["need"] else "") + f" turnin {_at(q['end'])}."
+                     + (" Its next part is done at the same place." if q.get("returns_here") else ""))
+    groups = [g for g in db.same_area_groups([i for i, q in quests.items() if "do" in q["need"]], db.who(char.get("character"))) if len(g) > 1]
+    if groups:
+        lines += ["", "DONE AT THE SAME PLACE (pick these up together and do them in one trip):"]
+        lines += ["- " + ", ".join(str(i) for i in g) for g in groups[:6]]
+    try:  # what /rob prof and /rob camp would say: a training stop or the camping unlock is worth a tip
+        tips = coach.advice(snap, db.who(char.get("character")))
+        due = [t for t in tips["professions"] if "Train " in t or "To go past" in t] + \
+              [t for t in tips["camping"] if "The Great Outdoors" in t]
+    except Exception:  # noqa: BLE001 - the coach is a nice-to-have; a plan without it is still a plan
+        due = []
+    if due:
+        lines += ["", "ALSO DUE (mention in tips if the route passes a town):"] + ["- " + t for t in due[:3]]
     return "\n".join(lines)
 
 
@@ -226,6 +258,10 @@ Use ONLY the quests listed, by their number. Do not use anything you remember ab
 Good routes:
 - Hand in finished quests when the route passes their turn-in.
 - Pick up everything worth taking in one town, do the objectives in one loop ordered by distance, then hand everything in together.
+- Quests listed as done at the same place go together: pick them all up before leaving town, do them in one trip.
+- Most zones are best done nearly whole: take every listed quest in the area unless it is far from the rest.
+- A quest whose next part is done at the same place: plan the hand-in, then the next part's pickup and the trip back out.
+- Harder quests go at the end of the route, easier ones first: the player levels up on the way.
 - Prefer high XP for short travel. Leave out quests that are far away from the rest. Aim for 6 to 14 steps.
 - For each quest, steps go pickup, then do, then turnin, and only the "Steps left" it has.
 note: one short, plain sentence for the player. Never put coordinates in it.
@@ -263,6 +299,7 @@ def build_waypoints(steps: list[dict], quests: dict[int, dict]) -> tuple[list[di
         put(q, s["action"], s.get("note") or "")
     for qid in list(dict.fromkeys(i for i, _ in seen)):     # never start something without its way back
         put(quests[qid], "turnin", "")
+    out = route.tidy(out)       # one trip per place, whatever order the model came up with
     merged: list[dict] = []
     for w in out:       # several pickups from the same spot are one stop
         last = merged[-1] if merged else None

@@ -14,17 +14,34 @@ local reqSkill = {}
 for _, e in ipairs(ns.Herbs) do reqSkill[e[1]] = e[2] end
 for _, e in ipairs(ns.Ores) do reqSkill[e[1]] = e[2] end
 
-local function SpellName(id)
-	if C_Spell and C_Spell.GetSpellName then return C_Spell.GetSpellName(id) end
-	if GetSpellInfo then return (GetSpellInfo(id)) end
-end
+local function SpellName(id) return C_Spell.GetSpellName(id) end
 
 local function NodeKey(mapID, n) return mapID .. ":" .. math.floor(n.x * 1000) .. ":" .. math.floor(n.y * 1000) end
+
+-- Gathered nodes are account-wide and kept forever, so each map's list is capped: past NODES_MAX the
+-- spots gathered least (then longest ago) drop off. Returns how many went. (tested)
+G.NODES_MAX = 300
+function G.PruneNodes(list, max)
+	max = max or G.NODES_MAX
+	if type(list) ~= "table" or #list <= max then return 0 end
+	table.sort(list, function(a, b)
+		if (a.count or 1) ~= (b.count or 1) then return (a.count or 1) > (b.count or 1) end
+		return (a.last or 0) > (b.last or 0)
+	end)
+	local drop = #list - max
+	for i = #list, max + 1, -1 do list[i] = nil end
+	return drop
+end
+ns:On("CG_INIT", function()
+	for _, maps in pairs(ns.db.nodes or {}) do
+		for _, list in pairs(type(maps) == "table" and maps or {}) do G.PruneNodes(list) end
+	end
+end)
 
 -- Recording --------------------------------------------------------------------------
 ns:On("UNIT_SPELLCAST_SENT", function(_, unit, targetName, castGUID, spellID)
 	if unit ~= "player" then return end
-	local kind = ns.GatherSpell[SpellName(spellID) or ""]
+	local kind = ns.GatherSpellID[spellID] or ns.GatherKind(spellID, SpellName(spellID))
 	if not kind or not targetName or targetName == "" then return end
 	local mapID, x, y = ns.Map.PlayerPos()
 	if not x then return end
@@ -50,6 +67,7 @@ ns:On("UNIT_SPELLCAST_SUCCEEDED", function(_, unit, castGUID)
 			return
 		end
 	end
+	G.PruneNodes(list, G.NODES_MAX - 1) -- room for the new one (a fresh spot always stays)
 	local n = { x = p.x, y = p.y, name = p.name, count = 1, last = time() }
 	list[#list + 1] = n
 	visited[NodeKey(p.mapID, n)] = GetTime()

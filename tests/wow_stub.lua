@@ -1,5 +1,7 @@
 -- Minimal fake WoW API so the addon can be loaded and exercised outside the game.
 -- Only what RidersOfBrohan touches; anything else is a permissive stub.
+-- Every global defined here must exist on the Forever client (tests/check_api.py checks it), so a
+-- test can never pass on a stubbed function the real game no longer has.
 
 local function Stub()
 	local o = {}
@@ -33,22 +35,80 @@ function GetZoneText() return WOW.zoneText end
 function GetSubZoneText() return "" end
 function GetRealmName() return "TestRealm" end
 function UnitName() return "Tester" end
-function UnitLevel() return WOW.level end
+-- WOW.npcSex = 2 / 3 makes a quest-window NPC male / female; nil = no NPC unit
+-- WOW.group = { raid = false, units = { party1 = { level = 30, class = "MAGE" } } } puts the player in a group
+function UnitExists(unit)
+	if type(unit) == "string" and (unit:match("^party%d") or unit:match("^raid%d")) then return WOW.group ~= nil and WOW.group.units[unit] ~= nil end
+	return unit ~= "npc" or WOW.npcSex ~= nil
+end
+local function GroupUnit(unit) return WOW.group and WOW.group.units[unit] end
+function GetNumGroupMembers()
+	if not WOW.group then return 0 end
+	local n = 0
+	for _ in pairs(WOW.group.units) do n = n + 1 end
+	return WOW.group.raid and n or n + 1
+end
+function IsInRaid() return WOW.group ~= nil and WOW.group.raid == true end
+function UnitIsUnit(a, b) return a == b or (b == "player" and GroupUnit(a) ~= nil and GroupUnit(a).me == true) end
+function UnitSex(unit) return unit == "npc" and WOW.npcSex or 1 end
+function UnitLevel(unit) local g = unit and GroupUnit(unit) return g and g.level or WOW.level end
 function UnitRace() return "Human", WOW.race end
-function UnitClass() return "Priest", "PRIEST" end
+function UnitClass(unit)
+	local g = unit and GroupUnit(unit)
+	if g then return g.class, g.class end
+	return "Priest", "PRIEST"
+end
+function UnitGUID(unit) return WOW.guids and WOW.guids[unit] end
 function UnitFactionGroup() return WOW.faction end
 function UnitXP() return 100 end
 function UnitXPMax() return 1000 end
 function GetXPExhaustion() return 500 end
-function GetMoney() return 12345 end
+function GetMoney() return WOW.money or 12345 end
 function GetPlayerFacing() return WOW.facing end
 function IsShiftKeyDown() return false end
-function ReloadUI() WOW.reloaded = true end
-function GetNumSkillLines() return #WOW.skills end
-function GetSkillLineInfo(i) local s = WOW.skills[i] return s[1], false, false, s[2], 0, 0, s[3] end
-function GetSpellInfo(id) return WOW.spells and WOW.spells[id] end
+C_UI = { Reload = function() WOW.reloaded = true end }
+function strsplit(sep, s)
+	local out = {}
+	for part in (s .. sep):gmatch("(.-)" .. sep:gsub("%p", "%%%0")) do out[#out + 1] = part end
+	return unpack(out)
+end
+NUM_TOTAL_EQUIPPED_BAG_SLOTS = 5
+LOOT_ITEM_SELF = "You receive loot: %s"
+LOOT_ITEM_SELF_MULTIPLE = "You receive loot: %sx%d"
+LOOT_ITEM_PUSHED_SELF = "You receive item: %s"
+LOOT_ITEM_PUSHED_SELF_MULTIPLE = "You receive item: %sx%d"
+LOOT_ITEM_CREATED_SELF = "You create: %s."
+LOOT_ITEM_CREATED_SELF_MULTIPLE = "You create: %sx%d."
+-- Skills: WOW.skills = { { "Herbalism", rank, max } } (English names; the IDs below map them).
+-- Like the real client, the list shows each profession twice.
+local SKILL_ID = { Alchemy = 171, Blacksmithing = 164, Cooking = 185, Enchanting = 333, Engineering = 202,
+	["First Aid"] = 129, Fishing = 356, Herbalism = 182, Leatherworking = 165, Mining = 186, Skinning = 393, Tailoring = 197,
+	Riding = 762 }
+local function SkillLines()
+	local lines = { { name = "Professions", isHeader = true } }
+	for _, s in ipairs(WOW.skills) do
+		local a = { skillID = SKILL_ID[s[1]], name = s[1], rank = s[2], maxRank = s[3], isHeader = false }
+		lines[#lines + 1] = a
+		lines[#lines + 1] = a
+	end
+	return lines
+end
+C_SkillInfo = {
+	GetNumSkillLines = function() return #SkillLines() end,
+	GetSkillLineInfo = function(i) return SkillLines()[i] end,
+	GetSkillLineInfoByID = function(id)
+		for _, a in ipairs(SkillLines()) do if a.skillID == id then return a end end
+	end,
+}
+C_Reputation = {
+	GetNumFactions = function() return 0 end,
+	GetFactionDataByIndex = function() return nil end,
+	GetWatchedFactionData = function() return WOW.watched end,
+}
 function GetBuildInfo() return "1.60.1", "71309", "Dec 1 2026", 16001 end
 function debugstack() return "[stub stack]" end
+-- milliseconds, like the client's high-resolution timer; WOW.profileMs overrides it for tests
+function debugprofilestop() return WOW.profileMs or os.clock() * 1000 end
 
 C_Timer = {
 	After = function(_, fn) table.insert(WOW.timers, fn) end,
@@ -69,7 +129,13 @@ local maps = {
 }
 local function Vec(x, y) return { x = x, y = y, GetXY = function(v) return v.x, v.y end } end
 CreateVector2D = Vec
-Enum = { UIMapType = { Zone = 3 } }
+-- Values from the Forever client's LuaEnum dump (Ketho/BlizzardInterfaceResources, forever)
+Enum = {
+	UIMapType = { Continent = 2, Zone = 3 },
+	SpellBookSpellBank = { Player = 0, Pet = 1 },
+	TooltipDataType = { Item = 0, Unit = 2 },
+	TtsVoiceType = { Standard = 0 },
+}
 C_Map = {
 	GetBestMapForUnit = function() return WOW.zoneMap end,
 	GetPlayerMapPosition = function() return Vec(WOW.px, WOW.py) end,
@@ -88,6 +154,10 @@ C_QuestLog = {
 	IsComplete = function(id) for _, q in ipairs(WOW.quests) do if q.questID == id then return q.done end end end,
 	GetQuestObjectives = function() return { { text = "Defias Thug slain: 3/8", finished = false, numFulfilled = 3, numRequired = 8 } } end,
 	SetSelectedQuest = function(id) WOW.selectedQuest = id end,
+	GetMaxNumQuests = function() return 25 end,
+	GetLogIndexForQuestID = function(id)
+		for i, q in ipairs(WOW.quests) do if q.questID == id then return i end end
+	end,
 	SetAbandonQuest = function() WOW.abandonPending = WOW.selectedQuest end,
 	AbandonQuest = function()
 		for i, q in ipairs(WOW.quests) do
@@ -107,7 +177,11 @@ C_Container = {
 		WOW.bag[bag .. ":" .. slot] = nil
 	end,
 }
-C_AddOns = { GetAddOnMetadata = function() return "test" end }
+C_AddOns = {
+	GetAddOnMetadata = function() return "test" end,
+	IsAddOnLoaded = function(name) return WOW.loaded and WOW.loaded[name] or false end,
+	LoadAddOn = function() return false, "MISSING" end,
+}
 
 -- Items: id -> { name, quality, sellPrice }
 WOW.items = WOW.items or {}
@@ -138,7 +212,10 @@ C_SpellBook = {
 		local e = WOW.book[i]
 		return e and { name = e.name, subName = e.rank and ("Rank " .. e.rank) or "", spellID = e.id, isPassive = false }
 	end,
+	IsSpellKnown = function(id) return (WOW.knownSpells and WOW.knownSpells[id]) or bookEntry(id) ~= nil end,
 }
+-- WOW.bagCount[itemID] = how many you carry
+C_Item.GetItemCount = function(id) return WOW.bagCount and WOW.bagCount[id] or 0 end
 function GetActionInfo(slot) local id = WOW.actions[slot] if id then return "spell", id end end
 function PlaceAction(slot) WOW.actions[slot] = WOW.cursor end
 function ClearCursor() WOW.cursor = nil end
@@ -152,16 +229,40 @@ function GetMacroIndexByName(name) for i, m in pairs(WOW.macros) do if m.name ==
 function CreateMacro(name, icon, body) local i = #WOW.macros + 1 WOW.macros[i] = { name = name, icon = icon, body = body } return i end
 function EditMacro(i, _, _, body) WOW.macros[i].body = body return i end
 function PickupMacro(i) WOW.cursor = "macro:" .. i end
-function GetActionText() return nil end
+C_ActionBar = { GetActionText = function() return nil end }
 function GetCursorInfo() return WOW.cursor and "spell" or nil end
 function UnitIsDeadOrGhost() return WOW.dead or false end
 function InCombatLockdown() return WOW.combat end
+-- travel: WOW.mounted / WOW.runSpeed, WOW.bind (GetBindLocation), WOW.hearthCD = { start, duration }
+function IsMounted() return WOW.mounted or false end
+function GetUnitSpeed() local r = WOW.runSpeed or 7 return WOW.mounted and r or 0, r, 0, 4.7 end
+function GetBindLocation() return WOW.bind end
+C_Container.GetItemCooldown = function() local c = WOW.hearthCD or { 0, 0 } return c[1], c[2], 1 end
 
 -- Quest dialogs / merchant
 WOW.questDialog = {}
 function GetQuestID() return WOW.questDialog.id end
 function GetTitleText() return WOW.questDialog.title end
+function GetQuestText() return WOW.questDialog.text end
+function GetObjectiveText() return WOW.questDialog.obj end
+function GetProgressText() return WOW.questDialog.progress end
+function GetRewardText() return WOW.questDialog.reward end
 function GetRewardXP() return WOW.questDialog.xp or 0 end
 function AcceptQuest() WOW.questDialog.accepted = true end
+function IsQuestCompletable() return true end
+function CompleteQuest() WOW.questDialog.completed = true end
 function GetQuestLogRewardXP(id) return (WOW.questXP or {})[id] or 0 end
 function CanMerchantRepair() return false end
+
+-- Class trainer window: WOW.trainer = { tradeskill = false, hideUnavailable = false, type = 0,
+--   services = { { name, sub, kind = "available"|"unavailable"|"used"|"header", cost, level, skill } } }
+local function Svc(i) return WOW.trainer and WOW.trainer.services[i] or {} end
+function GetNumTrainerServices() return WOW.trainer and #WOW.trainer.services or 0 end
+-- the order Blizzard's own trainer window reads on Forever (Blizzard_TrainerUI/Mainline)
+function GetTrainerServiceInfo(i) local s = Svc(i) return s.name, s.kind, 136243, s.level or 0, s.sub, s.skill end
+function GetTrainerServiceCost(i) return Svc(i).cost or 0, 0, 0 end
+function GetTrainerServiceLevelReq(i) return Svc(i).level or 0 end
+function GetTrainerServiceSkillLine(i) return Svc(i).skill end
+function GetTrainerServiceTypeFilter(kind) return not (kind == "unavailable" and WOW.trainer and WOW.trainer.hideUnavailable) end
+function IsTradeskillTrainer() return WOW.trainer and WOW.trainer.tradeskill or false end
+C_Trainer = { GetTrainerType = function() return WOW.trainer and WOW.trainer.type end }

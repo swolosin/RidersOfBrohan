@@ -15,9 +15,8 @@ local function SpellName(id) return C_Spell and C_Spell.GetSpellName and C_Spell
 local function SpellRank(id) return RankOf(C_Spell and C_Spell.GetSpellSubtext and C_Spell.GetSpellSubtext(id)) end
 
 local function PickupSpellID(id)
-	if C_Spell and C_Spell.PickupSpell then C_Spell.PickupSpell(id) return true end
-	if _G.PickupSpell then _G.PickupSpell(id) return true end
-	return false
+	C_Spell.PickupSpell(id)
+	return true
 end
 
 -- spell name -> { id, rank } for the highest rank in your spellbook
@@ -82,7 +81,7 @@ end
 
 local queued = false
 local function Soon()
-	if not ns.db.autoRanks or queued then return end
+	if not (ns.db.enabled and ns.db.autoRanks) or queued then return end -- /rob off stops the chores
 	queued = true
 	C_Timer.After(1, function() queued = false ns.Safe("ranks", Ranks.Run, false) end)
 end

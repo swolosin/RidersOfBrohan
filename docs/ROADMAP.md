@@ -1,4 +1,4 @@
-# Roadmap: replace Questie with our own data + UI
+# Roadmap
 
 Goal: one addon that knows everything about the character and guides any class, race and
 faction from level 1 to 60: quests (including class and profession quests), professions,
@@ -20,16 +20,16 @@ Live in game, refreshed on events; written to SavedVariables on `/rob sync`. The
 
 | Area | Fields | Status |
 |---|---|---|
-| Identity | name, realm/ruleset, race, class, faction, gender | have (no gender) |
-| Progress | level, XP, rested XP, money, played time | have (no played time) |
-| Location | zone, subzone, map ID, x/y, hearthstone bind location | have (no hearth) |
-| Quests | log with objectives and progress, **all completed quest IDs** | log only. Completed IDs needed (`C_QuestLog.GetAllCompletedQuestIDs`) |
-| Professions | both main professions plus cooking, first aid, fishing, skill and max skill, known recipes | skill levels only. Recipes needed |
+| Identity | name, realm/ruleset, race, class, faction, gender | have |
+| Progress | level, XP, rested XP, money, played time | have (played time as of the player's last `/played`) |
+| Location | zone, subzone, map ID, x/y, hearthstone bind location | have |
+| Quests | log with objectives and progress, **all completed quest IDs** | have |
+| Professions | both main professions plus cooking, first aid, fishing, skill and max skill, known recipes | have (recipes once each profession window has been opened) |
 | Class | spells and ranks, talents, missing spells you could train now | have spells and talents. "Trainable now" needs trainer data |
-| Gear | equipped items (slot, item level, stats), weapon skills | needed |
-| Bags | contents, free space, bank (when opened), keyring | bags have. Bank needed |
+| Gear | equipped items (slot, item level, stats), weapon skills | have gear. Weapon skills needed |
+| Bags | contents, free space, bank (when opened), keyring | have (bank as of the last visit) |
 | Bars | action slots, keybinds, macros | have |
-| Reputation | factions and standing | needed |
+| Reputation | factions and standing | have |
 | History | deaths (where, by what), quest timing (XP/min), zones visited | partial (deaths) |
 | Settings | questing on/off, auto chores, plan state | have |
 
@@ -117,36 +117,21 @@ features are added.
   the changes, one click applies them (out of combat), the same pattern as `/rob bars`.
 - Profiles per character / class / spec (e.g. Shadow vs Holy), switchable in one click.
 
-## 6b. Replacing ElvUI (later, big)
+## 6. Where it stands (2026-12-13)
 
-Goal: the ElvUI look and features, set up by the AI instead of by hand, distributed on
-CurseForge like the rest. Modules, roughly in order of value:
-1. Action bars (layout, paging, keybind text, cooldown text): builds on Bars.lua
-2. Unit frames: player, target, target-of-target, party, raid; cast bars
-3. Bags: one combined bag with sorting + item level + "sell / AH / quest" tags from our data
-4. Minimap, chat, tooltips, data texts (gold, durability, FPS)
-5. Nameplates
-6. Skins for Blizzard frames
+Done: our own data instead of Questie, the arrow, pins, tracker, tooltips, availability, stacking and pacing
+of quests, class, profession, camping, party and training coaches, the companion app and MCP tools, quests
+and lore read aloud, checks against the live client's API and cache.
 
-Each module is optional and replaces the matching ElvUI piece; ElvUI stays installed until
-every module the player uses is covered. Owner loves ElvUI's look; it must match or beat
-it, and be far simpler to set up.
+Next:
+- In-game confirmation of everything marked UNCONFIRMED (`docs/QA/IN_GAME_TEST_PLAN.md`, first ten steps first).
+- First friends play with it; their `/rob wrong` reports and results files correct the data.
+- Levels 49-52 have few solo quests: better dungeon advice there (which quests to collect first).
+- Dungeon routes to the entrance for Forever's new dungeons, once someone has the coordinates.
 
-## 6. Removing Questie (checklist)
+Dropped: replacing ElvUI. This is a leveling guide; bring your own interface addon.
 
-Questie is referenced in: `RidersOfBrohan.toc`, `Core.lua`, `Data/Zones.lua`,
-`Modules/Automation.lua`, `Modules/Commands.lua`, `Modules/Guide.lua`,
-`Modules/QuestieBridge.lua`, `Modules/SelfTest.lua`, `Modules/State.lua`,
-`mcp/wowguide_mcp/game.py` (quest XP DB), `mcp/wowguide_mcp/server.py`
-(`best_xp_quests`, instructions), `tests/run_tests.py` (contract tests).
-
-- [ ] Guide uses the availability engine + baked data (no `ns.Questie.*`)
-- [ ] Quest XP from our data (`game.quest_xp_db` → EverlookDB/Blizzard)
-- [ ] `QuestieBridge.lua` deleted; TOC `OptionalDeps` cleaned
-- [ ] Self-test and tests rewritten for our data
-- [ ] Verified in game with Questie disabled, then uninstalled
-
-## 7. Phases
+## 7. Phases (the original plan; 1-8 are built)
 
 | # | Phase | Done when |
 |---|---|---|

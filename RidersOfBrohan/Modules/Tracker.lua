@@ -54,12 +54,15 @@ local frame, rows = nil, {}
 local function Target(questID, kind)
 	local dq = ns.QuestData and ns.QuestData.Quest(questID)
 	if not dq then return end
-	local at = (kind == "turnin" and dq.el) or dq.el
-	if kind ~= "turnin" then
-		local k = dq.k and dq.k[1] and ns.QuestData.NPC(dq.k[1][1])
-		if k and k.c then at = k.c end
+	local L, t, why = ns.QuestLoc
+	local log = ns.QuestData.InLog()[questID]
+	if kind == "turnin" or (log and log.complete) then t = L.FinisherForQuest(questID) else t, why = L.NearestForQuest(questID) end
+	if t then
+		ns.Guide:SetManual({ mapID = t.mapID, x = t.x, y = t.y, title = dq.n })
+	else
+		ns.Print(why == "dungeon" and ("|cffffd100%s|r is a dungeon quest: you need a group."):format(dq.n or "?")
+			or ("I don't know where to go for |cffffd100%s|r."):format(dq.n or "?"))
 	end
-	if at then ns.Guide:SetManual({ mapID = at[1], x = at[2] / 100, y = at[3] / 100, title = dq.n }) end
 end
 
 local function Build()
@@ -120,7 +123,7 @@ end
 
 local hidden
 local function BlizzardTracker(show)
-	local f = ObjectiveTrackerFrame or QuestWatchFrame
+	local f = ObjectiveTrackerFrame
 	if not f or (InCombatLockdown and InCombatLockdown()) then return end
 	if not hidden then hidden = CreateFrame("Frame") hidden:Hide() end
 	if show then

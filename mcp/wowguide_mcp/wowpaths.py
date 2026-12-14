@@ -15,6 +15,7 @@ No network, nothing written except config.json via remember().
 """
 from __future__ import annotations
 
+import contextlib
 import glob
 import json
 import os
@@ -151,8 +152,8 @@ def candidates() -> list[Path]:
 
 
 def _as_flavor_dir(p: Path, flavor: str) -> Path:
-    """Accept either the root or the flavor folder."""
-    return p if p.name == flavor else p / flavor
+    """Accept either the root or the flavor folder (any letter case: Wine on Linux is case-sensitive)."""
+    return p if p.name.lower() == flavor.lower() else ci_path(p, flavor)
 
 
 def find_wow(flavor: str = FLAVOR) -> Path | None:
@@ -160,10 +161,11 @@ def find_wow(flavor: str = FLAVOR) -> Path | None:
     if env:
         return _as_flavor_dir(Path(env), flavor)
     remembered = _config().get("wow_dir")
-    if remembered and Path(remembered).is_dir():
+    # an older installer could remember a root or _retail_ folder: only trust a real flavor folder
+    if remembered and Path(remembered).name.lower() == flavor and Path(remembered).is_dir():
         return Path(remembered)
     for root in candidates():
-        d = root / flavor
+        d = ci_path(root, flavor)  # a "_Forever_" made by hand in a Wine prefix still counts
         if d.is_dir():
             return d
     return None
@@ -173,7 +175,7 @@ def how_found() -> str:
     if os.environ.get("WOW_FOREVER_DIR"):
         return "WOW_FOREVER_DIR"
     r = _config().get("wow_dir")
-    if r and Path(r).is_dir():
+    if r and Path(r).name.lower() == FLAVOR and Path(r).is_dir():
         return "remembered"
     return "detected" if find_wow() else "not found"
 
@@ -198,9 +200,35 @@ def flavors(root: Path) -> list[str]:
         return []
 
 
+def ci_path(base: Path, *parts: str) -> Path:
+    """base/parts, reusing a folder that already exists with other letter case.
+
+    Windows and macOS don't care about case, but Linux (WoW in Wine) does: a player who made
+    "interface/addons" by hand would otherwise get a second "Interface/AddOns" that the game
+    may never read. Parts that don't exist yet keep the spelling given here.
+    """
+    p = Path(base)
+    for part in parts:
+        exact = p / part
+        if p.is_dir():
+            # the name as it is on disk: on Windows and macOS `exact.exists()` is true for any case, so
+            # look at the folder's real entries (an exact match wins over one that differs in case)
+            with contextlib.suppress(OSError):
+                names = [c.name for c in p.iterdir()]
+                if part not in names:
+                    exact = next((p / n for n in names if n.lower() == part.lower()), exact)
+        p = exact
+    return p
+
+
+def addons_dir(flavor_dir: Path) -> Path:
+    """<flavor>/Interface/AddOns, matching an existing folder's case (see ci_path)."""
+    return ci_path(flavor_dir, "Interface", "AddOns")
+
+
 def accounts(flavor_dir: Path | None = None) -> list[Path]:
     """WTF/Account/<NAME> folders (skips SavedVariables at that level)."""
-    base = (flavor_dir or wow_dir()) / "WTF" / "Account"
+    base = ci_path(flavor_dir or wow_dir(), "WTF", "Account")
     try:
         return sorted(p for p in base.iterdir() if p.is_dir() and p.name != "SavedVariables")
     except OSError:
@@ -209,7 +237,7 @@ def accounts(flavor_dir: Path | None = None) -> list[Path]:
 
 def describe() -> dict:
     d = find_wow()
-    addons = d / "Interface" / "AddOns" if d else None
+    addons = addons_dir(d) if d else None
     return {
         "os": system(),
         "os_version": platform.platform(terse=True),

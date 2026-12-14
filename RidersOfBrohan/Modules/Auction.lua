@@ -54,6 +54,14 @@ function AH.Gain(price, vendor, count)
 	if price * CUT > (vendor or 0) * 1.1 and gain >= MIN_GAIN then return gain end
 end
 
+-- AH gain for a stack over the vendor (nil without TSM/Auctionator prices or when not worth it)
+function AH.GainFor(link, vendor, count)
+	if not link then return nil end
+	local ok, price = pcall(Price, link)
+	if not ok or not price then return nil end
+	return AH.Gain(price, vendor, count or 1)
+end
+
 -- What to sell ------------------------------------------------------------------------------
 -- items the quest log or the plan still needs
 local function QuestItems()
@@ -73,7 +81,7 @@ end
 function AH.Suggestions()
 	local byID, list = {}, {}
 	local need, alchemy = QuestItems(), ns.State.Skill("Alchemy")
-	local GetInfo = (C_Item and C_Item.GetItemInfo) or _G.GetItemInfo
+	local GetInfo = C_Item.GetItemInfo
 	ns.State.EachBagItem(function(_, _, itemID, count, link, bound)
 		if not link or bound then return end
 		if byID[link] then byID[link].count = byID[link].count + count return end
@@ -261,13 +269,13 @@ end
 local function Watch() -- TSM can swap windows at any time
 	if not open then return end
 	ns.Safe("auction list", AH.Refresh)
-	C_Timer.After(1.5, Watch)
+	C_Timer.After(1.5, ns.Guard("auction list", Watch))
 end
 
 ns:On("AUCTION_HOUSE_SHOW", function()
 	if open then return end
 	open, closed = true, false
-	C_Timer.After(0.5, Watch)
+	C_Timer.After(0.5, ns.Guard("auction list", Watch))
 end)
 ns:On("AUCTION_HOUSE_CLOSED", function()
 	open, filled = false, nil
@@ -277,7 +285,7 @@ end)
 -- Grey items at a vendor ---------------------------------------------------------------------
 local function VendorReport()
 	local n, value = 0, 0
-	local GetInfo = (C_Item and C_Item.GetItemInfo) or _G.GetItemInfo
+	local GetInfo = C_Item.GetItemInfo
 	ns.State.EachBagItem(function(_, _, _, count, link)
 		local _, _, quality, _, _, _, _, _, _, _, vendor = GetInfo(link)
 		if quality == 0 and (vendor or 0) > 0 then n, value = n + count, value + vendor * count end
@@ -287,4 +295,9 @@ local function VendorReport()
 	end
 end
 
-ns:On("MERCHANT_SHOW", function() C_Timer.After(0.5, VendorReport) end)
+ns:On("MERCHANT_SHOW", function()
+	-- auto-sell (Automation.lua) is selling the greys right now: nothing to tell. Shift = manual visit.
+	local autoSelling = ns.db.enabled and ns.db.autoSell and not (IsShiftKeyDown and IsShiftKeyDown())
+	if autoSelling or not ns.Active() then return end
+	C_Timer.After(0.5, ns.Guard("vendor report", VendorReport))
+end)

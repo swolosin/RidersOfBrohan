@@ -1,10 +1,23 @@
 -- RidersOfBrohan: /rob slash commands
 local _, ns = ...
 
+-- /rob: the few commands you need to play. /rob help: all of them.
+local function Start()
+	for _, l in ipairs({
+		"Start here:",
+		"|cffffff00/rob next|r - what to do now   |cffffff00/rob skip|r - skip it for 5 minutes",
+		"|cffffff00/rob wrong|r - nobody there or nothing drops: the arrow moves on",
+		"|cffffff00/rob panel|r - the companion window   |cffffff00/rob voice on|r - quests and lore read aloud",
+		"|cffffff00/rob ask <question>|r - ask your AI   |cffffff00/rob plan|r - have it write your next hour",
+		"|cffffff00/rob off|r - silence everything   |cffffff00/rob help|r - every command",
+	}) do ns.Print(l) end
+end
+
 local function Help()
 	local lines = {
-		"|cffffff00/rob|r - this help",
+		"|cffffff00/rob|r - the few you need   |cffffff00/rob help|r - this list",
 		"|cffffff00/rob next|r - repeat what to do now   |cffffff00/rob skip|r - skip current goal (5 min)",
+		"|cffffff00/rob wrong [note]|r - the arrow's spot is wrong (nobody there, nothing drops): mark it, the arrow moves on (|cffffff00/rob wrong undo|r, |cffffff00list|r or |cffffff00clear|r)",
 		"|cffffff00/rob level|r - leveling mode   |cffffff00/rob herb|r / |cffffff00/rob mine|r - gathering mode",
 		"|cffffff00/rob way [zone] x y [title]|r - point the arrow somewhere   |cffffff00/rob clear|r - drop it",
 		"|cffffff00/rob bars|r - preview the AI's bar/macro plan (empty slots only); |cffffff00/rob bars yes|r applies it",
@@ -13,19 +26,81 @@ local function Help()
 		"|cffffff00/rob quests|r - your quests ranked by XP   |cffffff00/rob ranks|r - put newest spell ranks on your bars",
 		"|cffffff00/rob map focus|nearby|all|r - how busy the map is; |cffffff00/rob map herbs on|off|r gathering spots",
 		"|cffffff00/rob extras on|off|r - quietly add good quests that are on your way",
+		"|cffffff00/rob log|r - quest log space and what's worth dropping   |cffffff00/rob flights [on|off]|r - flight paths you're missing nearby, hearthstone",
+		"|cffffff00/rob travel [on|off]|r - fastest way to the arrow's target: run or ride, a flight path you know, or your hearthstone",
 		"|cffffff00/rob recipes [profession]|r - what to craft next, reagents, where to learn it",
 		"|cffffff00/rob find <what>|r - nearest trainer, vendor, flight master, innkeeper...",
 		"|cffffff00/rob ask <question>|r - ask your AI (answer after the next /reload)",
+		"|cffffff00/rob panel|r - show/hide the companion window (|cffffff00/rob panel chat on|off|r also print its lines in chat, |cffffff00/rob panel reset|r)",
 		"|cffffff00/rob tracker on|off|r - our quest tracker  |  |cffffff00/rob pins on|off|r - map pins",
 		"|cffffff00/rob auto on|off|r - quest turn-in, vendor selling, repair, spell ranks (|cffffff00/rob autoquest|autoaccept|autosell|autorepair on|off|r)",
+		"|cffffff00/rob clash|r - other addons doing the same chores (Questie, Leatrix Plus...)   |cffffff00/rob busy on|off|r - say when a camp shows no progress",
 		"|cffffff00/rob cleanup|r - list quests not on your plan   |cffffff00/rob cleanup yes|r - abandon them",
 		"|cffffff00/rob route|r - leveling route   |cffffff00/rob dungeons|r - dungeons for your level",
+		"|cffffff00/rob camp|r - what camping can do for you now (campfire, your profession's object, rested XP)",
+		"|cffffff00/rob prof|r - professions: when to train the next rank, skills behind your level, free slots",
+		"|cffffff00/rob train|r - class training: what's trainable now and next, its cost, your gold, the riding goal, the nearest trainer",
+		"|cffffff00/rob class|r - class quests worth the trip (pet, totems, stances, forms) and class tips",
+		"|cffffff00/rob party|r - what grouping changes: shared kills, per-player quest drops, level gaps and XP",
+		"|cffffff00/rob completionist on|off|r - take every at-level quest in your area (on) or only the best XP",
 		"|cffffff00/rob ah|r - what's worth selling; at the AH, click an item and the form is filled in",
+		"|cffffff00/rob voice on|off|test|voices|narrator <n>|male <n>|female <n>|lore on|off|r - read quests and lore aloud   |cffffff00/rob story|r - your quest's chain and how you got here",
 		"|cffffff00/rob sync|r - save your state for your AI (reloads UI)   |cffffff00/rob selftest|r - check everything works",
+		"|cffffff00/rob perf on|off|reset|r - time the addon's own work (off by default)   |cffffff00/rob perf|r - show where the time went",
 		"|cffffff00/rob arrow lock|unlock|reset|hide|show|scale <n>|r",
 		"|cffffff00/rob chat on|off|r, |cffffff00/rob banner on|off|r, |cffffff00/rob pin on|off|r (Blizzard map pin), |cffffff00/rob on|off|r",
 	}
 	for _, l in ipairs(lines) do ns.Print(l) end
+end
+
+-- /rob voice [on|off|test|stop|voices|narrator N|male N|female N|acted on|off|speed N|volume N|read open|read accept|chain on|off|lore on|off]
+local function Voice(rest)
+	local N, c = ns.Narrator, ns.db.voice
+	local r = rest:lower()
+	local word, n = r:match("^(%a+)%s*(%-?%d*)$")
+	n = tonumber(n)
+	if r == "on" or r == "off" then
+		c.on = (r == "on")
+		if c.on then N.Say({ "Quest voice on. I'll read quests when you open them." }, true) N.LoreSoon() else N.Stop() end
+	elseif r == "test" then
+		local was = c.on
+		c.on = true
+		N.Say({ "I'm your narrator. I read titles, your task and the chain." }, true)
+		if c.acted ~= false then
+			N.Say({ "And I speak for the men who give you quests." }, false, 2)
+			N.Say({ "And I speak for the women." }, false, 3)
+		end
+		c.on = was
+		if not N.api then ns.Print("No speech from this client: " .. tostring(N.apiError or "no C_VoiceChat.SpeakText")) end
+	elseif r == "stop" or r == "skip" then N.Stop()
+	elseif r == "voices" then
+		local tag = { [2] = " (male)", [3] = " (female)" }
+		for i, v in ipairs(N.Voices()) do ns.Print(("  %d: %s%s"):format(i, tostring(v.name), tag[N.GuessSex(v.name)] or "")) end
+		if N.Voices()[1] then ns.Print("Pick with /rob voice narrator <n>, male <n>, female <n>.") end
+		if not N.Voices()[1] then ns.Print("The client lists no text-to-speech voices. On Windows, add a voice in Settings > Time & language > Speech.") end
+	elseif (word == "voice" or word == "narrator") and n then c.voice = n
+	elseif word == "male" and n then c.male = n > 0 and n or nil
+	elseif word == "female" and n then c.female = n > 0 and n or nil
+	elseif r == "acted on" or r == "acted off" then c.acted = (r == "acted on")
+	elseif (word == "speed" or word == "rate") and n then c.rate = math.max(-10, math.min(10, n))
+	elseif word == "volume" and n then c.volume = math.max(0, math.min(100, n))
+	elseif r == "read accept" or r == "read open" or r == "read detail" then c.read = (r == "read accept") and "accept" or "detail"
+	elseif r == "chain on" or r == "chain off" then c.chain = (r == "chain on")
+	elseif r == "lore on" or r == "lore off" then c.lore = (r == "lore on")
+	elseif r == "done on" or r == "done off" then c.progress = (r == "done on")
+	elseif r ~= "" then ns.Print("Usage: /rob voice on|off|test|stop|voices|narrator <n>|male <n>|female <n>|acted on|off|speed <-10..10>|volume <0..100>|read open|read accept|chain on|off|lore on|off|done on|off")
+	end
+	ns.Print(N.Status())
+end
+
+-- /rob story [questID]: what this quest is about and how you got here (from your quest journal)
+local function Story(rest)
+	local id = tonumber(rest:match("%d+") or "")
+	local lines, qid = ns.Narrator.StoryLines(id)
+	if not lines then ns.Print("No quest to tell yet: accept one, or give its ID (/rob story 1234).") return end
+	for _, l in ipairs(lines) do ns.Print(l) end
+	if ns.db.voice.on then ns.Narrator.Say(lines, true) end
+	ns.Log("story", "asked for the story of quest " .. tostring(qid))
 end
 
 local function OnOff(v) return v == "on" or v == "1" or v == "true" end
@@ -88,20 +163,11 @@ local function CleanupList()
 end
 
 local function AbandonOne(q)
-	if C_QuestLog and C_QuestLog.SetAbandonQuest and C_QuestLog.AbandonQuest then
-		if C_QuestLog.SetSelectedQuest then C_QuestLog.SetSelectedQuest(q.id) end
-		C_QuestLog.SetAbandonQuest()
-		C_QuestLog.AbandonQuest()
-		return true
-	elseif SetAbandonQuest and AbandonQuest and GetQuestLogIndexByID and SelectQuestLogEntry then
-		local idx = GetQuestLogIndexByID(q.id)
-		if not idx or idx == 0 then return false end
-		SelectQuestLogEntry(idx)
-		SetAbandonQuest()
-		AbandonQuest()
-		return true
-	end
-	return false
+	if not C_QuestLog.GetLogIndexForQuestID(q.id) then return false end
+	C_QuestLog.SetSelectedQuest(q.id)
+	C_QuestLog.SetAbandonQuest()
+	C_QuestLog.AbandonQuest()
+	return true
 end
 
 local function Cleanup(rest)
@@ -165,7 +231,7 @@ local function Sync(msg)
 	ns.Safe("selftest", ns.SelfTest.Run)
 	ns.State.Snapshot()
 	ns.Print(msg or "Saving your state for your AI assistant and reloading...")
-	ReloadUI()
+	C_UI.Reload()
 end
 
 -- Questing mode: off = no arrow, no guidance chat. On = sync, then find your place in the plan.
@@ -210,7 +276,9 @@ local function CompanionReport()
 	local ask = ns.char.aiAsk
 	if ask and not ns.char.aiAskSeen and c.kind == "answer" and c.request and c.request >= ask.at - 5 then
 		ns.char.aiAskSeen = true
-		if c.state == "ready" then ns.Print("|cff4fc3f7AI:|r " .. tostring(c.message or ""))
+		if c.state == "ready" then
+			ns.Print("|cff4fc3f7AI:|r " .. tostring(c.message or ""))
+			ns.Narrator.Answer(c.message)
 		else ns.Print("|cffff4040AI couldn't answer:|r " .. tostring(c.message or "?")) end
 		return
 	elseif ask and not ns.char.aiAskSeen and ask.at > time() - 600 then
@@ -253,6 +321,37 @@ ns:On("CG_READY", function()
 	end)
 end)
 
+-- /rob perf [on|off|reset]: the profiler in Core.lua (ns.Perf). Session only: /reload turns it off.
+local PERF_ROWS = 10
+local function Perf(rest)
+	local P = ns.Perf
+	if rest == "on" then
+		if P.Set(true) then ns.Print("Profiler on. Play a while, then |cffffff00/rob perf|r. |cffffff00/rob perf off|r when done.")
+		else ns.Print("Profiler unavailable: this client has no debugprofilestop.") end
+		return
+	elseif rest == "off" then P.Set(false) ns.Print("Profiler off (no cost now). Its numbers stay until |cffffff00/rob perf reset|r.") return
+	elseif rest == "reset" then P.Reset() ns.Print("Profiler numbers cleared.") return
+	elseif rest ~= "" then ns.Print("Usage: /rob perf on|off|reset, or /rob perf for the report") return end
+	local rows, mods = P.Rows()
+	local QD = ns.QuestData
+	if QD and QD.loadMs then ns.Print(("Quest data addon loaded in %.0f ms at login."):format(QD.loadMs)) end
+	if #rows == 0 then
+		ns.Print(P.on and "Profiler on, nothing measured yet." or "Profiler off. |cffffff00/rob perf on|r to measure the addon's own work.")
+		return
+	end
+	ns.Print("Profiler " .. P.Summary() .. " (times include nested calls)")
+	ns.Print("By module:")
+	for i, m in ipairs(mods) do
+		if i > PERF_ROWS then break end
+		ns.Print(("  %-14s %8.1f ms  %6d calls"):format(m.key, m.ms, m.n))
+	end
+	ns.Print("Busiest handlers (total / calls / avg / max):")
+	for i, r in ipairs(rows) do
+		if i > PERF_ROWS then break end
+		ns.Print(("  %s: %.1f ms / %d / %.2f / %.1f"):format(r.key, r.ms, r.n, r.avg, r.max))
+	end
+end
+
 local Handle
 
 SLASH_RIDERSOFBROHAN1, SLASH_RIDERSOFBROHAN2 = "/rob", "/brohan"
@@ -264,9 +363,11 @@ Handle = function(msg)
 	cmd = (cmd or ""):lower()
 	local db, char = ns.db, ns.char
 
-	if cmd == "" or cmd == "help" then Help()
+	if cmd == "" then Start()
+	elseif cmd == "help" then Help()
 	elseif cmd == "next" then ns.Guide:Recompute() ns.Guide:Announce(true)
 	elseif cmd == "skip" then ns.Guide:Skip()
+	elseif cmd == "wrong" then ns.WrongSpots.Command(rest)
 	elseif cmd == "level" then char.mode = "level" ns.Print("Leveling mode.") ns.Guide:Recompute()
 	elseif cmd == "herb" or cmd == "mine" then
 		char.mode, char.gather = "gather", cmd
@@ -280,16 +381,37 @@ Handle = function(msg)
 	elseif cmd == "autoquest" then Toggle("autoQuest", "Auto quest turn-in", rest:lower())
 	elseif cmd == "autoaccept" then Toggle("autoAccept", "Auto quest accept", rest:lower())
 	elseif cmd == "autosell" then Toggle("autoSell", "Auto sell greys + plan 'vendor' items", rest:lower())
+	elseif cmd == "panel" then
+		local cfg = db.panel
+		local r = rest:lower()
+		if r == "chat on" or r == "chat off" then cfg.chatToo = (r == "chat on")
+		elseif r == "reset" then cfg.point, cfg.x, cfg.y, cfg.closed, cfg.shown = "RIGHT", -30, 120, {}, true ns.Print("Companion window reset; /reload puts it back on the right.")
+		elseif r == "on" or r == "off" then ns.Panel.Set(r == "on")
+		else ns.Panel.Set(not cfg.shown) end
+		ns.Panel.Render()
+		ns.Print("Companion window: " .. (cfg.shown and "|cff00ff00shown|r (drag the title to move it; click a section title to fold it)" or "hidden, guide lines go to chat")
+			.. (cfg.chatToo and "; lines also in chat" or ""))
+	elseif cmd == "voice" then Voice(rest)
+	elseif cmd == "story" then Story(rest)
 	elseif cmd == "tracker" then
 		if rest == "on" or rest == "off" then ns.Tracker.Set(rest == "on") end
 		ns.Print("Quest tracker: " .. (db.trackerOn and "|cff00ff00ours|r (Shift-drag to move)" or "Blizzard's"))
 	elseif cmd == "pins" then Toggle("pins", "Map pins", rest:lower()) if ns.Pins then ns.Pins.Refresh() end
 	elseif cmd == "autorepair" then Toggle("autoRepair", "Auto repair", rest:lower())
+	elseif cmd == "clash" then ns.Clash.Report(true)
+	elseif cmd == "busy" then Toggle("crowdNudge", "Busy camp reminder", rest:lower())
 	elseif cmd == "cleanup" then Cleanup(rest:lower())
 	elseif cmd == "route" then Route()
 	elseif cmd == "dungeons" then Dungeons()
+	elseif cmd == "camp" or cmd == "camping" then ns.Camp.Report()
+	elseif cmd == "prof" or cmd == "profs" or cmd == "professions" then ns.Professions.Report()
+	elseif cmd == "class" then ns.ClassCoach.Report()
+	elseif cmd == "train" or cmd == "training" or cmd == "trainer" then ns.Trainer.Report()
+	elseif cmd == "party" or cmd == "group" then ns.Party.Report()
+	elseif cmd == "completionist" then Toggle("completionist", "Completionist (do every at-level quest in your area)", rest:lower())
 	elseif cmd == "ah" then ns.Auction.Report()
 	elseif cmd == "selftest" or cmd == "test" then ns.SelfTest.Print()
+	elseif cmd == "perf" then Perf(rest:lower())
 	elseif cmd == "sync" then Sync()
 	elseif cmd == "questing" then Questing(rest:lower())
 	elseif cmd == "plan" then PlanRequest()
@@ -297,6 +419,13 @@ Handle = function(msg)
 	elseif cmd == "map" then ns.Focus.Command(rest)
 	elseif cmd == "extras" then ns.Focus.ExtrasCommand(rest)
 	elseif cmd == "recipes" then ns.QuestData.Recipes(rest)
+	elseif cmd == "log" then ns.Logistics.LogReport()
+	elseif cmd == "flights" or cmd == "fp" then
+		if rest == "on" or rest == "off" then ns.db.flightNudge = (rest == "on") ns.Print("Flight path reminders " .. rest .. ".")
+		else ns.Logistics.FlightsReport() end
+	elseif cmd == "travel" then
+		if rest == "on" or rest == "off" then ns.db.travelNudge = (rest == "on") ns.Print("Travel tips for far targets " .. rest .. ".")
+		else ns.Logistics.TravelReport() end
 	elseif cmd == "find" then if rest == "" then ns.Print("Usage: /rob find herbalism trainer | flight master | innkeeper | ...") else ns.QuestData.Find(rest) end
 	elseif cmd == "bars" then ns.Bars.Apply(rest:lower() == "yes")
 	elseif cmd == "status" then
@@ -307,7 +436,7 @@ Handle = function(msg)
 		local sub, arg = rest:match("^(%S*)%s*(.-)$")
 		if sub == "lock" then db.arrow.locked = true
 		elseif sub == "unlock" then db.arrow.locked = false ns.Print("Shift-drag the arrow to move it.")
-		elseif sub == "reset" then db.arrow.point, db.arrow.x, db.arrow.y, db.arrow.scale = "CENTER", 0, 170, 1
+		elseif sub == "reset" then local d = ns.defaults.arrow db.arrow.point, db.arrow.x, db.arrow.y, db.arrow.scale = d.point, d.x, d.y, d.scale
 		elseif sub == "hide" then db.arrow.shown = false
 		elseif sub == "show" then db.arrow.shown = true
 		elseif sub == "scale" then db.arrow.scale = math.max(0.4, math.min(3, tonumber(arg) or 1))

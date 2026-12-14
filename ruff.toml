@@ -1,0 +1,18 @@
+# Python lint for the companion (mcp/), the tools (tools/) and the tests (tests/).
+# Run: ruff check .   (tests/run_all.py runs it too when ruff is on PATH)
+# The rule set follows what the surveyed addon repos with Python tooling use: pyflakes, pycodestyle errors,
+# import order, bugbear, pyupgrade and simplify. Lines can be long: data tables and quest text read better whole.
+target-version = "py311"
+line-length = 160
+extend-exclude = ["RidersOfBrohan", "RidersOfBrohan_Data", ".shots"]
+
+[lint]
+select = ["E4", "E7", "E9", "F", "W", "I", "B", "BLE", "UP", "SIM", "C4", "PIE", "RUF100", "PLW1510"]
+ignore = [
+    "E501",    # long lines are fine (see above)
+    "SIM108",  # a ternary isn't always clearer than an if/else
+    "E741",    # short loop names like l (line) read fine in the tests
+]
+
+[lint.per-file-ignores]
+"tools/crawl_*.py" = ["E402"]  # these set module constants before importing the crawler

@@ -6,19 +6,22 @@ WoW writes SavedVariables only on /reload, logout or quit, so type /rob sync
 Usage:
   python -I tools/read_state.py                 # newest character snapshot
   python -I tools/read_state.py --all           # every character + account data
+Each character carries wrong_spots: the spots marked with /rob wrong on that account.
   python -I tools/read_state.py [--wow "<the game's _forever_ folder>"]   (auto-detected on Windows/macOS/Linux)
 Requires:  pip install lupa
 """
 import argparse
+import functools
 import glob
 import json
 import os
 import sys
-
 import sys as _sys
 from pathlib import Path as _P
+
 _sys.path.insert(0, str(_P(__file__).resolve().parents[1] / "mcp"))
-from wowguide_mcp import wowpaths  # noqa: E402
+from wowguide_mcp import wowpaths
+
 DEFAULT_WOW = str(wowpaths.wow_dir())
 
 
@@ -37,11 +40,29 @@ def load_sv(path):
     """Execute a SavedVariables file in an empty sandboxed Lua and return its globals."""
     from lupa import lua51
     rt = lua51.LuaRuntime(unpack_returned_tuples=True, register_eval=False)
-    with open(path, "r", encoding="utf-8", errors="replace") as f:
+    with open(path, encoding="utf-8", errors="replace") as f:
         src = f.read()
     env = rt.eval("{}")
     loader = rt.eval("function(src, env) local fn = assert(loadstring(src)); setfenv(fn, env); fn(); return env end")
     return lua_to_py(loader(src, env))
+
+
+def wrong_spots(char_file):
+    """Spots marked with /rob wrong on this character's account (oldest first), [] if none."""
+    return _account_spots(str(wowpaths.ci_path(_P(char_file).parents[3], "SavedVariables", "RidersOfBrohan.lua")))
+
+
+@functools.cache
+def _account_spots(path):
+    """One read per account file, however many characters share it."""
+    acct = _P(path)
+    if not acct.exists():
+        return []
+    try:  # the account file may be mid-write at logout or broken: never lose the character report over it
+        got = (load_sv(str(acct)).get("RidersOfBrohanDB") or {}).get("wrongSpots") or []
+    except Exception:  # noqa: BLE001 - any parse/read failure means "no reports readable"
+        return []
+    return got if isinstance(got, list) else list(got.values()) if isinstance(got, dict) else []
 
 
 def main():
@@ -50,8 +71,10 @@ def main():
     ap.add_argument("--all", action="store_true")
     args = ap.parse_args()
 
-    char_files = glob.glob(os.path.join(args.wow, "WTF", "Account", "*", "*", "*", "SavedVariables", "RidersOfBrohan.lua"))
-    acct_files = glob.glob(os.path.join(args.wow, "WTF", "Account", "*", "SavedVariables", "RidersOfBrohan.lua"))
+    # escape the folder: "[" in a path like "D:\Games [SSD]" would otherwise be a glob pattern
+    base = glob.escape(str(wowpaths.ci_path(_P(args.wow), "WTF", "Account")))
+    char_files = glob.glob(os.path.join(base, "*", "*", "*", "SavedVariables", "RidersOfBrohan.lua"))
+    acct_files = glob.glob(os.path.join(base, "*", "SavedVariables", "RidersOfBrohan.lua"))
     if not char_files:
         print("No RidersOfBrohan character data yet. Log in, then type /rob sync in game.", file=sys.stderr)
         sys.exit(1)
@@ -69,6 +92,9 @@ def main():
             "selftest": data.get("selftest"),
         })
     chars.sort(key=lambda c: c["mtime"], reverse=True)
+    # /rob wrong reports are account-wide (RidersOfBrohanDB.wrongSpots): show them with each character
+    for c in chars:
+        c["wrong_spots"] = wrong_spots(c["file"])
 
     if args.all:
         acct = {p: load_sv(p).get("RidersOfBrohanDB", {}) for p in acct_files}

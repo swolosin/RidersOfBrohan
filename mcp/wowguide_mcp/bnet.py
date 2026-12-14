@@ -14,20 +14,21 @@ dynamic-forever-<region>, profile-forever-<region>.
 """
 from __future__ import annotations
 
+import base64
 import ctypes
 import ctypes.wintypes as wt
+import json
 import os
 import re
 import subprocess
 import sys
-import base64
-import json
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
 
 from . import wowpaths
+from .cache import JsonCache
 
 CRED_TARGET = "wow-forever-guide-battlenet"
 REGION = os.environ.get("BNET_REGION", "us")
@@ -62,7 +63,7 @@ def _cred_from_windows() -> tuple[str, str] | None:
 def _run_quiet(cmd: list[str]) -> str | None:
     """Output of a password-store command, or None. Output is never logged or echoed."""
     try:
-        r = subprocess.run(cmd, capture_output=True, text=True, timeout=15)
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=15, check=False)
     except (OSError, subprocess.SubprocessError):
         return None
     return r.stdout if r.returncode == 0 else None
@@ -135,52 +136,39 @@ def get(path: str, namespace: str = "static", **params) -> Resp:
         return Resp(e.code, e.read().decode("utf-8", "replace"))
 
 
-# Cached lookups (quest data is static per game build) -----------------------------------
+# Cached lookups (quest data is static per game build; unknown ids are asked again after a week) --
 CACHE = str(wowpaths.data_dir() / "bnet_cache.json")
-_cache: dict | None = None
-
-
-def _load() -> dict:
-    global _cache
-    if _cache is None:
-        try:
-            with open(CACHE, encoding="utf-8") as f:
-                _cache = json.load(f)
-        except (OSError, ValueError):
-            _cache = {}
-    return _cache
-
-
-def _save() -> None:
-    os.makedirs(os.path.dirname(CACHE), exist_ok=True)
-    tmp = CACHE + ".tmp"
-    with open(tmp, "w", encoding="utf-8") as f:
-        json.dump(_cache, f)
-    os.replace(tmp, CACHE)
+_store = JsonCache(CACHE)
+_available: bool | None = None
 
 
 def available() -> bool:
-    try:
-        credentials()
-        return True
-    except RuntimeError:
-        return False
+    """Are Battle.net credentials set up? Asked once per process: on macOS / Linux each check runs
+    `security` / `secret-tool`, and set_plan asks on every call."""
+    global _available
+    if _available is None:
+        try:
+            credentials()
+            _available = True
+        except RuntimeError:
+            _available = False
+    return _available
 
 
 def quest(qid: int) -> dict | None:
     """Blizzard's official Forever record for a quest: title, zone, faction/level/prereq
     requirements, XP, money, reputation, item rewards. None if Blizzard doesn't know the ID."""
-    c = _load().setdefault("quest", {})
     k = str(int(qid))
-    if k not in c:
+    ok, value = _store.fresh("quest", k)
+    if not ok:
         r = get(f"/data/wow/quest/{k}")
         if r.status_code == 404:
-            c[k] = None
+            value = None
         elif r.status_code == 200:
             j = r.json()
             rw = j.get("rewards") or {}
             req = j.get("requirements") or {}
-            c[k] = {
+            value = {
                 "id": j["id"], "title": j.get("title"), "zone": (j.get("area") or {}).get("name"),
                 "category": (j.get("category") or {}).get("name"),
                 "description": (j.get("description") or "")[:600],
@@ -195,26 +183,28 @@ def quest(qid: int) -> dict | None:
             }
         else:
             raise RuntimeError(f"Blizzard API {r.status_code} for quest {k}: {r.text[:120]}")
-        _save()
-    return c[k]
+        _store.put("quest", k, value)
+        _store.save()
+    return value
 
 
 def zone_quests(zone: str) -> list[dict]:
     """Every quest Blizzard lists for a zone (id + title)."""
-    c = _load().setdefault("zone", {})
     key = zone.lower()
-    if key not in c:
-        areas = c.get("_areas")
+    ok, quests = _store.fresh("zone", key)
+    if not ok:
+        ok, areas = _store.fresh("zone", "_areas")
         if not areas:
             areas = {a["name"].lower(): a["id"] for a in get("/data/wow/quest/area/index").json()["areas"]}
-            c["_areas"] = areas
+            _store.put("zone", "_areas", areas)
         aid = areas.get(key)
         if aid is None:
             raise ValueError(f"unknown zone {zone!r}; Blizzard knows e.g. {sorted(areas)[:10]}")
         qs = get(f"/data/wow/quest/area/{aid}").json().get("quests", [])
-        c[key] = [{"id": q["id"], "title": q["name"]} for q in qs]
-        _save()
-    return c[key]
+        quests = [{"id": q["id"], "title": q["name"]} for q in qs]
+        _store.put("zone", key, quests)
+        _store.save()
+    return quests
 
 
 def check_waypoints(wps: list[dict]) -> tuple[list[str], list[str]]:
@@ -224,7 +214,17 @@ def check_waypoints(wps: list[dict]) -> tuple[list[str], list[str]]:
         for k in ("pickup", "done", "turnin"):
             v = w.get(k)
             for qid in (v if isinstance(v, list) else [v] if v is not None else []):
-                q = quest(int(qid))
+                try:
+                    n = int(qid)
+                except (TypeError, ValueError):
+                    errors.append(f"waypoint {i} ({w.get('title')!r}): {k}={qid!r} is not a quest ID (a whole number)")
+                    continue
+                try:
+                    q = quest(n)
+                except (OSError, RuntimeError, ValueError, KeyError) as e:
+                    # offline, bad credentials (401), Blizzard down: the check is a help, never a gate
+                    warns.append(f"Blizzard check skipped ({type(e).__name__}: {str(e)[:120]}); quest IDs not verified")
+                    return errors, warns
                 if q is None:
                     errors.append(f"waypoint {i} ({w.get('title')!r}): {k}={qid} is not a quest Blizzard knows in Forever")
                     continue

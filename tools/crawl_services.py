@@ -12,9 +12,9 @@ from wowguide_mcp import everlook
 everlook.SAVE_EVERY = 50
 from wowguide_mcp import wowpaths
 
-rows = json.load(open(wowpaths.data_dir() / "npcs_bulk.json"))["data"]
+rows = json.loads((wowpaths.data_dir() / "npcs_bulk.json").read_text(encoding="utf-8"))["data"]
 want = [r["id"] for r in rows if not r.get("internal")
-        and set(x.strip() for x in str(r.get("services") or "").split(",")) - {"", "quests"}]
+        and {x.strip() for x in str(r.get("services") or "").split(",")} - {"", "quests"}]
 print(f"{len(want)} service NPCs", flush=True)
 t0 = time.time()
 for n, nid in enumerate(want, 1):

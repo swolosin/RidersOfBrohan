@@ -1,5 +1,5 @@
 -- RidersOfBrohan: /rob selftest - checks every game API the addon depends on, in the
--- live client, and saves the report for Claude Code (read after /rob sync).
+-- live client, and saves the report for the AI tools (read after /rob sync).
 local _, ns = ...
 
 local T = {}
@@ -72,20 +72,61 @@ function T.Run()
 
 	-- quests & professions
 	try("quest log api", function()
-		local api = (C_QuestLog and C_QuestLog.GetInfo) and "C_QuestLog" or (GetQuestLogTitle and "classic") or "none"
 		local qs = ns.State.Quests()
-		return api ~= "none", ("%s, %d quests read"):format(api, #qs)
+		return true, ("C_QuestLog, %d quests read"):format(#qs)
 	end)
 	try("professions", function()
 		local p, list = ns.State.Professions(), {}
 		for name, v in pairs(p) do list[#list + 1] = ("%s %s/%s"):format(name, tostring(v.rank), tostring(v.max)) end
-		local api = GetSkillLineInfo and "GetSkillLineInfo" or (GetProfessions and "GetProfessions" or "none")
-		return api ~= "none", api .. ": " .. (#list > 0 and table.concat(list, ", ") or "none found")
+		table.sort(list)
+		return true, "C_SkillInfo: " .. (#list > 0 and table.concat(list, ", ") or "none found")
 	end)
 	try("gathering spell names", function()
-		local name = function(id) return (C_Spell and C_Spell.GetSpellName and C_Spell.GetSpellName(id)) or (GetSpellInfo and GetSpellInfo(id)) end
+		local name = C_Spell.GetSpellName
 		local h, m = name(2366), name(2575)
-		return ns.GatherSpell[h or ""] == "herb" and ns.GatherSpell[m or ""] == "mine", ("2366=%s 2575=%s"):format(tostring(h), tostring(m))
+		return h ~= nil and m ~= nil, ("2366=%s 2575=%s (matched by ID; names are only a fallback)"):format(tostring(h), tostring(m))
+	end)
+	-- which gathering spell IDs this character knows (UNCONFIRMED: Forever's IDs, Data/Gathering.lua)
+	try("gathering spells known", function()
+		local known, ids = {}, {}
+		for id in pairs(ns.GatherSpellID) do ids[#ids + 1] = id end
+		table.sort(ids)
+		for _, id in ipairs(ids) do
+			if C_SpellBook.IsSpellKnown(id) then known[#known + 1] = ("%d %s (%s)"):format(id, ns.GatherSpellID[id], tostring(C_Spell.GetSpellName(id))) end
+		end
+		local p = ns.State.Professions()
+		local expect = p.Herbalism or p.Mining
+		return #known > 0 or not expect, #known > 0 and table.concat(known, ", ")
+			or (expect and "you have a gathering profession but none of its spell IDs is known: the IDs differ on Forever" or "no gathering profession")
+	end)
+	-- leveling coach data and Forever's camping (added 2026-12-12; see docs/QA/IN_GAME_TEST_PLAN.md)
+	try("mob levels data", function()
+		local QD = ns.QuestData
+		if not (QD and QD.Ready()) then return false, "quest data not loaded" end
+		local n = 0
+		for _ in pairs(QD.db.npcLevels or {}) do n = n + 1 end
+		local lo, hi = QD.db.DB.MobLevel(299)   -- Young Wolf, Elwynn Forest: level 1 in Classic
+		return n > 0, ("%d NPCs with levels; Young Wolf = %s-%s"):format(n, tostring(lo), tostring(hi))
+	end)
+	try("camping", function()
+		local ctx = ns.Camp.Context()
+		local q = ctx.quests
+		if not q then return false, "quest data not loaded" end
+		return true, ("unlocked=%s, The Great Outdoors=%s, rested %.1f%%, %d tip(s)"):format(tostring(q.unlocked),
+			tostring(q.outdoors), ctx.restedPct or 0, #ns.Camp.Advice(ctx))
+	end)
+	try("profession coach", function()
+		local list = ns.Professions.Advice(ns.Professions.Context())
+		return true, ("%d tip(s)%s"):format(#list, list[1] and (": " .. list[1].text) or "")
+	end)
+	-- class trainer reading (Trainer.lua; in-game tests TR1-TR6). Only reads: never BuyTrainerService.
+	try("trainer api", function()
+		local have = GetNumTrainerServices and GetTrainerServiceInfo and GetTrainerServiceCost and GetTrainerServiceLevelReq
+		local c = ns.char and ns.char.training
+		return have and true or false, ("IsTradeskillTrainer=%s C_Trainer.GetTrainerType=%s coin text=%s riding skill %d=%s; last visit: %s"):format(
+			tostring(IsTradeskillTrainer ~= nil), tostring(C_Trainer ~= nil and C_Trainer.GetTrainerType ~= nil),
+			tostring(C_CurrencyInfo ~= nil and C_CurrencyInfo.GetCoinText ~= nil), ns.Trainer.RIDING_SKILL, tostring(ns.Trainer.RidingRank()),
+			c and c.seenAt and ("level %s, %d level(s) listed, trainer type %s"):format(tostring(c.seenLevel), #(c.levels or {}), tostring(c.trainerType)) or "none")
 	end)
 	try("bags", function()
 		local free, total = ns.State.BagSpace()
@@ -127,7 +168,7 @@ function T.Run()
 	end
 
 	-- New features: spell ranks, window automation, quest XP, talents
-	check("action bar api", (GetActionInfo and PlaceAction and ClearCursor and (C_Spell and C_Spell.PickupSpell or _G.PickupSpell)) and true or false)
+	check("action bar api", (GetActionInfo and PlaceAction and ClearCursor and C_Spell.PickupSpell) and true or false)
 	try("spell ranks", function()
 		local best, n = ns.Ranks.BestKnown(), 0
 		for _ in pairs(best) do n = n + 1 end
@@ -140,12 +181,50 @@ function T.Run()
 		local top = list[1]
 		return GetQuestLogRewardXP ~= nil, top and ("top: %s %d XP"):format(top.title or top.id, top.xp) or "log empty"
 	end)
+	try("quest log and flight paths", function()
+		local L, n = ns.Logistics, 0
+		for _ in pairs(ns.char.flights or {}) do n = n + 1 end
+		local max = L.LogMax()
+		return max ~= nil, ("log size %s, %d quests in it; %d flight master(s) known%s; taxi API %s"):format(
+			tostring(max), #ns.State.Quests(), n, (type(ns.char.flightsSeeded) == "table" and next(ns.char.flightsSeeded)) and "" or " (no flight map opened yet)",
+			tostring(C_TaxiMap ~= nil and C_TaxiMap.GetAllTaxiNodes ~= nil))
+	end)
+	try("travel planner", function()
+		local L = ns.Logistics
+		local b, cd = L.Bind(), L.HearthCooldown()
+		local speed, mounted = L.GroundSpeed()
+		-- UNCONFIRMED: GetUnitSpeed while mounted and HEARTHSTONE_BOUND (tests T1, T4)
+		return C_Container ~= nil and C_Container.GetItemCooldown ~= nil and GetUnitSpeed ~= nil and IsMounted ~= nil,
+			("hearth %s (%s), cooldown %s; ground speed %.1f yd/s%s; %d flight node(s) placed"):format(
+			tostring(b and b.n), b and b.x and ("spot from " .. tostring(b.how)) or "spot unknown",
+			cd == nil and "no hearthstone" or L.Duration(cd), speed, mounted and " (mount seen)" or " (walking)", #L.KnownNodes())
+	end)
 	try("talents (C_Traits)", function()
 		local t = ns.State.Talents()
 		return true, ("%d talent(s) read"):format(#t)
 	end)
 
+	-- quest narration (C_VoiceChat text-to-speech) and the journal; achievements are a probe only
+	try("text to speech", function()
+		local N = ns.Narrator
+		local has = C_VoiceChat and C_VoiceChat.SpeakText
+		local m, f = 0, 0
+		for _, v in ipairs(N.Voices()) do
+			local s = N.GuessSex(v.name)
+			if s == 2 then m = m + 1 elseif s == 3 then f = f + 1 end
+		end
+		return has and true or false, ("SpeakText=%s, %d voice(s) (%d male, %d female by name), %s%s%s"):format(tostring(has ~= nil),
+			#N.Voices(), m, f, N.api and "spoke OK" or "not tried yet (/rob voice test)",
+			N.apiError and (", last error: " .. N.apiError) or "", N.OtherVoice() and (", " .. N.OtherVoice() .. " loaded") or "")
+	end)
+	try("quest journal", function()
+		local n, withText = 0, 0
+		for _, e in pairs(ns.char.journal or {}) do n = n + 1 if e.x then withText = withText + 1 end end
+		return true, ("%d quest(s), %d with text"):format(n, withText)
+	end)
+	check("achievement api", true, ("GetAchievementInfo=%s C_AchievementInfo=%s"):format(tostring(_G.GetAchievementInfo ~= nil), tostring(_G.C_AchievementInfo ~= nil)))
 	check("auctionator api", _G.Auctionator and _G.Auctionator.API and _G.Auctionator.API.v1 and true or false)
+	try("other automation addons", function() return ns.Clash.SelfTest() end)
 	check("tomtom", _G.TomTom ~= nil, _G.TomTom and (_G.TomTom._claudeGuide and "RidersOfBrohan stand-in" or "real TomTom") or "none")
 
 	try("single-button assistant", function()
@@ -161,6 +240,8 @@ function T.Run()
 		local c = ns.Guide.current
 		return c ~= nil, c and ("%s: %s"):format(tostring(c.kind), tostring(c.title))
 	end)
+	-- one line from the profiler, only while /rob perf is on (it has nothing to say otherwise)
+	if ns.Perf and ns.Perf.on then check("profiler", true, ns.Perf.Summary()) end
 	local nerr = 0
 	for _ in pairs(ns.char.errors) do nerr = nerr + 1 end
 	check("captured errors", nerr == 0, nerr .. " distinct")
