@@ -4,7 +4,7 @@
 your character, and an AI that studies how you play and works out the fastest way to 60.
 
 Plug in the AI you already pay for, signed in with your normal subscription (no API keys): Claude
-(Desktop or Code), ChatGPT desktop / Codex, Gemini CLI, Grok Build, GitHub Copilot, Cursor, or a
+(Desktop or Code), ChatGPT desktop / Codex, Gemini CLI, Grok Build, Grok Bot, GitHub Copilot, Cursor, or a
 **free model running on your own PC** with LM Studio, Ollama or llama.cpp.
 Works on **Windows, macOS and Linux**.
 
@@ -72,6 +72,17 @@ form; the click is always yours. No botting, ever.
 3. **Play.** Start WoW, type `/rob`, then `/rob sync` and ask your AI to *"plan my session"*.
 
 Full steps for every system and AI app: **[SETUP.md](SETUP.md)**.
+
+**First time playing with it?** Ten quick steps that show you everything:
+[docs/QA/IN_GAME_TEST_PLAN.md](docs/QA/IN_GAME_TEST_PLAN.md). Tell us what felt wrong.
+
+## Talk to your AI while you play
+
+| How | What you do |
+|---|---|
+| **In its own app** | Type `/rob sync` in game, then just ask: "what next?", "what do I do with this?", "why am I on this quest?" |
+| **From inside the game** | With **Start Companion** running: `/rob ask <question>`, wait for the notification, `/reload`. The answer is in chat, and read aloud with `/rob voice on`. |
+| **An app that can't connect to your PC, but can run commands on it** (Grok Bot) | `Guide Tool.cmd` gives it the same tools as commands. See [SETUP.md](SETUP.md), section 2. |
 Want an AI to do the setup for you? Point Claude Code, Codex, Gemini CLI, Grok Build, Cursor or similar at this repo and say
 *"set this up for me"*. **[AGENTS.md](AGENTS.md)** tells it how.
 

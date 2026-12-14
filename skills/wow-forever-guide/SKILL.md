@@ -37,7 +37,9 @@ they will act on from memory: look it up.
   `read_research playbook_leveling.md` (also events, camping, professions).
 - **Change the game's plan:** `set_plan`, `set_focus`, `set_bars`; then tell them to `/reload`.
 
-If the server isn't connected, tell them to run the installer's `--connect` step (see the repo's
+If the server isn't connected but you can run commands on the player's computer, `Guide Tool.cmd` in the
+RidersOfBrohan folder has the same tools: no arguments lists them, then `answer_context`, `lookup "query=linen
+cloth"`. If you can't, tell them to run the installer's `--connect` step (see the repo's
 SETUP.md), and meanwhile use the web with the rules below.
 
 ## Where to look, in order

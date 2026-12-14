@@ -25,6 +25,9 @@ exact command to run themselves.
   player's plan. Also connects AI apps (`--ai`, `--connect`, `--disconnect`; the table of apps and
   their settings files per OS is `mcp/wowguide_mcp/clients.py`). Launchers: `Install.cmd` (Windows),
   `Install.command` (macOS), `install.sh` (Linux).
+- `Guide Tool.cmd` (`tools/guide.py`): the MCP tools as commands, for AI apps that can run commands on this
+  computer but can't connect to the MCP server (Grok Bot). If you're such an app: run it without arguments
+  for the list, `help <tool>` for one tool, then `<tool> name=value` or `<tool> @arguments.json`.
 - `Start Companion.cmd` / `Start Companion.command` / `start-companion.sh`: launch the companion.
 - `docs/`: ARCHITECTURE.md (how the pieces fit), `docs/QA/` (the QA cycle, the in-game test plan,
   test results, the data coverage report and the 1-60 route simulation) and `docs/research/`, notes the AI can read with
@@ -110,6 +113,8 @@ and claude.ai take it as an upload: `--skill-zip` makes the zip. The user restar
 - Ids: `claude-desktop`, `claude-code`, `codex` (ChatGPT desktop app, Codex CLI and IDE extension
   share it), `gemini`, `grok`, `cursor` (also the Grok Build agents window), `copilot`, `lmstudio`.
 - **ChatGPT in a browser** only takes internet-hosted servers; use the ChatGPT desktop app or Codex.
+- **Grok Bot** can't connect to this computer's servers; it uses `Guide Tool.cmd` (SETUP.md, section 2). Tell the
+  user to keep its "Execution on this computer" on **Ask every time**.
 - If an app isn't in the list, add a stdio MCP server with the command `--ai` / SETUP.md section 2
   shows (full path to `uv`, args `run --quiet --directory <repo>/mcp wow-forever-guide-mcp`).
 - Research and sources per vendor and OS: `docs/research/2026-12-12_ai_connections.md`.

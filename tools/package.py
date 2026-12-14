@@ -85,10 +85,10 @@ def repo_files() -> list[str]:
     return sorted(f for f in files if not skipped(f) and (ROOT / f).is_file())
 
 
-LAUNCHERS = ["Install.cmd", "Start Companion.cmd", "Install.command", "Start Companion.command",
+LAUNCHERS = ["Install.cmd", "Start Companion.cmd", "Guide Tool.cmd", "Install.command", "Start Companion.command",
              "install.sh", "start-companion.sh"]
 TREES = ("RidersOfBrohan/", "RidersOfBrohan_Data/", "ai/", "skills/", "mcp/", "docs/research/")
-SINGLES = ("tests/wow_stub.lua", "tools/install.py", "tools/migrate_names.py", "tools/screenshot.ps1",
+SINGLES = ("tests/wow_stub.lua", "tools/install.py", "tools/guide.py", "tools/migrate_names.py", "tools/screenshot.ps1",
            "SETUP.md", "README.md", "LICENSE")
 
 

@@ -57,7 +57,7 @@ Capabilities > Skills (menu name UNCONFIRMED; it may move).
 | Claude Code (terminal, VS Code, JetBrains) | `claude-code` | Claude Pro / Max / Team | connected for all your projects |
 | ChatGPT desktop app, Codex CLI, Codex in VS Code | `codex` | Sign in with ChatGPT (your ChatGPT plan) | one shared settings file for all three |
 | Gemini CLI | `gemini` | Sign in with Google (free tier, Google AI Pro / Ultra) | |
-| Grok Build | `grok` | your Grok subscription | |
+| Grok Build | `grok` | your Grok subscription (`grok login` once) | Grok Bot is another app: see below |
 | Cursor / Grok Build agents window | `cursor` | your Cursor or Grok plan | |
 | GitHub Copilot CLI | `copilot` | your Copilot plan | Copilot Chat in VS Code is separate: see below |
 | LM Studio | `lmstudio` | nothing, models run on your computer | pick a model that supports tools |
@@ -94,6 +94,21 @@ If WoW is somewhere unusual and the AI can't find your character, run the instal
 Then in your AI app say **"plan my session"** (section 5). If something doesn't work, ask it to
 "check my Riders of Brohan setup": it calls `system_info`, which shows your system, the WoW folder, the
 addons and which AI apps are connected.
+
+### Grok Bot (desktop app)
+Grok Bot isn't Grok Build: it can't connect to tools on your PC, but it can run commands there.
+`Guide Tool.cmd` (Windows) gives it the same tools as commands.
+1. In Grok Bot: Settings > Computer, set **Execution on this computer** to **Ask every time**. Not "Always
+   allow": that lets it run anything on your PC without asking.
+2. In game: `/rob sync`.
+3. Start a chat with this (put in your own folder), and approve the `Guide Tool.cmd` commands:
+   > You're my World of Warcraft: Forever guide. Run everything on my own computer, not your cloud computer. Run
+   > `& "C:\path\to\RidersOfBrohan\Guide Tool.cmd"` in PowerShell to see your tools, then the same with
+   > `answer_context` after it to see my character. Look things up with these tools, not from memory of Classic.
+   > What should I do next?
+
+`/rob ask` and `/rob plan` can't reach Grok Bot: the companion needs Grok Build or another app from the table.
+UNCONFIRMED: nobody has reported a full session with Grok Bot yet.
 
 ## 3. Start the companion (plans without you asking)
 The companion is a small program that runs next to the game, like the TSM or Raider.IO desktop apps.
@@ -136,7 +151,7 @@ screenshot key (Print Screen) and the AI reads the newest picture from the game'
 
 | In game | What it does |
 |---|---|
-| `/rob` | help |
+| `/rob`, `/rob help` | the few commands you need, every command |
 | `/rob plan` | ask the companion for a new plan (`/reload` when it's ready) |
 | `/rob questing on` / `/rob questing off` | off hides the arrow; on re-syncs and finds your place in the plan |
 | `/rob quests` | your quest log ranked by XP |

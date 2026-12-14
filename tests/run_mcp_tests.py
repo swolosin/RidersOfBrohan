@@ -912,6 +912,17 @@ with mock.patch.object(server, "_who", return_value={"level": 50, "faction": "A"
     got = server.recommend_zones()
 check("recommend_zones: thin levels suggest a dungeon", "Maraudon" in got.get("note", ""), got)
 
+# the tools as commands (tools/guide.py), for AI apps that can't reach the MCP server
+import io  # noqa: E402
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "tools"))
+import guide  # noqa: E402
+
+check("guide: name=value, numbers as numbers", guide.arguments(["query=linen cloth", "limit=3"]) == {"query": "linen cloth", "limit": 3})
+with contextlib.redirect_stdout(io.StringIO()) as buf:
+    rc = [guide.main(["lookup", "query=linen cloth"]), guide.main(["nope"]), guide.main(["lookup", "wrong=1"])]
+check("guide: answers, and says what's wrong instead of crashing", rc == [0, 1, 1] and "2589" in buf.getvalue() and "No tool called" in buf.getvalue(), rc)
+
 # the game cache reader (tools/check_cache.py) on a made-up file
 import struct  # noqa: E402
 
